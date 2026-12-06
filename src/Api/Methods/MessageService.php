@@ -129,17 +129,10 @@ class MessageService extends BaseService
      */
     public function broadcast(array $chatIds, string $text, array $commonParams = [], array $options = []): BulkResult
     {
-        $params = [...$commonParams, 'text' => $text];
+        // Escape the merged params once; broadcastRaw() re-merges an identical array
+        $params = $this->escapeForMarkdownV2([...$commonParams, 'text' => $text]);
 
-        // Apply escaping to the params before broadcasting
-        $params = $this->escapeForMarkdownV2($params);
-
-        return $this->apiService()->getBulkManager()->broadcast(
-            ApiMethod::SEND_MESSAGE,
-            $chatIds,
-            $params,
-            $options
-        );
+        return $this->broadcastRaw($chatIds, $params['text'], $params, $options);
     }
 
     /**

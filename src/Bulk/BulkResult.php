@@ -141,7 +141,7 @@ readonly class BulkResult implements Countable
             failed: count($failures),
             results: $rawResults,
             errors: array_map(
-                static fn(array $result): string => $result['error'] ?? 'Unknown error',
+                static fn(array $result) => $result['error'] ?? 'Unknown error',
                 $failures
             )
         );
