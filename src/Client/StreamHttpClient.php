@@ -23,6 +23,7 @@ final class StreamHttpClient implements HttpClientInterface
     use TimeoutResolverTrait;
 
     public private(set) int $lastHttpCode = 0;
+
     private bool $parallelWarningLogged = false;
 
     public function __construct(
@@ -43,17 +44,12 @@ final class StreamHttpClient implements HttpClientInterface
      * @throws HttpClientException On HTTP errors
      */
     #[Override]
-    public function request(
-        HttpMethod $method,
-        string $url,
-        array $params = []
-    ): mixed {
+    public function request(HttpMethod $method, string $url, array $params = []): mixed
+    {
         if (!extension_loaded('openssl')) {
-            $exception = new HttpClientException(
+            $this->logAndThrow(new HttpClientException(
                 'OpenSSL extension is not enabled. Please enable extension=openssl in your php.ini file.'
-            );
-            $this->logExceptionIfEnabled($exception);
-            throw $exception;
+            ));
         }
 
         if ($this->hasFileUpload($params)) {
@@ -85,9 +81,7 @@ final class StreamHttpClient implements HttpClientInterface
         if ($response === false) {
             $error = error_get_last();
             $errorMessage = $error['message'] ?? 'Unknown error';
-            $exception = new HttpClientException("HTTP request failed: $errorMessage");
-            $this->logExceptionIfEnabled($exception);
-            throw $exception;
+            $this->logAndThrow(new HttpClientException("HTTP request failed: $errorMessage"));
         }
 
         // Parse HTTP status code
@@ -119,12 +113,8 @@ final class StreamHttpClient implements HttpClientInterface
      * @return array<int, array{success: bool, chat_id: mixed, message_id: mixed|null, data: array<string, mixed>|null, error: string|null}>
      */
     #[Override]
-    public function requestMulti(
-        HttpMethod $method,
-        string $url,
-        array $requestsArray,
-        array $options = []
-    ): array {
+    public function requestMulti(HttpMethod $method, string $url, array $requestsArray, array $options = []): array
+    {
         if (!$this->parallelWarningLogged) {
             $this->logIfEnabled(
                 'warning',
@@ -141,22 +131,9 @@ final class StreamHttpClient implements HttpClientInterface
             $chatId = $params['chat_id'] ?? 'unknown';
 
             try {
-                $data = $this->request($method, $url, $params);
-                $results[$index] = [
-                    'success' => true,
-                    'chat_id' => $chatId,
-                    'message_id' => is_array($data) ? ($data['message_id'] ?? null) : null,
-                    'data' => $data,
-                    'error' => null,
-                ];
+                $results[$index] = $this->multiSuccessRow($chatId, $this->request($method, $url, $params));
             } catch (Throwable $e) {
-                $results[$index] = [
-                    'success' => false,
-                    'chat_id' => $chatId,
-                    'message_id' => null,
-                    'data' => null,
-                    'error' => $e->getMessage(),
-                ];
+                $results[$index] = $this->multiFailureRow($chatId, $e->getMessage());
             }
 
             if ($delayMs > 0 && $index !== $lastKey) {
@@ -179,5 +156,4 @@ final class StreamHttpClient implements HttpClientInterface
         return extension_loaded('openssl') &&
             in_array('https', stream_get_wrappers(), true);
     }
-
 }

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace AhmCho\Telegram\Api\Methods;
 
-use AhmCho\Telegram\Api\ApiService;
 use AhmCho\Telegram\Enums\ApiMethod;
 
 /**
@@ -12,13 +11,8 @@ use AhmCho\Telegram\Enums\ApiMethod;
  *
  * Handles invite link management for Telegram chats and channels.
  */
-class InviteLinksService
+class InviteLinksService extends BaseService
 {
-    public function __construct(
-        private readonly ApiService $apiService
-    ) {
-    }
-
     /**
      * Create a new invite link
      *
@@ -27,10 +21,7 @@ class InviteLinksService
      */
     public function create(array $params): array
     {
-        return $this->apiService->call(
-            ApiMethod::CREATE_CHAT_INVITE_LINK,
-            $params
-        );
+        return $this->call(ApiMethod::CREATE_CHAT_INVITE_LINK, $params);
     }
 
     /**
@@ -41,10 +32,7 @@ class InviteLinksService
      */
     public function edit(array $params): array
     {
-        return $this->apiService->call(
-            ApiMethod::EDIT_CHAT_INVITE_LINK,
-            $params
-        );
+        return $this->call(ApiMethod::EDIT_CHAT_INVITE_LINK, $params);
     }
 
     /**
@@ -55,10 +43,7 @@ class InviteLinksService
      */
     public function revoke(array $params): array
     {
-        return $this->apiService->call(
-            ApiMethod::REVOKE_CHAT_INVITE_LINK,
-            $params
-        );
+        return $this->call(ApiMethod::REVOKE_CHAT_INVITE_LINK, $params);
     }
 
     /**
@@ -68,10 +53,7 @@ class InviteLinksService
      */
     public function export(array $params): mixed
     {
-        return $this->apiService->call(
-            ApiMethod::EXPORT_CHAT_INVITE_LINK,
-            $params
-        );
+        return $this->call(ApiMethod::EXPORT_CHAT_INVITE_LINK, $params);
     }
 
     /**
@@ -82,10 +64,7 @@ class InviteLinksService
      */
     public function get(array $params): array
     {
-        return $this->apiService->call(
-            ApiMethod::GET_CHAT_INVITE_LINK,
-            $params
-        );
+        return $this->call(ApiMethod::GET_CHAT_INVITE_LINK, $params);
     }
 
     /**
@@ -96,10 +75,7 @@ class InviteLinksService
      */
     public function getCounts(array $params): array
     {
-        return $this->apiService->call(
-            ApiMethod::GET_CHAT_INVITE_LINK_COUNTS,
-            $params
-        );
+        return $this->call(ApiMethod::GET_CHAT_INVITE_LINK_COUNTS, $params);
     }
 
     /**
@@ -110,10 +86,7 @@ class InviteLinksService
      */
     public function getMembers(array $params): array
     {
-        return $this->apiService->call(
-            ApiMethod::GET_CHAT_INVITE_LINK_MEMBERS,
-            $params
-        );
+        return $this->call(ApiMethod::GET_CHAT_INVITE_LINK_MEMBERS, $params);
     }
 
     /**
@@ -124,9 +97,6 @@ class InviteLinksService
      */
     public function editSubscription(array $params): array
     {
-        return $this->apiService->call(
-            ApiMethod::EDIT_CHAT_SUBSCRIPTION_INVITE_LINK,
-            $params
-        );
+        return $this->call(ApiMethod::EDIT_CHAT_SUBSCRIPTION_INVITE_LINK, $params);
     }
 }

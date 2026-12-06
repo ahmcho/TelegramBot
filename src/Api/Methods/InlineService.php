@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace AhmCho\Telegram\Api\Methods;
 
-use AhmCho\Telegram\Api\ApiService;
 use AhmCho\Telegram\Enums\ApiMethod;
 
 /**
@@ -12,13 +11,8 @@ use AhmCho\Telegram\Enums\ApiMethod;
  *
  * Handles inline mode functionality for Telegram bots.
  */
-class InlineService
+class InlineService extends BaseService
 {
-    public function __construct(
-        private readonly ApiService $apiService
-    ) {
-    }
-
     /**
      * Answer an inline query
      *
@@ -26,10 +20,7 @@ class InlineService
      */
     public function answer(array $params): mixed
     {
-        return $this->apiService->call(
-            ApiMethod::ANSWER_INLINE_QUERY,
-            $params
-        );
+        return $this->call(ApiMethod::ANSWER_INLINE_QUERY, $params);
     }
 
     /**
@@ -41,12 +32,8 @@ class InlineService
      * @param array<string, mixed> $options Additional options
      * @return array<string, mixed>
      */
-    public function createArticle(
-        string $id,
-        string $title,
-        string $message_text,
-        array $options = []
-    ): array {
+    public function createArticle(string $id, string $title, string $message_text, array $options = []): array
+    {
         return $this->buildResult('article', $id, [
             'title' => $title,
             'input_message_content' => [
@@ -63,14 +50,9 @@ class InlineService
      * @param array<string, mixed> $options Additional options
      * @return array<string, mixed>
      */
-    public function createPhoto(
-        string $id,
-        string $photo_url,
-        array $options = []
-    ): array {
-        return $this->buildResult('photo', $id, [
-            'photo_url' => $photo_url
-        ], $options);
+    public function createPhoto(string $id, string $photo_url, array $options = []): array
+    {
+        return $this->buildResult('photo', $id, ['photo_url' => $photo_url], $options);
     }
 
     /**
@@ -109,16 +91,9 @@ class InlineService
      * @param array<string, mixed> $options Additional options
      * @return array<string, mixed>
      */
-    public function createAudio(
-        string $id,
-        string $audio_url,
-        string $title,
-        array $options = []
-    ): array {
-        return $this->buildResult('audio', $id, [
-            'audio_url' => $audio_url,
-            'title' => $title
-        ], $options);
+    public function createAudio(string $id, string $audio_url, string $title, array $options = []): array
+    {
+        return $this->buildResult('audio', $id, ['audio_url' => $audio_url, 'title' => $title], $options);
     }
 
     /**
@@ -205,12 +180,8 @@ class InlineService
      * @param array<string, mixed> $options Additional options
      * @return array<string, mixed>
      */
-    public function createContact(
-        string $id,
-        string $phone_number,
-        string $first_name,
-        array $options = []
-    ): array {
+    public function createContact(string $id, string $phone_number, string $first_name, array $options = []): array
+    {
         return $this->buildResult('contact', $id, [
             'phone_number' => $phone_number,
             'first_name' => $first_name
@@ -225,14 +196,9 @@ class InlineService
      * @param array<string, mixed> $options Additional options
      * @return array<string, mixed>
      */
-    public function createGame(
-        string $id,
-        string $game_short_name,
-        array $options = []
-    ): array {
-        return $this->buildResult('game', $id, [
-            'game_short_name' => $game_short_name
-        ], $options);
+    public function createGame(string $id, string $game_short_name, array $options = []): array
+    {
+        return $this->buildResult('game', $id, ['game_short_name' => $game_short_name], $options);
     }
 
     /**

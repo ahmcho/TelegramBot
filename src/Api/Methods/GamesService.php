@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace AhmCho\Telegram\Api\Methods;
 
-use AhmCho\Telegram\Api\ApiService;
 use AhmCho\Telegram\Enums\ApiMethod;
 
 /**
@@ -13,13 +12,8 @@ use AhmCho\Telegram\Enums\ApiMethod;
  * Handles Telegram Bot API game methods: sending games and
  * reading/writing game scores.
  */
-class GamesService
+class GamesService extends BaseService
 {
-    public function __construct(
-        private readonly ApiService $apiService
-    ) {
-    }
-
     /**
      * Send a game
      *
@@ -28,7 +22,7 @@ class GamesService
      */
     public function sendGame(array $params): array
     {
-        return $this->apiService->call(ApiMethod::SEND_GAME, $params);
+        return $this->call(ApiMethod::SEND_GAME, $params);
     }
 
     /**
@@ -41,7 +35,7 @@ class GamesService
      */
     public function setGameScore(array $params): mixed
     {
-        return $this->apiService->call(ApiMethod::SET_GAME_SCORE, $params);
+        return $this->call(ApiMethod::SET_GAME_SCORE, $params);
     }
 
     /**
@@ -54,6 +48,6 @@ class GamesService
      */
     public function getGameHighScores(array $params): array
     {
-        return $this->apiService->call(ApiMethod::GET_GAME_HIGH_SCORES, $params);
+        return $this->call(ApiMethod::GET_GAME_HIGH_SCORES, $params);
     }
 }

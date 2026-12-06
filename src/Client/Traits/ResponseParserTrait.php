@@ -10,7 +10,8 @@ use AhmCho\Telegram\Exception\HttpClientException;
 /**
  * Response Parser Trait
  *
- * Provides common response parsing logic for HTTP clients
+ * Provides common response parsing logic for HTTP clients, plus the
+ * per-item result rows used by requestMulti() implementations.
  */
 trait ResponseParserTrait
 {
@@ -25,38 +26,59 @@ trait ResponseParserTrait
     private function parseResponse(string $response): mixed
     {
         if (!json_validate($response)) {
-            $exception = new HttpClientException(
+            $this->logAndThrow(new HttpClientException(
                 'Invalid JSON response: ' . json_last_error_msg(),
                 $this->lastHttpCode,
                 $response
-            );
-            $this->logExceptionIfEnabled($exception);
-            throw $exception;
+            ));
         }
 
         $data = json_decode($response, true);
-
         if (!is_array($data)) {
-            $exception = new HttpClientException(
+            $this->logAndThrow(new HttpClientException(
                 'Invalid response structure: expected JSON object',
                 $this->lastHttpCode,
                 $response
-            );
-            $this->logExceptionIfEnabled($exception);
-            throw $exception;
+            ));
         }
 
         if (!((bool)($data['ok'] ?? false))) {
-            $exception = new ApiException(
+            $this->logAndThrow(new ApiException(
                 $data['description'] ?? 'Unknown Telegram API error',
                 $data['error_code'] ?? null,
                 $this->lastHttpCode,
                 $data
-            );
-            $this->logExceptionIfEnabled($exception);
-            throw $exception;
+            ));
         }
 
         return $data['result'] ?? [];
+    }
+
+    /**
+     * @return array{success: true, chat_id: mixed, message_id: mixed|null, data: mixed, error: null}
+     */
+    private function multiSuccessRow(mixed $chatId, mixed $data): array
+    {
+        return [
+            'success' => true,
+            'chat_id' => $chatId,
+            'message_id' => is_array($data) ? ($data['message_id'] ?? null) : null,
+            'data' => $data,
+            'error' => null,
+        ];
+    }
+
+    /**
+     * @return array{success: false, chat_id: mixed, message_id: null, data: null, error: string}
+     */
+    private function multiFailureRow(mixed $chatId, string $error): array
+    {
+        return [
+            'success' => false,
+            'chat_id' => $chatId,
+            'message_id' => null,
+            'data' => null,
+            'error' => $error,
+        ];
     }
 }

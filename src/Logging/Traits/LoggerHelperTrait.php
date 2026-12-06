@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace AhmCho\Telegram\Logging\Traits;
 
-use AhmCho\Telegram\Logging\LoggerInterface;
-
 /**
  * Logger Helper Trait
  *
@@ -46,5 +44,15 @@ trait LoggerHelperTrait
                 // Fail silently - never throw from logger
             }
         }
+    }
+
+    /**
+     * Log the exception (if a logger is configured) and throw it.
+     */
+    protected function logAndThrow(\Throwable $exception): never
+    {
+        $this->logExceptionIfEnabled($exception);
+
+        throw $exception;
     }
 }

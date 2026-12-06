@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace AhmCho\Telegram\Api\Methods;
 
-use AhmCho\Telegram\Api\ApiService;
 use AhmCho\Telegram\Enums\ApiMethod;
 
 /**
@@ -12,13 +11,8 @@ use AhmCho\Telegram\Enums\ApiMethod;
  *
  * Handles poll-related Telegram Bot API methods.
  */
-class PollsService
+class PollsService extends BaseService
 {
-    public function __construct(
-        private readonly ApiService $apiService
-    ) {
-    }
-
     /**
      * Send a poll to a chat
      *
@@ -27,10 +21,7 @@ class PollsService
      */
     public function send(array $params): array
     {
-        return $this->apiService->call(
-            ApiMethod::SEND_POLL,
-            $params
-        );
+        return $this->call(ApiMethod::SEND_POLL, $params);
     }
 
     /**
@@ -41,10 +32,7 @@ class PollsService
      */
     public function stop(array $params): array
     {
-        return $this->apiService->call(
-            ApiMethod::STOP_POLL,
-            $params
-        );
+        return $this->call(ApiMethod::STOP_POLL, $params);
     }
 
     /**
@@ -55,9 +43,6 @@ class PollsService
      */
     public function close(array $params): array
     {
-        return $this->apiService->call(
-            ApiMethod::CLOSE_POLL,
-            $params
-        );
+        return $this->call(ApiMethod::CLOSE_POLL, $params);
     }
 }

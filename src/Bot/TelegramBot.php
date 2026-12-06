@@ -287,11 +287,8 @@ final class TelegramBot
      * @param array<string, mixed> $retryOptions Retry options
      * @return array<string, mixed> Bulk operation result
      */
-    public function sendBulkWithRetry(
-        array $messagesArray,
-        array $bulkOptions = [],
-        array $retryOptions = []
-    ): mixed {
+    public function sendBulkWithRetry(array $messagesArray, array $bulkOptions = [], array $retryOptions = []): mixed
+    {
         return $this->executeWithRetry(
             fn(): BulkResult => $this->messages->sendBulk($messagesArray, $bulkOptions),
             $retryOptions
@@ -331,18 +328,26 @@ final class TelegramBot
                 }
 
                 return $result;
-            } catch (ApiException $e) {
+            } catch (ApiException | HttpClientException $e) {
                 $lastException = $e;
 
-                $this->logIfEnabled('warning', 'API request failed', [
-                    'attempt' => $attempt + 1,
-                    'error' => $e->getMessage(),
-                    'http_code' => $e->getHttpCode()
-                ]);
+                if ($e instanceof ApiException) {
+                    $this->logIfEnabled('warning', 'API request failed', [
+                        'attempt' => $attempt + 1,
+                        'error' => $e->getMessage(),
+                        'http_code' => $e->getHttpCode()
+                    ]);
 
-                // Don't retry on client errors (4xx) except 429
-                if ($e->getHttpCode() >= 400 && $e->getHttpCode() < 500 && $e->getHttpCode() !== 429) {
-                    throw $e;
+                    // Don't retry on client errors (4xx) except 429
+                    if ($e->getHttpCode() >= 400 && $e->getHttpCode() < 500 && $e->getHttpCode() !== 429) {
+                        throw $e;
+                    }
+                } else {
+                    // Network/transport failures are always transient — retry all of them
+                    $this->logIfEnabled('warning', 'HTTP transport failure, will retry', [
+                        'attempt' => $attempt + 1,
+                        'error' => $e->getMessage(),
+                    ]);
                 }
 
                 if ($attempt === $maxRetries) {
@@ -350,7 +355,7 @@ final class TelegramBot
                 }
 
                 // Handle rate limit: honour Telegram's retry_after
-                if ($e->getHttpCode() === 429) {
+                if ($e instanceof ApiException && $e->getHttpCode() === 429) {
                     $response = $e->getResponseBody();
                     $retryAfter = 1;
 
@@ -363,25 +368,6 @@ final class TelegramBot
                     $this->logIfEnabled('info', 'Rate limit detected, waiting', [
                         'retry_after_seconds' => $retryAfter
                     ]);
-                }
-
-                if ($onRetry !== null && is_callable($onRetry)) {
-                    $onRetry($attempt + 1, $e, $delayMs);
-                }
-
-                usleep($delayMs * 1000);
-                $delayMs = min($delayMs * 2, $maxDelayMs);
-            } catch (HttpClientException $e) {
-                $lastException = $e;
-
-                // Network/transport failures are always transient — retry all of them
-                $this->logIfEnabled('warning', 'HTTP transport failure, will retry', [
-                    'attempt' => $attempt + 1,
-                    'error' => $e->getMessage(),
-                ]);
-
-                if ($attempt === $maxRetries) {
-                    break;
                 }
 
                 if ($onRetry !== null && is_callable($onRetry)) {

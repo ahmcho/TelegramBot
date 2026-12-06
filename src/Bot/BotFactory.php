@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace AhmCho\Telegram\Bot;
 
-use AhmCho\Telegram\Client\HttpClientFactory;
 use AhmCho\Telegram\Client\HttpClientInterface;
 use AhmCho\Telegram\Config\BotConfig;
 use AhmCho\Telegram\Config\EnvLoader;

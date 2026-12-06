@@ -124,14 +124,8 @@ enum ApiMethod: string
     public function isBulkCapable(): bool
     {
         return in_array($this, [
-            self::SEND_MESSAGE,
-            self::SEND_PHOTO,
-            self::SEND_DOCUMENT,
-            self::SEND_VIDEO,
-            self::SEND_AUDIO,
-            self::SEND_VOICE,
-            self::SEND_ANIMATION,
-            self::COPY_MESSAGE,
+            self::SEND_MESSAGE, self::SEND_PHOTO, self::SEND_DOCUMENT, self::SEND_VIDEO,
+            self::SEND_AUDIO, self::SEND_VOICE, self::SEND_ANIMATION, self::COPY_MESSAGE,
         ], true);
     }
 

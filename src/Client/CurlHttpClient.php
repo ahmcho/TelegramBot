@@ -44,11 +44,8 @@ final class CurlHttpClient implements HttpClientInterface
      * @throws HttpClientException On HTTP errors
      */
     #[Override]
-    public function request(
-        HttpMethod $method,
-        string $url,
-        array $params = []
-    ): mixed {
+    public function request(HttpMethod $method, string $url, array $params = []): mixed
+    {
         $ch = $this->createCurlHandle($method, $url, $params);
 
         $response = curl_exec($ch);
@@ -57,22 +54,18 @@ final class CurlHttpClient implements HttpClientInterface
         $errno = curl_errno($ch);
 
         if ($error !== '' || $errno !== 0) {
-            $exception = new HttpClientException(
+            $this->logAndThrow(new HttpClientException(
                 "cURL error ($errno): $error",
                 $this->lastHttpCode,
                 is_string($response) ? $response : null
-            );
-            $this->logExceptionIfEnabled($exception);
-            throw $exception;
+            ));
         }
 
         if (!is_string($response)) {
-            $exception = new HttpClientException(
+            $this->logAndThrow(new HttpClientException(
                 'cURL request failed without error message',
                 $this->lastHttpCode
-            );
-            $this->logExceptionIfEnabled($exception);
-            throw $exception;
+            ));
         }
 
         return $this->parseResponse($response);
@@ -84,15 +77,10 @@ final class CurlHttpClient implements HttpClientInterface
      * @return array<int, array{success: bool, chat_id: mixed, message_id: mixed|null, data: array<string, mixed>|null, error: string|null}>
      */
     #[Override]
-    public function requestMulti(
-        HttpMethod $method,
-        string $url,
-        array $requestsArray,
-        array $options = []
-    ): array {
+    public function requestMulti(HttpMethod $method, string $url, array $requestsArray, array $options = []): array
+    {
         $mh = curl_multi_init();
         $handles = [];
-        $results = [];
 
         $options = [
             'max_concurrent' => $options['max_concurrent'] ?? 30,
@@ -136,11 +124,8 @@ final class CurlHttpClient implements HttpClientInterface
     /**
      * @param array<string, mixed> $params
      */
-    private function createCurlHandle(
-        HttpMethod $method,
-        string $url,
-        array $params
-    ): CurlHandle {
+    private function createCurlHandle(HttpMethod $method, string $url, array $params): CurlHandle
+    {
         $ch = curl_init();
         if ($ch === false) {
             throw new HttpClientException('Failed to initialize cURL handle');
@@ -156,9 +141,7 @@ final class CurlHttpClient implements HttpClientInterface
             CURLOPT_SSL_VERIFYHOST => $verifySsl ? 2 : 0,
         ];
 
-        $hasFile = $this->hasFileUpload($params);
-
-        if (!$hasFile) {
+        if (!$this->hasFileUpload($params)) {
             $options[CURLOPT_HTTPHEADER] = ['Content-Type: application/json'];
             $options[CURLOPT_POSTFIELDS] = json_encode($params);
         } else {
@@ -176,11 +159,8 @@ final class CurlHttpClient implements HttpClientInterface
      * @param array{max_concurrent: int, delay_ms: int} $options
      * @return array<int, array{success: bool, chat_id: mixed, message_id: mixed|null, data: array<string, mixed>|null, error: string|null}>
      */
-    private function executeMultiHandles(
-        CurlMultiHandle $mh,
-        array $handles,
-        array $options
-    ): array {
+    private function executeMultiHandles(CurlMultiHandle $mh, array $handles, array $options): array
+    {
         $results = [];
         $active = null;
         $maxConcurrent = $options['max_concurrent'];
@@ -206,7 +186,6 @@ final class CurlHttpClient implements HttpClientInterface
                 $ch = $handleData['handle'];
 
                 $response = curl_multi_getcontent($ch);
-                $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
                 $error = curl_error($ch);
                 $errno = curl_errno($ch);
 
@@ -230,55 +209,25 @@ final class CurlHttpClient implements HttpClientInterface
      * @param array<string, mixed> $params
      * @return array{success: bool, chat_id: mixed, message_id: mixed|null, data: array<string, mixed>|null, error: string|null}
      */
-    private function processMultiResult(
-        ?string $response,
-        string $error,
-        int $errno,
-        array $params
-    ): array {
+    private function processMultiResult(?string $response, string $error, int $errno, array $params): array
+    {
         $chatId = $params['chat_id'] ?? 'unknown';
 
         if ($error !== '' || $errno !== 0) {
-            return [
-                'success' => false,
-                'chat_id' => $chatId,
-                'message_id' => null,
-                'data' => null,
-                'error' => "cURL error ($errno): $error"
-            ];
+            return $this->multiFailureRow($chatId, "cURL error ($errno): $error");
         }
 
         if ($response === null) {
-            return [
-                'success' => false,
-                'chat_id' => $chatId,
-                'message_id' => null,
-                'data' => null,
-                'error' => 'cURL request failed without error message'
-            ];
+            return $this->multiFailureRow($chatId, 'cURL request failed without error message');
         }
 
         try {
-            $data = $this->parseResponse($response);
-            return [
-                'success' => true,
-                'chat_id' => $chatId,
-                'message_id' => $data['message_id'] ?? null,
-                'data' => $data,
-                'error' => null
-            ];
+            return $this->multiSuccessRow($chatId, $this->parseResponse($response));
         } catch (TelegramException $e) {
             // Catches both HttpClientException (transport/parsing failures) and
             // ApiException (Telegram returned ok:false) so one bad request in a
             // batch surfaces as a per-item failure instead of aborting the batch.
-            return [
-                'success' => false,
-                'chat_id' => $chatId,
-                'message_id' => null,
-                'data' => null,
-                'error' => $e->getMessage()
-            ];
+            return $this->multiFailureRow($chatId, $e->getMessage());
         }
     }
-
 }

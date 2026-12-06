@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace AhmCho\Telegram\Api\Methods;
 
-use AhmCho\Telegram\Api\ApiService;
 use AhmCho\Telegram\Enums\ApiMethod;
 
 /**
@@ -12,18 +11,14 @@ use AhmCho\Telegram\Enums\ApiMethod;
  *
  * Handles all webhook-related Telegram API operations
  */
-class WebhookService
+class WebhookService extends BaseService
 {
-    public function __construct(
-        private readonly ApiService $apiService
-    ) {}
-
     /**
      * @param array<string, mixed> $params
      */
     public function set(array $params): mixed
     {
-        return $this->apiService->call(ApiMethod::SET_WEBHOOK, $params);
+        return $this->call(ApiMethod::SET_WEBHOOK, $params);
     }
 
     /**
@@ -31,7 +26,7 @@ class WebhookService
      */
     public function getInfo(): array
     {
-        return $this->apiService->call(ApiMethod::GET_WEBHOOK_INFO);
+        return $this->call(ApiMethod::GET_WEBHOOK_INFO);
     }
 
     /**
@@ -39,6 +34,6 @@ class WebhookService
      */
     public function delete(array $params = []): mixed
     {
-        return $this->apiService->call(ApiMethod::DELETE_WEBHOOK, $params);
+        return $this->call(ApiMethod::DELETE_WEBHOOK, $params);
     }
 }

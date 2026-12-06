@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace AhmCho\Telegram\Logging;
 
+use AhmCho\Telegram\Logging\Traits\PsrLevelMethodsTrait;
 use Override;
 use Stringable;
 use Throwable;
@@ -14,53 +15,7 @@ use Throwable;
  */
 final class NullLogger implements LoggerInterface
 {
-    #[Override]
-    public function emergency(string|Stringable $message, array $context = []): void
-    {
-        // Do nothing
-    }
-
-    #[Override]
-    public function alert(string|Stringable $message, array $context = []): void
-    {
-        // Do nothing
-    }
-
-    #[Override]
-    public function critical(string|Stringable $message, array $context = []): void
-    {
-        // Do nothing
-    }
-
-    #[Override]
-    public function error(string|Stringable $message, array $context = []): void
-    {
-        // Do nothing
-    }
-
-    #[Override]
-    public function warning(string|Stringable $message, array $context = []): void
-    {
-        // Do nothing
-    }
-
-    #[Override]
-    public function notice(string|Stringable $message, array $context = []): void
-    {
-        // Do nothing
-    }
-
-    #[Override]
-    public function info(string|Stringable $message, array $context = []): void
-    {
-        // Do nothing
-    }
-
-    #[Override]
-    public function debug(string|Stringable $message, array $context = []): void
-    {
-        // Do nothing
-    }
+    use PsrLevelMethodsTrait;
 
     #[Override]
     public function log(mixed $level, string|Stringable $message, array $context = []): void

@@ -6,7 +6,6 @@ namespace AhmCho\Telegram\Bulk;
 
 use AhmCho\Telegram\Client\HttpClientInterface;
 use AhmCho\Telegram\Config\BotConfig;
-use AhmCho\Telegram\Exception\TelegramException;
 use AhmCho\Telegram\Enums\ApiMethod;
 use AhmCho\Telegram\Enums\HttpMethod;
 use AhmCho\Telegram\Logging\LoggerInterface;
@@ -26,11 +25,8 @@ final readonly class BulkOperationManager
      * @param array<int, array<string, mixed>> $requestsArray
      * @param array{max_concurrent?: int, delay_ms?: int} $options
      */
-    public function sendBulk(
-        ApiMethod $method,
-        array $requestsArray,
-        array $options = []
-    ): BulkResult {
+    public function sendBulk(ApiMethod $method, array $requestsArray, array $options = []): BulkResult
+    {
         if ($requestsArray === []) {
             return BulkResult::empty();
         }
@@ -91,12 +87,8 @@ final readonly class BulkOperationManager
      * @param array<string, mixed> $commonParams
      * @param array{max_concurrent?: int, delay_ms?: int} $options
      */
-    public function broadcast(
-        ApiMethod $method,
-        array $chatIds,
-        array $commonParams,
-        array $options = []
-    ): BulkResult {
+    public function broadcast(ApiMethod $method, array $chatIds, array $commonParams, array $options = []): BulkResult
+    {
         if ($chatIds === []) {
             return BulkResult::empty();
         }

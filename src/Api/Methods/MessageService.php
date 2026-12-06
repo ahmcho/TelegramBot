@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace AhmCho\Telegram\Api\Methods;
 
-use AhmCho\Telegram\Api\ApiService;
 use AhmCho\Telegram\Bulk\BulkResult;
 use AhmCho\Telegram\Enums\ApiMethod;
 use AhmCho\Telegram\Traits\MarkdownV2EscapeTrait;
@@ -14,13 +13,9 @@ use AhmCho\Telegram\Traits\MarkdownV2EscapeTrait;
  *
  * Handles all message-related Telegram API operations
  */
-class MessageService
+class MessageService extends BaseService
 {
     use MarkdownV2EscapeTrait;
-
-    public function __construct(
-        private readonly ApiService $apiService
-    ) {}
 
     /**
      * @param array<string, mixed> $params
@@ -28,8 +23,7 @@ class MessageService
      */
     public function send(array $params): array
     {
-        $params = $this->escapeForMarkdownV2($params);
-        return $this->apiService->call(ApiMethod::SEND_MESSAGE, $params);
+        return $this->call(ApiMethod::SEND_MESSAGE, $this->escapeForMarkdownV2($params));
     }
 
     /**
@@ -38,7 +32,7 @@ class MessageService
      */
     public function sendRaw(array $params): array
     {
-        return $this->apiService->call(ApiMethod::SEND_MESSAGE, $params);
+        return $this->call(ApiMethod::SEND_MESSAGE, $params);
     }
 
     /**
@@ -47,8 +41,7 @@ class MessageService
      */
     public function editText(array $params): array
     {
-        $params = $this->escapeForMarkdownV2($params);
-        return $this->apiService->call(ApiMethod::EDIT_MESSAGE_TEXT, $params);
+        return $this->call(ApiMethod::EDIT_MESSAGE_TEXT, $this->escapeForMarkdownV2($params));
     }
 
     /**
@@ -57,7 +50,7 @@ class MessageService
      */
     public function editTextRaw(array $params): array
     {
-        return $this->apiService->call(ApiMethod::EDIT_MESSAGE_TEXT, $params);
+        return $this->call(ApiMethod::EDIT_MESSAGE_TEXT, $params);
     }
 
     /**
@@ -66,8 +59,7 @@ class MessageService
      */
     public function editCaption(array $params): array
     {
-        $params = $this->escapeForMarkdownV2($params);
-        return $this->apiService->call(ApiMethod::EDIT_MESSAGE_CAPTION, $params);
+        return $this->call(ApiMethod::EDIT_MESSAGE_CAPTION, $this->escapeForMarkdownV2($params));
     }
 
     /**
@@ -76,7 +68,7 @@ class MessageService
      */
     public function editCaptionRaw(array $params): array
     {
-        return $this->apiService->call(ApiMethod::EDIT_MESSAGE_CAPTION, $params);
+        return $this->call(ApiMethod::EDIT_MESSAGE_CAPTION, $params);
     }
 
     /**
@@ -84,7 +76,7 @@ class MessageService
      */
     public function delete(array $params): mixed
     {
-        return $this->apiService->call(ApiMethod::DELETE_MESSAGE, $params);
+        return $this->call(ApiMethod::DELETE_MESSAGE, $params);
     }
 
     /**
@@ -93,7 +85,7 @@ class MessageService
      */
     public function forward(array $params): array
     {
-        return $this->apiService->call(ApiMethod::FORWARD_MESSAGE, $params);
+        return $this->call(ApiMethod::FORWARD_MESSAGE, $params);
     }
 
     /**
@@ -102,7 +94,7 @@ class MessageService
      */
     public function copy(array $params): array
     {
-        return $this->apiService->call(ApiMethod::COPY_MESSAGE, $params);
+        return $this->call(ApiMethod::COPY_MESSAGE, $params);
     }
 
     // Bulk operations
@@ -119,7 +111,7 @@ class MessageService
             $messagesArray
         );
 
-        return $this->apiService->getBulkManager()->sendBulk(
+        return $this->apiService()->getBulkManager()->sendBulk(
             ApiMethod::SEND_MESSAGE,
             $escapedMessagesArray,
             $options
@@ -132,7 +124,7 @@ class MessageService
      */
     public function sendBulkRaw(array $messagesArray, array $options = []): BulkResult
     {
-        return $this->apiService->getBulkManager()->sendBulk(
+        return $this->apiService()->getBulkManager()->sendBulk(
             ApiMethod::SEND_MESSAGE,
             $messagesArray,
             $options
@@ -144,18 +136,14 @@ class MessageService
      * @param array<string, mixed> $commonParams
      * @param array{max_concurrent?: int, delay_ms?: int} $options
      */
-    public function broadcast(
-        array $chatIds,
-        string $text,
-        array $commonParams = [],
-        array $options = []
-    ): BulkResult {
+    public function broadcast(array $chatIds, string $text, array $commonParams = [], array $options = []): BulkResult
+    {
         $params = [...$commonParams, 'text' => $text];
 
         // Apply escaping to the params before broadcasting
         $params = $this->escapeForMarkdownV2($params);
 
-        return $this->apiService->getBulkManager()->broadcast(
+        return $this->apiService()->getBulkManager()->broadcast(
             ApiMethod::SEND_MESSAGE,
             $chatIds,
             $params,
@@ -176,7 +164,7 @@ class MessageService
     ): BulkResult {
         $params = [...$commonParams, 'text' => $text];
 
-        return $this->apiService->getBulkManager()->broadcast(
+        return $this->apiService()->getBulkManager()->broadcast(
             ApiMethod::SEND_MESSAGE,
             $chatIds,
             $params,

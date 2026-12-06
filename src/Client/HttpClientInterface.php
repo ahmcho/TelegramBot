@@ -18,11 +18,7 @@ interface HttpClientInterface
      * @return mixed The parsed response (can be array, int, string, bool, etc.)
      * @throws HttpClientException On HTTP errors
      */
-    public function request(
-        HttpMethod $method,
-        string $url,
-        array $params = []
-    ): mixed;
+    public function request(HttpMethod $method, string $url, array $params = []): mixed;
 
     /**
      * Execute multiple requests in parallel
@@ -33,12 +29,7 @@ interface HttpClientInterface
      * @param array{max_concurrent?: int, delay_ms?: int} $options Options for batch execution
      * @return array<int, array{success: bool, chat_id: mixed, message_id: mixed|null, data: array<string, mixed>|null, error: string|null}>
      */
-    public function requestMulti(
-        HttpMethod $method,
-        string $url,
-        array $requestsArray,
-        array $options = []
-    ): array;
+    public function requestMulti(HttpMethod $method, string $url, array $requestsArray, array $options = []): array;
 
     /**
      * Get the last HTTP status code

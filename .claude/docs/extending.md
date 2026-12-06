@@ -28,7 +28,7 @@
 **Adding New API Methods:**
 
 1. Add enum value to `ApiMethod` (`src/Enums/ApiMethod.php`)
-2. Add method to appropriate service class using `$this->apiService->call(ApiMethod::YOUR_METHOD, $params)`
+2. Add method to appropriate service class using `$this->call(ApiMethod::YOUR_METHOD, $params)`
 3. Add accessor to `TelegramBot` if service is new
 
 **Adding New Services:**
@@ -39,20 +39,16 @@ declare(strict_types=1);
 
 namespace AhmCho\Telegram\Api\Methods;
 
-use AhmCho\Telegram\Api\ApiService;
-
-class YourDomainService
+class YourDomainService extends BaseService
 {
-    public function __construct(
-        private readonly ApiService $apiService
-    ) {}
-
     public function doSomething(array $params): array
     {
-        return $this->apiService->call(ApiMethod::YOUR_METHOD, $params);
+        return $this->call(ApiMethod::YOUR_METHOD, $params);
     }
 }
 ```
+
+`BaseService` (`src/Api/Methods/BaseService.php`) owns the `ApiService` dependency and provides `call()`, so new services need no constructor.
 
 Add the service to `TelegramBot`'s constructor and add an accessor method.
 

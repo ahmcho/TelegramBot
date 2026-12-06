@@ -14,10 +14,8 @@ use AhmCho\Telegram\Exception\TelegramException;
  */
 class BulkSendException extends TelegramException
 {
-    public function __construct(
-        string $message,
-        private readonly BulkResult $result
-    ) {
+    public function __construct(string $message, private readonly BulkResult $result)
+    {
         parent::__construct($message);
     }
 

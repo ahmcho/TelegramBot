@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace AhmCho\Telegram\Logging;
 
 use AhmCho\Telegram\Logging\Context\ExceptionContext;
+use AhmCho\Telegram\Logging\Traits\PsrLevelMethodsTrait;
 use DateTimeImmutable;
 use Override;
 use Throwable;
@@ -14,6 +15,8 @@ use Throwable;
  */
 final readonly class Logger implements LoggerInterface
 {
+    use PsrLevelMethodsTrait;
+
     /**
      * @param FileLogHandler $handler The file handler for writing logs
      * @param LogLevel $minLevel Minimum log level to record
@@ -21,54 +24,6 @@ final readonly class Logger implements LoggerInterface
      */
     public function __construct(private FileLogHandler $handler, private LogLevel $minLevel = LogLevel::INFO, private string $timezone = 'UTC')
     {
-    }
-
-    #[Override]
-    public function emergency(string|\Stringable $message, array $context = []): void
-    {
-        $this->log(LogLevel::EMERGENCY, $message, $context);
-    }
-
-    #[Override]
-    public function alert(string|\Stringable $message, array $context = []): void
-    {
-        $this->log(LogLevel::ALERT, $message, $context);
-    }
-
-    #[Override]
-    public function critical(string|\Stringable $message, array $context = []): void
-    {
-        $this->log(LogLevel::CRITICAL, $message, $context);
-    }
-
-    #[Override]
-    public function error(string|\Stringable $message, array $context = []): void
-    {
-        $this->log(LogLevel::ERROR, $message, $context);
-    }
-
-    #[Override]
-    public function warning(string|\Stringable $message, array $context = []): void
-    {
-        $this->log(LogLevel::WARNING, $message, $context);
-    }
-
-    #[Override]
-    public function notice(string|\Stringable $message, array $context = []): void
-    {
-        $this->log(LogLevel::NOTICE, $message, $context);
-    }
-
-    #[Override]
-    public function info(string|\Stringable $message, array $context = []): void
-    {
-        $this->log(LogLevel::INFO, $message, $context);
-    }
-
-    #[Override]
-    public function debug(string|\Stringable $message, array $context = []): void
-    {
-        $this->log(LogLevel::DEBUG, $message, $context);
     }
 
     /**

@@ -50,10 +50,7 @@ readonly class BulkResult implements Countable
      */
     public function getFirstFailure(): ?array
     {
-        return array_find(
-            $this->results,
-            fn(array $result): bool => !$result['success']
-        );
+        return array_first($this->getFailedResults());
     }
 
     /**
@@ -103,10 +100,7 @@ readonly class BulkResult implements Countable
      */
     public function getFailedResults(): array
     {
-        return array_filter(
-            $this->results,
-            fn(array $result): bool => !$result['success']
-        );
+        return $this->filterResults(false);
     }
 
     /**
@@ -114,9 +108,20 @@ readonly class BulkResult implements Countable
      */
     public function getSuccessfulResults(): array
     {
+        return $this->filterResults(true);
+    }
+
+    /**
+     * @return array<int, array{
+     *     success: bool, chat_id: mixed, message_id: mixed|null,
+     *     data: array<string, mixed>|null, error: string|null
+     * }>
+     */
+    private function filterResults(bool $success): array
+    {
         return array_filter(
             $this->results,
-            fn(array $result): bool => $result['success']
+            fn(array $result): bool => (bool) $result['success'] === $success
         );
     }
 

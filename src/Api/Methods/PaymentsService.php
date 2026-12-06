@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace AhmCho\Telegram\Api\Methods;
 
-use AhmCho\Telegram\Api\ApiService;
 use AhmCho\Telegram\Enums\ApiMethod;
 
 /**
@@ -12,13 +11,8 @@ use AhmCho\Telegram\Enums\ApiMethod;
  *
  * Handles Telegram Bot API payment methods.
  */
-class PaymentsService
+class PaymentsService extends BaseService
 {
-    public function __construct(
-        private readonly ApiService $apiService
-    ) {
-    }
-
     /**
      * Send an invoice
      *
@@ -30,6 +24,6 @@ class PaymentsService
      */
     public function sendInvoice(array $params): array
     {
-        return $this->apiService->call(ApiMethod::SEND_INVOICE, $params);
+        return $this->call(ApiMethod::SEND_INVOICE, $params);
     }
 }

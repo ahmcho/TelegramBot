@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace AhmCho\Telegram\Api\Methods;
 
-use AhmCho\Telegram\Api\ApiService;
 use AhmCho\Telegram\Enums\ApiMethod;
 
 /**
@@ -12,18 +11,14 @@ use AhmCho\Telegram\Enums\ApiMethod;
  *
  * Handles all chat-related Telegram API operations
  */
-class ChatService
+class ChatService extends BaseService
 {
-    public function __construct(
-        private readonly ApiService $apiService
-    ) {}
-
     /**
      * @param array<string, mixed> $params
      */
     public function sendAction(array $params): mixed
     {
-        return $this->apiService->call(ApiMethod::SEND_CHAT_ACTION, $params);
+        return $this->call(ApiMethod::SEND_CHAT_ACTION, $params);
     }
 
     /**
@@ -32,7 +27,7 @@ class ChatService
      */
     public function getChat(array $params): array
     {
-        return $this->apiService->call(ApiMethod::GET_CHAT, $params);
+        return $this->call(ApiMethod::GET_CHAT, $params);
     }
 
     /**
@@ -41,7 +36,7 @@ class ChatService
      */
     public function getMember(array $params): array
     {
-        return $this->apiService->call(ApiMethod::GET_CHAT_MEMBER, $params);
+        return $this->call(ApiMethod::GET_CHAT_MEMBER, $params);
     }
 
     /**
@@ -50,7 +45,7 @@ class ChatService
      */
     public function getAdministrators(array $params): array
     {
-        return $this->apiService->call(ApiMethod::GET_CHAT_ADMINISTRATORS, $params);
+        return $this->call(ApiMethod::GET_CHAT_ADMINISTRATORS, $params);
     }
 
     /**
@@ -58,7 +53,7 @@ class ChatService
      */
     public function getMemberCount(array $params): mixed
     {
-        return $this->apiService->call(ApiMethod::GET_CHAT_MEMBER_COUNT, $params);
+        return $this->call(ApiMethod::GET_CHAT_MEMBER_COUNT, $params);
     }
 
     /**
@@ -66,7 +61,7 @@ class ChatService
      */
     public function banMember(array $params): mixed
     {
-        return $this->apiService->call(ApiMethod::BAN_CHAT_MEMBER, $params);
+        return $this->call(ApiMethod::BAN_CHAT_MEMBER, $params);
     }
 
     /**
@@ -74,7 +69,7 @@ class ChatService
      */
     public function unbanMember(array $params): mixed
     {
-        return $this->apiService->call(ApiMethod::UNBAN_CHAT_MEMBER, $params);
+        return $this->call(ApiMethod::UNBAN_CHAT_MEMBER, $params);
     }
 
     /**
@@ -82,7 +77,7 @@ class ChatService
      */
     public function restrictMember(array $params): mixed
     {
-        return $this->apiService->call(ApiMethod::RESTRICT_CHAT_MEMBER, $params);
+        return $this->call(ApiMethod::RESTRICT_CHAT_MEMBER, $params);
     }
 
     /**
@@ -90,7 +85,7 @@ class ChatService
      */
     public function promoteMember(array $params): mixed
     {
-        return $this->apiService->call(ApiMethod::PROMOTE_CHAT_MEMBER, $params);
+        return $this->call(ApiMethod::PROMOTE_CHAT_MEMBER, $params);
     }
 
     /**
@@ -98,7 +93,7 @@ class ChatService
      */
     public function leave(array $params): mixed
     {
-        return $this->apiService->call(ApiMethod::LEAVE_CHAT, $params);
+        return $this->call(ApiMethod::LEAVE_CHAT, $params);
     }
 
     /**
@@ -106,7 +101,7 @@ class ChatService
      */
     public function pinMessage(array $params): mixed
     {
-        return $this->apiService->call(ApiMethod::PIN_CHAT_MESSAGE, $params);
+        return $this->call(ApiMethod::PIN_CHAT_MESSAGE, $params);
     }
 
     /**
@@ -114,7 +109,7 @@ class ChatService
      */
     public function unpinMessage(array $params): mixed
     {
-        return $this->apiService->call(ApiMethod::UNPIN_CHAT_MESSAGE, $params);
+        return $this->call(ApiMethod::UNPIN_CHAT_MESSAGE, $params);
     }
 
     /**
@@ -122,7 +117,7 @@ class ChatService
      */
     public function unpinAllMessages(array $params): mixed
     {
-        return $this->apiService->call(ApiMethod::UNPIN_ALL_CHAT_MESSAGES, $params);
+        return $this->call(ApiMethod::UNPIN_ALL_CHAT_MESSAGES, $params);
     }
 
     /**
@@ -132,7 +127,7 @@ class ChatService
      */
     public function setChatTitle(array $params): mixed
     {
-        return $this->apiService->call(ApiMethod::SET_CHAT_TITLE, $params);
+        return $this->call(ApiMethod::SET_CHAT_TITLE, $params);
     }
 
     /**
@@ -142,7 +137,7 @@ class ChatService
      */
     public function setChatDescription(array $params): mixed
     {
-        return $this->apiService->call(ApiMethod::SET_CHAT_DESCRIPTION, $params);
+        return $this->call(ApiMethod::SET_CHAT_DESCRIPTION, $params);
     }
 
     /**
@@ -152,7 +147,7 @@ class ChatService
      */
     public function setChatPhoto(array $params): mixed
     {
-        return $this->apiService->call(ApiMethod::SET_CHAT_PHOTO, $params);
+        return $this->call(ApiMethod::SET_CHAT_PHOTO, $params);
     }
 
     /**
@@ -162,7 +157,7 @@ class ChatService
      */
     public function deleteChatPhoto(array $params): mixed
     {
-        return $this->apiService->call(ApiMethod::DELETE_CHAT_PHOTO, $params);
+        return $this->call(ApiMethod::DELETE_CHAT_PHOTO, $params);
     }
 
     /**
@@ -172,7 +167,7 @@ class ChatService
      */
     public function setChatPermissions(array $params): mixed
     {
-        return $this->apiService->call(ApiMethod::SET_CHAT_PERMISSIONS, $params);
+        return $this->call(ApiMethod::SET_CHAT_PERMISSIONS, $params);
     }
 
     /**
@@ -183,10 +178,7 @@ class ChatService
      */
     public function getMenuButton(array $params = []): array
     {
-        return $this->apiService->call(
-            ApiMethod::GET_CHAT_MENU_BUTTON,
-            $params
-        );
+        return $this->call(ApiMethod::GET_CHAT_MENU_BUTTON, $params);
     }
 
     /**
@@ -197,10 +189,7 @@ class ChatService
      */
     public function setMenuButton(array $params): array
     {
-        return $this->apiService->call(
-            ApiMethod::SET_CHAT_MENU_BUTTON,
-            $params
-        );
+        return $this->call(ApiMethod::SET_CHAT_MENU_BUTTON, $params);
     }
 
     /**
@@ -210,6 +199,6 @@ class ChatService
      */
     public function answerCallbackQuery(array $params): mixed
     {
-        return $this->apiService->call(ApiMethod::ANSWER_CALLBACK_QUERY, $params);
+        return $this->call(ApiMethod::ANSWER_CALLBACK_QUERY, $params);
     }
 }

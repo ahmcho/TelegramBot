@@ -65,6 +65,7 @@ tg-bots/
 │   ├── Api/
 │   │   ├── ApiService.php
 │   │   └── Methods/
+│   │       ├── BaseService.php
 │   │       ├── MessageService.php
 │   │       ├── MediaService.php
 │   │       ├── ChatService.php
@@ -125,7 +126,9 @@ tg-bots/
 │   │   ├── LogLevel.php
 │   │   ├── FileLogHandler.php
 │   │   ├── Context/ExceptionContext.php
-│   │   └── Traits/LoggerHelperTrait.php
+│   │   └── Traits/
+│   │       ├── LoggerHelperTrait.php
+│   │       └── PsrLevelMethodsTrait.php
 │   ├── Traits/
 │   │   └── MarkdownV2EscapeTrait.php
 │   ├── Psr/Log/

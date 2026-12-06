@@ -81,18 +81,15 @@ HttpClientInterface (CurlHttpClient or StreamHttpClient)
 Telegram Bot API (api.telegram.org)
 ```
 
-Every service class follows the same shape:
+Every service class extends `BaseService`, which holds the `ApiService`
+dependency, and follows the same shape:
 
 ```php
-class ChatService
+class ChatService extends BaseService
 {
-    public function __construct(
-        private readonly ApiService $apiService
-    ) {}
-
     public function getChat(array $params): array
     {
-        return $this->apiService->call(ApiMethod::GET_CHAT, $params);
+        return $this->call(ApiMethod::GET_CHAT, $params);
     }
 }
 ```

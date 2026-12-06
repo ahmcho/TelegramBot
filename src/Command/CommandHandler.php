@@ -37,9 +37,8 @@ class CommandHandler
      */
     private ?Closure $defaultCallback = null;
 
-    public function __construct(
-        private readonly TelegramBot $bot
-    ) {
+    public function __construct(private readonly TelegramBot $bot)
+    {
     }
 
     /**

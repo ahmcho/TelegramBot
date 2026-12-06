@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace AhmCho\Telegram\Api\Methods;
 
-use AhmCho\Telegram\Api\ApiService;
 use AhmCho\Telegram\Enums\ApiMethod;
 use AhmCho\Telegram\Traits\MarkdownV2EscapeTrait;
 
@@ -13,13 +12,9 @@ use AhmCho\Telegram\Traits\MarkdownV2EscapeTrait;
  *
  * Handles all media-related Telegram API operations
  */
-class MediaService
+class MediaService extends BaseService
 {
     use MarkdownV2EscapeTrait;
-
-    public function __construct(
-        private readonly ApiService $apiService
-    ) {}
 
     /**
      * @param array<string, mixed> $params
@@ -27,8 +22,7 @@ class MediaService
      */
     public function sendPhoto(array $params): array
     {
-        $params = $this->escapeForMarkdownV2($params);
-        return $this->apiService->call(ApiMethod::SEND_PHOTO, $params);
+        return $this->call(ApiMethod::SEND_PHOTO, $this->escapeForMarkdownV2($params));
     }
 
     /**
@@ -37,8 +31,7 @@ class MediaService
      */
     public function sendDocument(array $params): array
     {
-        $params = $this->escapeForMarkdownV2($params);
-        return $this->apiService->call(ApiMethod::SEND_DOCUMENT, $params);
+        return $this->call(ApiMethod::SEND_DOCUMENT, $this->escapeForMarkdownV2($params));
     }
 
     /**
@@ -47,8 +40,7 @@ class MediaService
      */
     public function sendVideo(array $params): array
     {
-        $params = $this->escapeForMarkdownV2($params);
-        return $this->apiService->call(ApiMethod::SEND_VIDEO, $params);
+        return $this->call(ApiMethod::SEND_VIDEO, $this->escapeForMarkdownV2($params));
     }
 
     /**
@@ -57,8 +49,7 @@ class MediaService
      */
     public function sendAudio(array $params): array
     {
-        $params = $this->escapeForMarkdownV2($params);
-        return $this->apiService->call(ApiMethod::SEND_AUDIO, $params);
+        return $this->call(ApiMethod::SEND_AUDIO, $this->escapeForMarkdownV2($params));
     }
 
     /**
@@ -67,8 +58,7 @@ class MediaService
      */
     public function sendVoice(array $params): array
     {
-        $params = $this->escapeForMarkdownV2($params);
-        return $this->apiService->call(ApiMethod::SEND_VOICE, $params);
+        return $this->call(ApiMethod::SEND_VOICE, $this->escapeForMarkdownV2($params));
     }
 
     /**
@@ -77,8 +67,7 @@ class MediaService
      */
     public function sendAnimation(array $params): array
     {
-        $params = $this->escapeForMarkdownV2($params);
-        return $this->apiService->call(ApiMethod::SEND_ANIMATION, $params);
+        return $this->call(ApiMethod::SEND_ANIMATION, $this->escapeForMarkdownV2($params));
     }
 
     /**
@@ -87,7 +76,7 @@ class MediaService
      */
     public function sendSticker(array $params): array
     {
-        return $this->apiService->call(ApiMethod::SEND_STICKER, $params);
+        return $this->call(ApiMethod::SEND_STICKER, $params);
     }
 
     /**
@@ -96,7 +85,7 @@ class MediaService
      */
     public function sendLocation(array $params): array
     {
-        return $this->apiService->call(ApiMethod::SEND_LOCATION, $params);
+        return $this->call(ApiMethod::SEND_LOCATION, $params);
     }
 
     /**
@@ -105,7 +94,7 @@ class MediaService
      */
     public function sendVenue(array $params): array
     {
-        return $this->apiService->call(ApiMethod::SEND_VENUE, $params);
+        return $this->call(ApiMethod::SEND_VENUE, $params);
     }
 
     /**
@@ -114,7 +103,7 @@ class MediaService
      */
     public function sendContact(array $params): array
     {
-        return $this->apiService->call(ApiMethod::SEND_CONTACT, $params);
+        return $this->call(ApiMethod::SEND_CONTACT, $params);
     }
 
     /**
@@ -123,7 +112,7 @@ class MediaService
      */
     public function sendPoll(array $params): array
     {
-        return $this->apiService->call(ApiMethod::SEND_POLL, $params);
+        return $this->call(ApiMethod::SEND_POLL, $params);
     }
 
     /**
@@ -132,7 +121,7 @@ class MediaService
      */
     public function sendDice(array $params): array
     {
-        return $this->apiService->call(ApiMethod::SEND_DICE, $params);
+        return $this->call(ApiMethod::SEND_DICE, $params);
     }
 
     /**
@@ -143,10 +132,7 @@ class MediaService
      */
     public function getCustomEmojiStickers(array $params): array
     {
-        return $this->apiService->call(
-            ApiMethod::GET_CUSTOM_EMOJI_STICKERS,
-            $params
-        );
+        return $this->call(ApiMethod::GET_CUSTOM_EMOJI_STICKERS, $params);
     }
 
     /**
@@ -167,7 +153,7 @@ class MediaService
     public function sendMediaGroup(array $params): array
     {
         $params = $this->prepareMediaGroupAttachments($params);
-        return $this->apiService->call(ApiMethod::SEND_MEDIA_GROUP, $params);
+        return $this->call(ApiMethod::SEND_MEDIA_GROUP, $params);
     }
 
     /**
@@ -219,7 +205,7 @@ class MediaService
      */
     public function getFile(array $params): array
     {
-        return $this->apiService->call(ApiMethod::GET_FILE, $params);
+        return $this->call(ApiMethod::GET_FILE, $params);
     }
 
     /**
@@ -230,7 +216,7 @@ class MediaService
      */
     public function getFileDownloadUrl(string $filePath): string
     {
-        $config = $this->apiService->getConfig();
+        $config = $this->apiService()->getConfig();
         $base = rtrim($config->getApiUrl(), '/');
         $token = $config->getToken();
 

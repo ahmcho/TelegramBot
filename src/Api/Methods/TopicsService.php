@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace AhmCho\Telegram\Api\Methods;
 
-use AhmCho\Telegram\Api\ApiService;
 use AhmCho\Telegram\Enums\ApiMethod;
 
 /**
@@ -12,13 +11,8 @@ use AhmCho\Telegram\Enums\ApiMethod;
  *
  * Handles forum topics/threads functionality for Telegram supergroups.
  */
-class TopicsService
+class TopicsService extends BaseService
 {
-    public function __construct(
-        private readonly ApiService $apiService
-    ) {
-    }
-
     /**
      * Create a forum topic
      *
@@ -27,10 +21,7 @@ class TopicsService
      */
     public function create(array $params): array
     {
-        return $this->apiService->call(
-            ApiMethod::CREATE_FORUM_TOPIC,
-            $params
-        );
+        return $this->call(ApiMethod::CREATE_FORUM_TOPIC, $params);
     }
 
     /**
@@ -40,10 +31,7 @@ class TopicsService
      */
     public function edit(array $params): mixed
     {
-        return $this->apiService->call(
-            ApiMethod::EDIT_FORUM_TOPIC,
-            $params
-        );
+        return $this->call(ApiMethod::EDIT_FORUM_TOPIC, $params);
     }
 
     /**
@@ -53,10 +41,7 @@ class TopicsService
      */
     public function close(array $params): mixed
     {
-        return $this->apiService->call(
-            ApiMethod::CLOSE_FORUM_TOPIC,
-            $params
-        );
+        return $this->call(ApiMethod::CLOSE_FORUM_TOPIC, $params);
     }
 
     /**
@@ -66,10 +51,7 @@ class TopicsService
      */
     public function reopen(array $params): mixed
     {
-        return $this->apiService->call(
-            ApiMethod::REOPEN_FORUM_TOPIC,
-            $params
-        );
+        return $this->call(ApiMethod::REOPEN_FORUM_TOPIC, $params);
     }
 
     /**
@@ -79,10 +61,7 @@ class TopicsService
      */
     public function delete(array $params): mixed
     {
-        return $this->apiService->call(
-            ApiMethod::DELETE_FORUM_TOPIC,
-            $params
-        );
+        return $this->call(ApiMethod::DELETE_FORUM_TOPIC, $params);
     }
 
     /**
@@ -92,10 +71,7 @@ class TopicsService
      */
     public function unpinAll(array $params): mixed
     {
-        return $this->apiService->call(
-            ApiMethod::UNPIN_ALL_FORUM_TOPIC_MESSAGES,
-            $params
-        );
+        return $this->call(ApiMethod::UNPIN_ALL_FORUM_TOPIC_MESSAGES, $params);
     }
 
     /**
@@ -105,10 +81,7 @@ class TopicsService
      */
     public function editGeneral(array $params): mixed
     {
-        return $this->apiService->call(
-            ApiMethod::EDIT_GENERAL_FORUM_TOPIC,
-            $params
-        );
+        return $this->call(ApiMethod::EDIT_GENERAL_FORUM_TOPIC, $params);
     }
 
     /**
@@ -118,10 +91,7 @@ class TopicsService
      */
     public function closeGeneral(array $params): mixed
     {
-        return $this->apiService->call(
-            ApiMethod::CLOSE_GENERAL_FORUM_TOPIC,
-            $params
-        );
+        return $this->call(ApiMethod::CLOSE_GENERAL_FORUM_TOPIC, $params);
     }
 
     /**
@@ -131,10 +101,7 @@ class TopicsService
      */
     public function reopenGeneral(array $params): mixed
     {
-        return $this->apiService->call(
-            ApiMethod::REOPEN_GENERAL_FORUM_TOPIC,
-            $params
-        );
+        return $this->call(ApiMethod::REOPEN_GENERAL_FORUM_TOPIC, $params);
     }
 
     /**
@@ -144,10 +111,7 @@ class TopicsService
      */
     public function hideGeneral(array $params): mixed
     {
-        return $this->apiService->call(
-            ApiMethod::HIDE_GENERAL_FORUM_TOPIC,
-            $params
-        );
+        return $this->call(ApiMethod::HIDE_GENERAL_FORUM_TOPIC, $params);
     }
 
     /**
@@ -157,10 +121,7 @@ class TopicsService
      */
     public function unhideGeneral(array $params): mixed
     {
-        return $this->apiService->call(
-            ApiMethod::UNHIDE_GENERAL_FORUM_TOPIC,
-            $params
-        );
+        return $this->call(ApiMethod::UNHIDE_GENERAL_FORUM_TOPIC, $params);
     }
 
     /**
@@ -171,10 +132,7 @@ class TopicsService
      */
     public function get(array $params): array
     {
-        return $this->apiService->call(
-            ApiMethod::GET_FORUM_TOPIC,
-            $params
-        );
+        return $this->call(ApiMethod::GET_FORUM_TOPIC, $params);
     }
 
     /**
@@ -185,10 +143,7 @@ class TopicsService
      */
     public function getAll(array $params): array
     {
-        return $this->apiService->call(
-            ApiMethod::GET_FORUM_TOPICS,
-            $params
-        );
+        return $this->call(ApiMethod::GET_FORUM_TOPICS, $params);
     }
 
     /**
@@ -198,8 +153,6 @@ class TopicsService
      */
     public function getIconStickers(): array
     {
-        return $this->apiService->call(
-            ApiMethod::GET_FORUM_TOPIC_ICON_STICKERS
-        );
+        return $this->call(ApiMethod::GET_FORUM_TOPIC_ICON_STICKERS);
     }
 }
