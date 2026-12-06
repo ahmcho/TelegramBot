@@ -163,12 +163,9 @@ final class CurlHttpClient implements HttpClientInterface
         $maxConcurrent = $options['max_concurrent'];
         $delayMs = $options['delay_ms'];
 
-        $handleKeys = array_keys($handles);
-        if ($handleKeys === []) {
-            return [];
-        }
-        $batchSize = max(1, min($maxConcurrent, count($handleKeys)));
-        $batches = array_chunk($handleKeys, $batchSize);
+        // Empty input: count is 0, batchSize becomes 1, array_chunk([]) yields no batches.
+        $batchSize = max(1, min($maxConcurrent, count($handles)));
+        $batches = array_chunk(array_keys($handles), $batchSize);
 
         foreach ($batches as $batch) {
             do {

@@ -257,14 +257,12 @@ class CommandHandler
     public function unregister(string $command): bool
     {
         $normalizedName = $this->normalizeCommand($command);
+        $existed = isset($this->commands[$normalizedName]);
 
-        if (isset($this->commands[$normalizedName])) {
-            unset($this->commands[$normalizedName]);
-            unset($this->descriptions[$normalizedName]);
-            return true;
-        }
+        // unset() on a missing key is a no-op, so no branch is needed
+        unset($this->commands[$normalizedName], $this->descriptions[$normalizedName]);
 
-        return false;
+        return $existed;
     }
 
     /**
