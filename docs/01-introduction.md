@@ -64,13 +64,13 @@ The codebase follows a few consistent rules, and understanding them will
 help you navigate it:
 
 - **Facade pattern.** You almost never touch internals directly. You
-  create one `TelegramBot` object and call methods like `$bot->messages()`,
-  `$bot->media()`, `$bot->chats()` to reach the functionality you need. See
-  [The Bot Facade](05-the-bot-facade.md).
-- **Service-oriented.** Each Telegram API domain (messages, media, chats,
-  polls, webhooks, ...) has its own dedicated service class. If you're
-  looking for `sendPoll`, you know to look in `PollsService`, not a
-  2,000-line God object.
+  create one `TelegramBot` object. Every Telegram method is reachable through
+  `$bot->api()->call(ApiMethod::...)`, and the areas that need logic
+  (escaped sends, media albums, bulk fan-out) have their own accessors such as
+  `$bot->messages()` and `$bot->media()`. See [The Bot Facade](05-the-bot-facade.md).
+- **One route to Telegram.** Every request goes through `ApiService::call()`.
+  The enum `ApiMethod` lists every method, so your IDE completes method names
+  and a typo is a compile-time error, not a runtime 404.
 - **Immutable configuration.** `BotConfig` never mutates in place — every
   `with*()` method returns a *new* config object. This avoids a whole class
   of bugs where config changes leak between requests.

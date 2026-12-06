@@ -26,8 +26,8 @@ $config = new BotConfig(
 );
 $botNoLog = new TelegramBot(null, $config);
 $loggerNoLog = $botNoLog->getLogger();
-echo "Logger instance: " . ($loggerNoLog ? 'Yes' : 'No') . "\n";
-echo "✓ Bot created without logger (null)\n\n";
+echo "Logger type: " . get_class($loggerNoLog) . " (no-op)\n";
+echo "✓ Bot created without logging (NullLogger)\n\n";
 
 // Test 3: Create bot with custom log level
 echo "Test 3: Creating bot with custom log level...\n";
@@ -44,10 +44,10 @@ echo "✓ Bot created with DEBUG logger\n\n";
 
 // Test 4: Test logger directly
 echo "Test 4: Testing logger directly...\n";
-$directLogger = LoggerFactory::createDefault();
-$directLogger->info('Test info message');
-$directLogger->debug('Test debug message');
-$directLogger->warning('Test warning message');
+$directLogger = LoggerFactory::create();
+$directLogger->log('info', 'Test info message');
+$directLogger->log('debug', 'Test debug message');
+$directLogger->log('warning', 'Test warning message');
 echo "✓ Direct logger test completed\n\n";
 
 // Test 5: Test logger exception handling

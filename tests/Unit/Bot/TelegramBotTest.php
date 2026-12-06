@@ -6,11 +6,11 @@ namespace AhmCho\Telegram\Tests\Unit\Bot;
 
 use PHPUnit\Framework\TestCase;
 use AhmCho\Telegram\Bot\TelegramBot;
-use AhmCho\Telegram\Client\HttpClientFactory;
 use AhmCho\Telegram\Config\BotConfig;
 use AhmCho\Telegram\Tests\Helpers\MockHttpClient;
 use AhmCho\Telegram\Tests\Helpers\TestDataFactory;
 use AhmCho\Telegram\Tests\Helpers\WebhookStreamWrapper;
+use AhmCho\Telegram\Enums\ApiMethod;
 
 /**
  * Telegram Bot Tests
@@ -86,34 +86,6 @@ final class TelegramBotTest extends TestCase
         $this->assertInstanceOf(\AhmCho\Telegram\Api\Methods\MediaService::class, $bot->media());
     }
 
-    public function test_chats_accessor_returns_service(): void
-    {
-        $bot = new TelegramBot('test_token');
-
-        $this->assertInstanceOf(\AhmCho\Telegram\Api\Methods\ChatService::class, $bot->chats());
-    }
-
-    public function test_webhooks_accessor_returns_service(): void
-    {
-        $bot = new TelegramBot('test_token');
-
-        $this->assertInstanceOf(\AhmCho\Telegram\Api\Methods\WebhookService::class, $bot->webhooks());
-    }
-
-    public function test_games_accessor_returns_service(): void
-    {
-        $bot = new TelegramBot('test_token');
-
-        $this->assertInstanceOf(\AhmCho\Telegram\Api\Methods\GamesService::class, $bot->games());
-    }
-
-    public function test_payments_accessor_returns_service(): void
-    {
-        $bot = new TelegramBot('test_token');
-
-        $this->assertInstanceOf(\AhmCho\Telegram\Api\Methods\PaymentsService::class, $bot->payments());
-    }
-
     public function test_formatter_accessor_returns_formatter(): void
     {
         $bot = new TelegramBot('test_token');
@@ -126,74 +98,6 @@ final class TelegramBotTest extends TestCase
         $bot = new TelegramBot('test_token');
 
         $this->assertInstanceOf(\AhmCho\Telegram\Api\ApiService::class, $bot->api());
-    }
-
-    public function test_service_properties_accessible_directly(): void
-    {
-        $bot = new TelegramBot('test_token');
-
-        $this->assertSame($bot->messages(), $bot->messages);
-        $this->assertSame($bot->media(), $bot->media);
-        $this->assertSame($bot->chats(), $bot->chats);
-        $this->assertSame($bot->webhooks(), $bot->webhooks);
-        $this->assertSame($bot->polls(), $bot->polls);
-        $this->assertSame($bot->inline(), $bot->inline);
-        $this->assertSame($bot->topics(), $bot->topics);
-        $this->assertSame($bot->inviteLinks(), $bot->inviteLinks);
-        $this->assertSame($bot->games(), $bot->games);
-        $this->assertSame($bot->payments(), $bot->payments);
-        $this->assertSame($bot->formatter(), $bot->formatter);
-        $this->assertSame($bot->commands(), $bot->commands);
-        $this->assertSame($bot->api(), $bot->apiService);
-    }
-
-    public function test_sendMessage_convenience_method(): void
-    {
-        $config = new BotConfig('test_token');
-        $mockClient = new MockHttpClient();
-        $mockClient->setResponse(['message_id' => 123, 'chat' => ['id' => 123]]);
-
-        $bot = new TelegramBot(null, $config, $mockClient);
-        $result = $bot->sendMessage(['chat_id' => 123, 'text' => 'test']);
-
-        $this->assertSame(123, $result['message_id']);
-    }
-
-    public function test_sendPhoto_convenience_method(): void
-    {
-        $config = new BotConfig('test_token');
-        $mockClient = new MockHttpClient();
-        $mockClient->setResponse(['message_id' => 456, 'chat' => ['id' => 123]]);
-
-        $bot = new TelegramBot(null, $config, $mockClient);
-        $result = $bot->sendPhoto(['chat_id' => 123, 'photo' => 'https://example.com/photo.jpg']);
-
-        $this->assertSame(456, $result['message_id']);
-    }
-
-    public function test_getMe_convenience_method(): void
-    {
-        $config = new BotConfig('test_token');
-        $mockClient = new MockHttpClient();
-        $mockClient->setResponse(['id' => 123, 'first_name' => 'TestBot', 'is_bot' => true]);
-
-        $bot = new TelegramBot(null, $config, $mockClient);
-        $result = $bot->getMe();
-
-        $this->assertSame(123, $result['id']);
-        $this->assertSame('TestBot', $result['first_name']);
-    }
-
-    public function test_getUpdates_convenience_method(): void
-    {
-        $config = new BotConfig('test_token');
-        $mockClient = new MockHttpClient();
-        $mockClient->setResponse([]);
-
-        $bot = new TelegramBot(null, $config, $mockClient);
-        $result = $bot->getUpdates();
-
-        $this->assertSame([], $result);
     }
 
     public function test_getWebhookUpdates_with_valid_json(): void
@@ -273,4 +177,36 @@ final class TelegramBotTest extends TestCase
         $this->assertIsObject($logger);
     }
 
+
+    /**
+     * Regression: setChatMenuButton answers with `result: true`. A typed
+     * `: array` return on its wrapper threw a TypeError on every success.
+     */
+    public function test_setChatMenuButton_true_result_is_returned_without_type_error(): void
+    {
+        $mock = new MockHttpClient();
+        $mock->setBoolResponse(true);
+        $bot = new TelegramBot(null, new BotConfig(token: 'test_token', loggingEnabled: false), $mock);
+
+        $result = $bot->api()->call(ApiMethod::SET_CHAT_MENU_BUTTON, [
+            'chat_id' => 1,
+            'menu_button' => ['type' => 'default'],
+        ]);
+
+        $this->assertTrue($result);
+    }
+
+    public function test_removed_service_accessors_are_gone(): void
+    {
+        foreach (['chats', 'webhooks', 'polls', 'topics', 'inviteLinks', 'games', 'payments', 'sendMessage', 'getMe', 'getUpdates'] as $method) {
+            $this->assertFalse(method_exists(TelegramBot::class, $method), "$method() should be removed");
+        }
+    }
+
+    public function test_getLogger_is_never_null_when_logging_is_disabled(): void
+    {
+        $bot = new TelegramBot(null, new BotConfig(token: 'test_token', loggingEnabled: false), new MockHttpClient());
+
+        $this->assertInstanceOf(\AhmCho\Telegram\Logging\NullLogger::class, $bot->getLogger());
+    }
 }

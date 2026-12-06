@@ -9,7 +9,7 @@
 ```php
 $bot = new TelegramBot();
 
-$bot->webhooks()->set([
+$bot->api()->call(ApiMethod::SET_WEBHOOK, [
     'url' => 'https://your-domain.com/public/webhook.php',
     'secret_token' => 'your_secret'
 ]);
@@ -78,9 +78,8 @@ vendor/bin/phpunit tests/Unit/Api/    # specific suite
 ```
 tests/
 ├── Unit/           # Unit tests (mocked HTTP)
-├── Integration/    # Integration tests
-├── Benchmark/      # Bulk operation benchmarks
-├── EndToEnd/       # E2E tests
+├── Integration/    # Integration tests (live API when TELEGRAM_BOT_TOKEN is set)
+├── EndToEnd/       # E2E tests (skipped without TELEGRAM_BOT_TOKEN)
 ├── Helpers/        # MockHttpClient, MockTelegramResponse, TestDataFactory, WebhookStreamWrapper
 └── bootstrap.php
 ```

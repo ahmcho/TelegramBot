@@ -94,7 +94,7 @@ $config = new BotConfig(token: $token, throwExceptions: false);
 
 **Be aware of what this actually changes**: it's read by
 `BulkOperationManager` to decide whether to throw `BulkSendException` on
-total bulk failure (`src/Bulk/BulkOperationManager.php:77`). It does not
+total bulk failure (`src/Bulk/BulkOperationManager.php`). It does not
 change how `ApiException` or `HttpClientException` propagate from
 individual (non-bulk) API calls — those are always thrown, since there is
 no sensible non-exception "return value" for a failed `send()` call that
@@ -107,7 +107,7 @@ than relying on this flag.
 If logging is enabled (see [Logging](19-logging.md)), `ApiService::call()`
 logs every outgoing request at `DEBUG` level and every exception at
 `ERROR` level automatically, with the bot token stripped from logged
-params (`ApiService::sanitizeParams()`, `src/Api/ApiService.php:74-79`) —
+params (`src/Api/ApiService.php` drops the `token` key before logging) —
 you don't need to manually log API failures for basic observability, just
 configure a logger and read the log file.
 

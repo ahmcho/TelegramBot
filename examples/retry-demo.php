@@ -43,11 +43,11 @@ try {
     // Example 1: Simple retry with default settings
     echo "1. Simple message with retry (3 attempts, exponential backoff):\n";
     try {
-        $result = $bot->sendMessageWithRetry([
+        $result = $bot->executeWithRetry(fn() => $bot->messages()->send([
             'chat_id' => $chatId,
             'text' => 'Test message with automatic retry',
             'parse_mode' => 'MarkdownV2'
-        ]);
+        ]));
         echo "✓ Message sent successfully!\n";
         echo "  Message ID: {$result['message_id']}\n\n";
     } catch (\Exception $e) {
@@ -57,12 +57,12 @@ try {
     // Example 2: Retry with custom callback
     echo "2. Retry with progress callback:\n";
     try {
-        $result = $bot->sendMessageWithRetry(
-            [
+        $result = $bot->executeWithRetry(
+            fn() => $bot->messages()->send([
                 'chat_id' => $chatId,
                 'text' => 'Test with retry callback',
                 'parse_mode' => 'MarkdownV2'
-            ],
+            ]),
             [
                 'max_retries' => 3,
                 'initial_delay_ms' => 500,
@@ -80,14 +80,16 @@ try {
     // Example 3: Bulk operation with retry
     echo "3. Bulk send with retry:\n";
     try {
-        $results = $bot->sendBulkWithRetry(
-            [
-                ['chat_id' => $chatId, 'text' => 'Bulk message 1'],
-                ['chat_id' => $chatId, 'text' => 'Bulk message 2'],
-                ['chat_id' => $chatId, 'text' => 'Bulk message 3'],
-            ],
-            ['max_concurrent' => 10],  // Bulk options
-            ['max_retries' => 2]        // Retry options
+        $results = $bot->executeWithRetry(
+            fn() => $bot->messages()->sendBulk(
+                [
+                    ['chat_id' => $chatId, 'text' => 'Bulk message 1'],
+                    ['chat_id' => $chatId, 'text' => 'Bulk message 2'],
+                    ['chat_id' => $chatId, 'text' => 'Bulk message 3'],
+                ],
+                ['max_concurrent' => 10]  // Bulk options
+            ),
+            ['max_retries' => 2]           // Retry options
         );
         echo "✓ Bulk sent: {$results->successful}/{$results->total} successful\n\n";
     } catch (\Exception $e) {

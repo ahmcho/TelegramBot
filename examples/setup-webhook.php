@@ -14,6 +14,7 @@
 require_once __DIR__ . '/../autoload.php';
 
 use AhmCho\Telegram\Bot\TelegramBot;
+use AhmCho\Telegram\Enums\ApiMethod;
 
 // Load environment variables (using the modern EnvLoader)
 require_once __DIR__ . '/../src/Config/EnvLoader.php';
@@ -75,13 +76,13 @@ try {
                 $params['secret_token'] = $secretToken;
             }
 
-            $result = $bot->webhooks()->set($params);
+            $result = $bot->api()->call(ApiMethod::SET_WEBHOOK, $params);
 
             if ($result) {
                 echo "✅ Webhook set successfully!\n\n";
 
                 // Verify webhook
-                $info = $bot->webhooks()->getInfo();
+                $info = $bot->api()->call(ApiMethod::GET_WEBHOOK_INFO);
                 echo "Current webhook info:\n";
                 echo "  URL: " . ($info['url'] ?: 'Not set') . "\n";
                 echo "  Has custom certificate: " . ($info['has_custom_certificate'] ? 'Yes' : 'No') . "\n";
@@ -101,7 +102,7 @@ try {
         case 'delete':
             echo "Deleting webhook...\n\n";
 
-            $result = $bot->webhooks()->delete([
+            $result = $bot->api()->call(ApiMethod::DELETE_WEBHOOK, [
                 'drop_pending_updates' => true
             ]);
 
@@ -118,7 +119,7 @@ try {
         case 'info':
             echo "Getting webhook info...\n\n";
 
-            $info = $bot->webhooks()->getInfo();
+            $info = $bot->api()->call(ApiMethod::GET_WEBHOOK_INFO);
 
             echo "Webhook Information:\n";
             echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n";

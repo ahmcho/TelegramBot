@@ -12,6 +12,7 @@ use AhmCho\Telegram\Keyboard\InlineKeyboardBuilder;
 use AhmCho\Telegram\Keyboard\ReplyKeyboardBuilder;
 use AhmCho\Telegram\Keyboard\ReplyKeyboardOptions;
 use AhmCho\Telegram\Tests\Helpers\MockHttpClient;
+use AhmCho\Telegram\Enums\ApiMethod;
 
 /**
  * Minimal translator matching the logic in examples/multilanguage.php
@@ -361,7 +362,7 @@ final class MultilanguageExampleTest extends TestCase
             'text' => $this->translator->get('language_changed'),
         ]);
 
-        $this->bot->chats()->answerCallbackQuery(['callback_query_id' => 'cq_de']);
+        $this->bot->api()->call(ApiMethod::ANSWER_CALLBACK_QUERY, ['callback_query_id' => 'cq_de']);
 
         $request = $this->mockClient->getRequests()[0];
         $this->assertStringContainsString('Deutsch', $request['params']['text']);

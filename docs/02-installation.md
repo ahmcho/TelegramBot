@@ -33,10 +33,9 @@ use AhmCho\Telegram\Bot\TelegramBot;
 $bot = new TelegramBot();
 ```
 
-`autoload.php` is a small, dependency-free PSR-4 autoloader
-(`autoload.php:12`) that maps the `AhmCho\Telegram\` namespace to `src/`,
-plus the bundled `Psr\Log\` interface to `src/Psr/Log/`. This is genuinely
-all it does — there's no magic and nothing else to configure.
+`autoload.php` is a small PSR-4 autoloader that maps the `AhmCho\Telegram\`
+namespace to `src/`. The framework has no runtime dependencies, so this is
+all it does.
 
 ### Option B: Composer's autoloader
 
@@ -105,7 +104,7 @@ require_once __DIR__ . '/autoload.php';
 use AhmCho\Telegram\Bot\TelegramBot;
 
 $bot = new TelegramBot();
-$me = $bot->getMe();
+$me = $bot->api()->call(ApiMethod::GET_ME);
 
 echo "Bot username: @{$me['username']}\n";
 ```

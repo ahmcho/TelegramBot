@@ -4,78 +4,53 @@ declare(strict_types=1);
 
 namespace AhmCho\Telegram\Api;
 
-use AhmCho\Telegram\Bulk\BulkOperationManager;
 use AhmCho\Telegram\Client\HttpClientInterface;
 use AhmCho\Telegram\Config\BotConfig;
 use AhmCho\Telegram\Enums\ApiMethod;
 use AhmCho\Telegram\Enums\HttpMethod;
 use AhmCho\Telegram\Logging\LoggerInterface;
-use AhmCho\Telegram\Logging\Traits\LoggerHelperTrait;
+use AhmCho\Telegram\Logging\NullLogger;
+use Throwable;
 
 /**
- * Core API Service
- *
- * Central orchestration for all Telegram API calls
+ * The single route every Telegram API call takes. Services and user code both
+ * end here: `$bot->api()->call(ApiMethod::X, $params)`.
  */
 final readonly class ApiService
 {
-    use LoggerHelperTrait;
-
     public function __construct(
         private HttpClientInterface $httpClient,
         private BotConfig $config,
-        private BulkOperationManager $bulkManager,
-        private ?LoggerInterface $logger = null
+        private LoggerInterface $logger = new NullLogger()
     ) {}
 
     /**
      * @param array<string, mixed> $params
-     * @return mixed The API response (can be array, int, string, bool, etc.)
+     * @return mixed The `result` field of the response (array, int, bool, string, ...)
      */
     public function call(ApiMethod $method, array $params = []): mixed
     {
         $url = $this->config->getFullApiUrl() . $method->value;
 
-        // Log API call at DEBUG level with sanitized params
-        if ($this->logger !== null) {
-            $this->logIfEnabled('debug', 'API call', [
-                'method' => $method->value,
-                'params' => $this->sanitizeParams($params)
-            ]);
-        }
+        $this->logger->log('debug', 'API call', [
+            'method' => $method->value,
+            'params' => array_diff_key($params, ['token' => null]),
+        ]);
 
         try {
             return $this->httpClient->request(HttpMethod::POST, $url, $params);
-        } catch (\Throwable $e) {
-            // Log API call failure at ERROR level
-            if ($this->logger !== null) {
-                $this->logExceptionIfEnabled($e, [
-                    'method' => $method->value,
-                    'params' => $this->sanitizeParams($params)
-                ]);
-            }
+        } catch (Throwable $e) {
+            $this->logger->logException($e, [
+                'method' => $method->value,
+                'params' => array_diff_key($params, ['token' => null]),
+            ]);
+
             throw $e;
         }
-    }
-
-    public function getBulkManager(): BulkOperationManager
-    {
-        return $this->bulkManager;
     }
 
     public function getConfig(): BotConfig
     {
         return $this->config;
-    }
-
-    /**
-     * Sanitize parameters by removing sensitive data (tokens)
-     *
-     * @param array<string, mixed> $params
-     * @return array<string, mixed>
-     */
-    private function sanitizeParams(array $params): array
-    {
-        return array_diff_key($params, ['token' => null]);
     }
 }

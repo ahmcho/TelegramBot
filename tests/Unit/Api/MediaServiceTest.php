@@ -28,7 +28,7 @@ final class MediaServiceTest extends TestCase
         $this->mockClient = new MockHttpClient();
         $config = new BotConfig('test_token');
         $bulkManager = new BulkOperationManager($this->mockClient, $config);
-        $apiService = new ApiService($this->mockClient, $config, $bulkManager);
+        $apiService = new ApiService($this->mockClient, $config);
         $this->mediaService = new MediaService($apiService);
     }
 
@@ -172,127 +172,6 @@ final class MediaServiceTest extends TestCase
         $this->assertIsArray($result);
     }
 
-    public function test_sendSticker_returns_message_object(): void
-    {
-        $expectedResponse = [
-            'message_id' => 129,
-            'sticker' => ['file_id' => 'stu901', 'width' => 512, 'height' => 512]
-        ];
-        $this->mockClient->setResponse($expectedResponse);
-
-        $result = $this->mediaService->sendSticker([
-            'chat_id' => 123456789,
-            'sticker' => 'https://example.com/sticker.webp'
-        ]);
-
-        $this->assertSame($expectedResponse, $result);
-        $this->assertIsArray($result);
-    }
-
-    public function test_sendLocation_returns_message_object(): void
-    {
-        $expectedResponse = [
-            'message_id' => 130,
-            'location' => ['latitude' => 51.5074, 'longitude' => -0.1278]
-        ];
-        $this->mockClient->setResponse($expectedResponse);
-
-        $result = $this->mediaService->sendLocation([
-            'chat_id' => 123456789,
-            'latitude' => 51.5074,
-            'longitude' => -0.1278
-        ]);
-
-        $this->assertSame($expectedResponse, $result);
-        $this->assertIsArray($result);
-    }
-
-    public function test_sendVenue_returns_message_object(): void
-    {
-        $expectedResponse = [
-            'message_id' => 131,
-            'venue' => [
-                'location' => ['latitude' => 51.5074, 'longitude' => -0.1278],
-                'title' => 'Test Venue',
-                'address' => '123 Test St'
-            ]
-        ];
-        $this->mockClient->setResponse($expectedResponse);
-
-        $result = $this->mediaService->sendVenue([
-            'chat_id' => 123456789,
-            'latitude' => 51.5074,
-            'longitude' => -0.1278,
-            'title' => 'Test Venue',
-            'address' => '123 Test St'
-        ]);
-
-        $this->assertSame($expectedResponse, $result);
-        $this->assertIsArray($result);
-    }
-
-    public function test_sendContact_returns_message_object(): void
-    {
-        $expectedResponse = [
-            'message_id' => 132,
-            'contact' => [
-                'phone_number' => '+1234567890',
-                'first_name' => 'John'
-            ]
-        ];
-        $this->mockClient->setResponse($expectedResponse);
-
-        $result = $this->mediaService->sendContact([
-            'chat_id' => 123456789,
-            'phone_number' => '+1234567890',
-            'first_name' => 'John'
-        ]);
-
-        $this->assertSame($expectedResponse, $result);
-        $this->assertIsArray($result);
-    }
-
-    public function test_sendPoll_returns_message_object(): void
-    {
-        $expectedResponse = [
-            'message_id' => 133,
-            'poll' => [
-                'id' => 'poll123',
-                'question' => 'Test Question?',
-                'options' => [
-                    ['text' => 'Option 1', 'voter_count' => 0],
-                    ['text' => 'Option 2', 'voter_count' => 0]
-                ]
-            ]
-        ];
-        $this->mockClient->setResponse($expectedResponse);
-
-        $result = $this->mediaService->sendPoll([
-            'chat_id' => 123456789,
-            'question' => 'Test Question?',
-            'options' => ['Option 1', 'Option 2']
-        ]);
-
-        $this->assertSame($expectedResponse, $result);
-        $this->assertIsArray($result);
-    }
-
-    public function test_sendDice_returns_message_object(): void
-    {
-        $expectedResponse = [
-            'message_id' => 134,
-            'dice' => ['value' => 5]
-        ];
-        $this->mockClient->setResponse($expectedResponse);
-
-        $result = $this->mediaService->sendDice([
-            'chat_id' => 123456789
-        ]);
-
-        $this->assertSame($expectedResponse, $result);
-        $this->assertIsArray($result);
-    }
-
     public function test_sendDocument_with_markdown_v2_escapes_text(): void
     {
         $expectedResponse = ['message_id' => 124, 'document' => ['file_id' => 'def456']];
@@ -323,70 +202,6 @@ final class MediaServiceTest extends TestCase
 
         $request = $this->mockClient->getLastRequest();
         $this->assertSame('Audio_with_special_chars', $request['params']['caption']);
-    }
-
-    public function test_getFile_returns_file_object(): void
-    {
-        $expectedResponse = [
-            'file_id' => 'BQACAgIAAxkBAAIBY2',
-            'file_unique_id' => 'AQADkgADhZ4xS3I',
-            'file_size' => 14253,
-            'file_path' => 'documents/file_0.pdf',
-        ];
-        $this->mockClient->setResponse($expectedResponse);
-
-        $result = $this->mediaService->getFile(['file_id' => 'BQACAgIAAxkBAAIBY2']);
-
-        $this->assertSame($expectedResponse, $result);
-        $this->assertArrayHasKey('file_path', $result);
-        $this->assertSame('documents/file_0.pdf', $result['file_path']);
-
-        $lastRequest = $this->mockClient->getLastRequest();
-        $this->assertSame('BQACAgIAAxkBAAIBY2', $lastRequest['params']['file_id']);
-    }
-
-    public function test_getFile_passes_file_id_to_api(): void
-    {
-        $this->mockClient->setResponse(['file_id' => 'abc', 'file_unique_id' => 'xyz']);
-
-        $this->mediaService->getFile(['file_id' => 'abc']);
-
-        $lastRequest = $this->mockClient->getLastRequest();
-        $this->assertStringContainsString('getFile', $lastRequest['url']);
-        $this->assertSame('abc', $lastRequest['params']['file_id']);
-    }
-
-    public function test_getFileDownloadUrl_builds_correct_url(): void
-    {
-        $url = $this->mediaService->getFileDownloadUrl('photos/file_17.jpg');
-
-        $this->assertSame(
-            'https://api.telegram.org/file/bottest_token/photos/file_17.jpg',
-            $url
-        );
-    }
-
-    public function test_getFileDownloadUrl_includes_token(): void
-    {
-        $url = $this->mediaService->getFileDownloadUrl('voice/file_0.oga');
-
-        $this->assertStringContainsString('test_token', $url);
-        $this->assertStringContainsString('voice/file_0.oga', $url);
-    }
-
-    public function test_getFileDownloadUrl_with_custom_api_url(): void
-    {
-        $config = new BotConfig('mytoken', apiUrl: 'https://custom.tg-api.example.com/');
-        $bulkManager = new BulkOperationManager($this->mockClient, $config);
-        $apiService = new ApiService($this->mockClient, $config, $bulkManager);
-        $mediaService = new MediaService($apiService);
-
-        $url = $mediaService->getFileDownloadUrl('documents/report.pdf');
-
-        $this->assertSame(
-            'https://custom.tg-api.example.com/file/botmytoken/documents/report.pdf',
-            $url
-        );
     }
 
     public function test_sendMediaGroup_returns_array_of_messages(): void
@@ -542,4 +357,39 @@ final class MediaServiceTest extends TestCase
         $this->assertIsArray($params['media']);
         $this->assertArrayNotHasKey('media_attach_0', $params);
     }
+
+
+    public function test_getFileDownloadUrl_builds_correct_url(): void
+    {
+        $url = $this->mediaService->getFileDownloadUrl('photos/file_17.jpg');
+
+        $this->assertSame(
+            'https://api.telegram.org/file/bottest_token/photos/file_17.jpg',
+            $url
+        );
+    }
+
+    public function test_getFileDownloadUrl_includes_token(): void
+    {
+        $url = $this->mediaService->getFileDownloadUrl('voice/file_0.oga');
+
+        $this->assertStringContainsString('test_token', $url);
+        $this->assertStringContainsString('voice/file_0.oga', $url);
+    }
+
+    public function test_getFileDownloadUrl_with_custom_api_url(): void
+    {
+        $config = new BotConfig('mytoken', apiUrl: 'https://custom.tg-api.example.com/');
+        $bulkManager = new BulkOperationManager($this->mockClient, $config);
+        $apiService = new ApiService($this->mockClient, $config);
+        $mediaService = new MediaService($apiService);
+
+        $url = $mediaService->getFileDownloadUrl('documents/report.pdf');
+
+        $this->assertSame(
+            'https://custom.tg-api.example.com/file/botmytoken/documents/report.pdf',
+            $url
+        );
+    }
+
 }

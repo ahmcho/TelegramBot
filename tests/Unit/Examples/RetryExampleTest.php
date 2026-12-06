@@ -14,9 +14,9 @@ use AhmCho\Telegram\Tests\Helpers\MockHttpClient;
  * Tests for examples/retry-demo.php
  *
  * Verifies the retry mechanism demonstrated in the example:
- * - sendMessageWithRetry() succeeds on first attempt
- * - sendMessageWithRetry() retries on server errors (500)
- * - sendMessageWithRetry() does NOT retry on client errors (400)
+ * - retrySend() succeeds on first attempt
+ * - retrySend() retries on server errors (500)
+ * - retrySend() does NOT retry on client errors (400)
  * - on_retry callback is called for each retry
  * - executeWithRetry() accepts any callable
  * - initial_delay_ms: 0 prevents tests from sleeping
@@ -34,11 +34,11 @@ final class RetryExampleTest extends TestCase
         $this->bot = new TelegramBot(null, $config, $this->mockClient);
     }
 
-    public function test_sendMessageWithRetry_succeeds_on_first_try(): void
+    public function test_retrySend_succeeds_on_first_try(): void
     {
         $this->mockClient->setResponse(['message_id' => 1, 'chat' => ['id' => 123]]);
 
-        $result = $this->bot->sendMessageWithRetry([
+        $result = $this->retrySend([
             'chat_id' => 123,
             'text' => 'Test message with automatic retry',
             'parse_mode' => 'MarkdownV2',
@@ -51,13 +51,13 @@ final class RetryExampleTest extends TestCase
         $this->assertSame(1, $this->mockClient->getRequestCount());
     }
 
-    public function test_sendMessageWithRetry_retries_on_server_error(): void
+    public function test_retrySend_retries_on_server_error(): void
     {
         $this->mockClient->setException(new ApiException('Internal Server Error', 500, 500, []));
         $this->mockClient->setException(new ApiException('Internal Server Error', 500, 500, []));
         $this->mockClient->setResponse(['message_id' => 5, 'chat' => ['id' => 123]]);
 
-        $result = $this->bot->sendMessageWithRetry([
+        $result = $this->retrySend([
             'chat_id' => 123,
             'text' => 'Retry test',
         ], [
@@ -69,14 +69,14 @@ final class RetryExampleTest extends TestCase
         $this->assertSame(3, $this->mockClient->getRequestCount());
     }
 
-    public function test_sendMessageWithRetry_does_not_retry_on_400_error(): void
+    public function test_retrySend_does_not_retry_on_400_error(): void
     {
         $this->mockClient->setException(new ApiException('Bad Request', 400, 400, []));
 
         $this->expectException(ApiException::class);
         $this->expectExceptionMessage('Bad Request');
 
-        $this->bot->sendMessageWithRetry([
+        $this->retrySend([
             'chat_id' => 123,
             'text' => 'This will fail',
         ], [
@@ -85,14 +85,14 @@ final class RetryExampleTest extends TestCase
         ]);
     }
 
-    public function test_sendMessageWithRetry_on_retry_callback_is_called(): void
+    public function test_retrySend_on_retry_callback_is_called(): void
     {
         $this->mockClient->setException(new ApiException('Server Error', 500, 500, []));
         $this->mockClient->setResponse(['message_id' => 10]);
 
         $retryAttempts = [];
 
-        $this->bot->sendMessageWithRetry([
+        $this->retrySend([
             'chat_id' => 123,
             'text' => 'Retry callback test',
         ], [
@@ -144,7 +144,7 @@ final class RetryExampleTest extends TestCase
         $this->assertSame(2, $callCount);
     }
 
-    public function test_sendMessageWithRetry_exhausts_retries_and_throws(): void
+    public function test_retrySend_exhausts_retries_and_throws(): void
     {
         $this->mockClient->setException(new ApiException('Error', 500, 500, []));
         $this->mockClient->setException(new ApiException('Error', 500, 500, []));
@@ -153,7 +153,7 @@ final class RetryExampleTest extends TestCase
 
         $this->expectException(ApiException::class);
 
-        $this->bot->sendMessageWithRetry([
+        $this->retrySend([
             'chat_id' => 123,
             'text' => 'Will fail all retries',
         ], [
@@ -184,7 +184,7 @@ final class RetryExampleTest extends TestCase
 
         $this->expectException(ApiException::class);
 
-        $this->bot->sendMessageWithRetry([
+        $this->retrySend([
             'chat_id' => 123,
             'text' => 'Forbidden message',
         ], [
@@ -195,12 +195,12 @@ final class RetryExampleTest extends TestCase
         $this->assertSame(1, $this->mockClient->getRequestCount(), 'Should not retry on 403');
     }
 
-    public function test_sendBulkWithRetry_succeeds(): void
+    public function test_retryBulk_succeeds(): void
     {
         $this->mockClient->setResponse(['message_id' => 30]);
         $this->mockClient->setResponse(['message_id' => 31]);
 
-        $result = $this->bot->sendBulkWithRetry(
+        $result = $this->retryBulk(
             [
                 ['chat_id' => 100, 'text' => 'Bulk 1'],
                 ['chat_id' => 200, 'text' => 'Bulk 2'],
@@ -211,5 +211,31 @@ final class RetryExampleTest extends TestCase
 
         $this->assertSame(2, $result->total);
         $this->assertSame(2, $result->successful);
+    }
+
+    /**
+     * Send a message through executeWithRetry (the documented retry entry point)
+     *
+     * @param array<string, mixed> $params
+     * @param array<string, mixed> $options
+     */
+    private function retrySend(array $params, array $options = []): mixed
+    {
+        return $this->bot->executeWithRetry(fn() => $this->bot->messages()->send($params), $options);
+    }
+
+    /**
+     * Bulk-send through executeWithRetry
+     *
+     * @param array<int, array<string, mixed>> $messages
+     * @param array<string, mixed> $bulkOptions
+     * @param array<string, mixed> $retryOptions
+     */
+    private function retryBulk(array $messages, array $bulkOptions = [], array $retryOptions = []): mixed
+    {
+        return $this->bot->executeWithRetry(
+            fn() => $this->bot->messages()->sendBulk($messages, $bulkOptions),
+            $retryOptions
+        );
     }
 }

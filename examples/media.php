@@ -17,6 +17,7 @@ declare(strict_types=1);
 use AhmCho\Telegram\Bot\TelegramBot;
 use AhmCho\Telegram\Keyboard\Button;
 use AhmCho\Telegram\Keyboard\InlineKeyboardBuilder;
+use AhmCho\Telegram\Enums\ApiMethod;
 
 require_once __DIR__ . '/../autoload.php';
 
@@ -89,7 +90,7 @@ function handleStart(TelegramBot $bot, int $chatId): void
 function handlePhoto(TelegramBot $bot, int $chatId, bool $fromUrl = true): void
 {
     try {
-        $bot->chats()->sendAction(['chat_id' => $chatId, 'action' => 'upload_photo']);
+        $bot->api()->call(ApiMethod::SEND_CHAT_ACTION, ['chat_id' => $chatId, 'action' => 'upload_photo']);
 
         if ($fromUrl) {
             // Send photo from URL - caption auto-escaped!
@@ -126,7 +127,7 @@ function handlePhoto(TelegramBot $bot, int $chatId, bool $fromUrl = true): void
 function handleVideo(TelegramBot $bot, int $chatId): void
 {
     try {
-        $bot->chats()->sendAction(['chat_id' => $chatId, 'action' => 'upload_video']);
+        $bot->api()->call(ApiMethod::SEND_CHAT_ACTION, ['chat_id' => $chatId, 'action' => 'upload_video']);
 
         // Send video from URL - caption auto-escaped!
         $result = $bot->media()->sendVideo([
@@ -159,7 +160,7 @@ function handleVideo(TelegramBot $bot, int $chatId): void
 function handleAudio(TelegramBot $bot, int $chatId): void
 {
     try {
-        $bot->chats()->sendAction(['chat_id' => $chatId, 'action' => 'upload_audio']);
+        $bot->api()->call(ApiMethod::SEND_CHAT_ACTION, ['chat_id' => $chatId, 'action' => 'upload_audio']);
 
         // Send audio from URL - caption auto-escaped!
         $result = $bot->media()->sendAudio([
@@ -189,7 +190,7 @@ function handleAudio(TelegramBot $bot, int $chatId): void
 function handleVoice(TelegramBot $bot, int $chatId): void
 {
     try {
-        $bot->chats()->sendAction(['chat_id' => $chatId, 'action' => 'upload_voice']);
+        $bot->api()->call(ApiMethod::SEND_CHAT_ACTION, ['chat_id' => $chatId, 'action' => 'upload_voice']);
 
         // Send voice from URL (using an audio file as voice)
         $result = $bot->media()->sendVoice([
@@ -217,7 +218,7 @@ function handleVoice(TelegramBot $bot, int $chatId): void
 function handleDocument(TelegramBot $bot, int $chatId): void
 {
     try {
-        $bot->chats()->sendAction(['chat_id' => $chatId, 'action' => 'upload_document']);
+        $bot->api()->call(ApiMethod::SEND_CHAT_ACTION, ['chat_id' => $chatId, 'action' => 'upload_document']);
 
         // Create a simple text file
         $content = "Sample Document\n\nThis is a sample document file created by the Media Bot.\n";
@@ -254,7 +255,7 @@ function handleDocument(TelegramBot $bot, int $chatId): void
 function handleAnimation(TelegramBot $bot, int $chatId): void
 {
     try {
-        $bot->chats()->sendAction(['chat_id' => $chatId, 'action' => 'upload_video']);
+        $bot->api()->call(ApiMethod::SEND_CHAT_ACTION, ['chat_id' => $chatId, 'action' => 'upload_video']);
 
         // Send GIF from URL - caption auto-escaped!
         $result = $bot->media()->sendAnimation([
@@ -292,7 +293,7 @@ function handleSticker(TelegramBot $bot, int $chatId): void
             'text' => 'ℹ️ To send stickers, you need a sticker file ID.' . "\n\n"
                 . 'Stickers must be uploaded through the official Telegram app or using @Stickers bot.' . "\n\n"
                 . 'Once you have a sticker file ID, you can send it with:' . "\n"
-                . '`$bot->media()->sendSticker([\'chat_id\' => $chatId, \'sticker\' => \'FILE_ID\']);`',
+                . '`$bot->api()->call(ApiMethod::SEND_STICKER, [\'chat_id\' => $chatId, \'sticker\' => \'FILE_ID\']);`',
             'parse_mode' => 'MarkdownV2'
         ]);
     } catch (\Throwable $e) {
@@ -307,7 +308,7 @@ function handleLocation(TelegramBot $bot, int $chatId): void
 {
     try {
         // Send a location (example: Eiffel Tower, Paris)
-        $bot->media()->sendLocation([
+        $bot->api()->call(ApiMethod::SEND_LOCATION, [
             'chat_id' => $chatId,
             'latitude' => 48.8584,
             'longitude' => 2.2945,
@@ -330,7 +331,7 @@ function handleVenue(TelegramBot $bot, int $chatId): void
 {
     try {
         // Send a venue
-        $bot->media()->sendVenue([
+        $bot->api()->call(ApiMethod::SEND_VENUE, [
             'chat_id' => $chatId,
             'latitude' => 48.8584,
             'longitude' => 2.2945,
@@ -354,7 +355,7 @@ function handleContact(TelegramBot $bot, int $chatId): void
 {
     try {
         // Send a contact
-        $bot->media()->sendContact([
+        $bot->api()->call(ApiMethod::SEND_CONTACT, [
             'chat_id' => $chatId,
             'phone_number' => '+1234567890',
             'first_name' => 'John',
@@ -377,7 +378,7 @@ function handlePoll(TelegramBot $bot, int $chatId): void
 {
     try {
         // Create a poll
-        $bot->media()->sendPoll([
+        $bot->api()->call(ApiMethod::SEND_POLL, [
             'chat_id' => $chatId,
             'question' => 'What is your favorite programming language?',
             'options' => json_encode(['PHP', 'Python', 'JavaScript', 'Java', 'C++']),
@@ -395,7 +396,7 @@ function handlePoll(TelegramBot $bot, int $chatId): void
 function handleDice(TelegramBot $bot, int $chatId): void
 {
     try {
-        $bot->media()->sendDice([
+        $bot->api()->call(ApiMethod::SEND_DICE, [
             'chat_id' => $chatId
         ]);
     } catch (\Throwable $e) {
@@ -423,7 +424,7 @@ function handleChatAction(TelegramBot $bot, int $chatId): void
 
     foreach ($actions as $action => $message) {
         try {
-            $bot->chats()->sendAction(['chat_id' => $chatId, 'action' => $action]);
+            $bot->api()->call(ApiMethod::SEND_CHAT_ACTION, ['chat_id' => $chatId, 'action' => $action]);
 
             $bot->messages()->send([
                 'chat_id' => $chatId,
@@ -502,7 +503,7 @@ try {
 
     while (true) {
         try {
-            $updates = $bot->getUpdates([
+            $updates = $bot->api()->call(ApiMethod::GET_UPDATES, [
                 'offset' => $offset,
                 'timeout' => 30
             ]);
@@ -517,7 +518,7 @@ try {
                     $data = $callbackQuery['data'];
                     $queryId = $callbackQuery['id'];
 
-                    $bot->chats()->answerCallbackQuery(['callback_query_id' => $queryId]);
+                    $bot->api()->call(ApiMethod::ANSWER_CALLBACK_QUERY, ['callback_query_id' => $queryId]);
 
                     $parts = explode(':', $data);
                     $mediaType = $parts[1] ?? '';

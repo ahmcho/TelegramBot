@@ -161,12 +161,12 @@ final class ModernApiExampleTest extends TestCase
         $this->assertTrue($result['is_bot']);
     }
 
-    public function test_sendRaw_does_not_escape_markdown(): void
+    public function test_api_call_does_not_escape_markdown(): void
     {
         $this->mockClient->setResponse(['message_id' => 6]);
 
         $formattedText = '*Bold Text* and _italic_';
-        $this->bot->messages()->sendRaw([
+        $this->bot->api()->call(ApiMethod::SEND_MESSAGE, [
             'chat_id' => 123,
             'text' => $formattedText,
             'parse_mode' => 'MarkdownV2',
@@ -176,7 +176,7 @@ final class ModernApiExampleTest extends TestCase
         $this->assertSame($formattedText, $request['params']['text']);
     }
 
-    public function test_send_versus_sendRaw_escaping_difference(): void
+    public function test_send_versus_api_call_escaping_difference(): void
     {
         $rawText = '100% done!';
 
@@ -189,15 +189,15 @@ final class ModernApiExampleTest extends TestCase
         $sentText = $this->mockClient->getLastRequest()['params']['text'];
 
         $this->mockClient->setResponse(['message_id' => 8]);
-        $this->bot->messages()->sendRaw([
+        $this->bot->api()->call(ApiMethod::SEND_MESSAGE, [
             'chat_id' => 123,
             'text' => $rawText,
             'parse_mode' => 'MarkdownV2',
         ]);
         $rawSentText = $this->mockClient->getLastRequest()['params']['text'];
 
-        $this->assertNotSame($sentText, $rawSentText, 'send() and sendRaw() should differ for special chars');
-        $this->assertSame($rawText, $rawSentText, 'sendRaw() should not modify the text');
+        $this->assertNotSame($sentText, $rawSentText, 'send() and api()->call() should differ for special chars');
+        $this->assertSame($rawText, $rawSentText, 'api()->call() should not modify the text');
         $this->assertStringContainsString('\!', $sentText, 'send() should escape !');
     }
 

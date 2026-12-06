@@ -6,8 +6,7 @@ Sending the same or different messages to hundreds or thousands of chats
 one at a time would take far too long — at even 100ms per request, 10,000
 recipients would take over 16 minutes. `BulkOperationManager`
 (`src/Bulk/BulkOperationManager.php`) sends requests **in parallel** using
-PHP's `curl_multi_exec` (via `CurlHttpClient`), or serially with a warning
-if the stream fallback client is in use (see [HTTP Clients](20-http-clients.md)).
+PHP's `curl_multi_exec` (via `CurlHttpClient`, see [HTTP Clients](20-http-clients.md)).
 
 You don't call `BulkOperationManager` directly — you reach it through a
 service's `sendBulk()` / `broadcast()` methods, currently exposed on
@@ -39,7 +38,7 @@ $result = $bot->messages()->broadcast(
 
 Internally this just builds a `sendBulk()`-shaped array by merging
 `chat_id` into `$commonParams` for every recipient
-(`src/Bulk/BulkOperationManager.php:94-117`) — it's a convenience wrapper,
+(`src/Bulk/BulkOperationManager.php`) — it's a convenience wrapper,
 not a different code path.
 
 ## `BulkResult`: what you get back
@@ -124,7 +123,7 @@ layer.
 
 ## What counts as "bulk-capable"
 
-`ApiMethod::isBulkCapable(): bool` (`src/Enums/ApiMethod.php:124-136`) is
+`ApiMethod::isBulkCapable(): bool` (`src/Enums/ApiMethod.php`) is
 metadata marking which Telegram methods are conceptually suited to bulk
 sending: `SEND_MESSAGE`, `SEND_PHOTO`, `SEND_DOCUMENT`, `SEND_VIDEO`,
 `SEND_AUDIO`, `SEND_VOICE`, `SEND_ANIMATION`, `COPY_MESSAGE`. As of this
@@ -133,8 +132,10 @@ writing, only `SEND_MESSAGE` is actually wired up to a `sendBulk()` /
 forward-looking metadata rather than a guarantee that a bulk method exists
 for them today. If you need bulk photo/document sending, you can call
 `BulkOperationManager::sendBulk(ApiMethod::SEND_PHOTO, [...])` directly via
-`$bot->api()->getBulkManager()`, following the same shape
-`MessageService::sendBulk()` uses internally.
+`new BulkOperationManager($httpClient, $config, $logger)`, the same class
+`MessageService::sendBulk()` uses internally. The framework does not expose
+the manager through an accessor. Construct it with the same `HttpClientInterface`
+instance you passed to `TelegramBot`, or with a new `CurlHttpClient($config)`.
 
 ---
 

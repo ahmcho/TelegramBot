@@ -10,12 +10,13 @@ declare(strict_types=1);
  *
  * Modern features showcased:
  * - Service-oriented API with $bot->messages()
- * - sendRaw() method to preserve Markdown formatting from user input
+ * - api()->call(ApiMethod::SEND_MESSAGE) to preserve Markdown formatting from user input
  * - PHP 8.4+ features (strict types, proper typing)
  */
 
 use AhmCho\Telegram\Bot\TelegramBot;
 use AhmCho\Telegram\Config\EnvLoader;
+use AhmCho\Telegram\Enums\ApiMethod;
 
 require_once __DIR__ . '/../autoload.php';
 
@@ -34,7 +35,7 @@ try {
     while (true) {
         try {
             // Get updates using long polling
-            $updates = $bot->getUpdates([
+            $updates = $bot->api()->call(ApiMethod::GET_UPDATES, [
                 'offset' => $offset,
                 'timeout' => 30  // Wait up to 30 seconds for new updates
             ]);
@@ -55,8 +56,8 @@ try {
 
                     echo "[{$chatId}] $text\n";
 
-                    // Echo the message back with sendRaw to preserve formatting!
-                    // Use sendRaw() when you want to preserve Markdown formatting from user input
+                    // Echo the message back raw (no auto-escaping) to preserve formatting!
+                    // Use the raw api()->call() when you want to preserve Markdown formatting from user input
                     $bot->messages()->send([
                         'chat_id' => $chatId,
                         'text' => "You said: $text",
@@ -72,7 +73,7 @@ try {
 
                     echo "[{$chatId}] Edited: $text\n";
 
-                    $bot->messages()->sendRaw([
+                    $bot->api()->call(ApiMethod::SEND_MESSAGE, [
                         'chat_id' => $chatId,
                         'text' => "You edited to: $text",
                         'parse_mode' => 'MarkdownV2'

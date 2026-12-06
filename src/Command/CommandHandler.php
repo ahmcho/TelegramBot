@@ -147,7 +147,7 @@ class CommandHandler
                 }
             } catch (Throwable $e) {
                 // Log and continue with other middleware
-                $this->bot->getLogger()?->error("Middleware '$name' error: {$e->getMessage()}");
+                $this->bot->getLogger()->log('error', "Middleware '$name' error: {$e->getMessage()}");
             }
         }
 
@@ -161,7 +161,7 @@ class CommandHandler
                     'chat_id' => $chatId,
                     'text' => 'An error occurred. Please try again.'
                 ]);
-                $this->bot->getLogger()?->error(sprintf(
+                $this->bot->getLogger()->log('error', sprintf(
                     "Command '%s' threw %s: %s in %s:%d",
                     $command,
                     $e::class,
@@ -179,7 +179,7 @@ class CommandHandler
                 ($this->defaultCallback)($this->bot, $chatId, $command, $args);
                 return true;
             } catch (Throwable $e) {
-                $this->bot->getLogger()?->error("Default callback error: {$e->getMessage()}");
+                $this->bot->getLogger()->log('error', "Default callback error: {$e->getMessage()}");
             }
         }
 

@@ -20,6 +20,7 @@ declare(strict_types=1);
  */
 
 use AhmCho\Telegram\Bot\TelegramBot;
+use AhmCho\Telegram\Enums\ApiMethod;
 
 require_once __DIR__ . '/../autoload.php';
 
@@ -73,7 +74,7 @@ try {
         }, 'Echo back your message')
 
         ->register('info', function ($bot, $chatId, $args) {
-            $me = $bot->getMe();
+            $me = $bot->api()->call(ApiMethod::GET_ME);
             $bot->messages()->send([
                 'chat_id' => $chatId,
                 'text' => "ℹ️ *Bot Information*\n\n"
@@ -129,7 +130,7 @@ try {
 
     while (true) {
         try {
-            $updates = $bot->getUpdates([
+            $updates = $bot->api()->call(ApiMethod::GET_UPDATES, [
                 'offset' => $offset,
                 'timeout' => 30
             ]);

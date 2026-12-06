@@ -24,16 +24,11 @@ final class CurlHttpClientTest extends TestCase
     {
         parent::setUp();
 
-        if (!CurlHttpClient::isAvailable()) {
+        if (!(function_exists('curl_init') && function_exists('curl_exec'))) {
             $this->markTestSkipped('cURL extension is not available');
         }
 
         $this->config = new BotConfig('test_token');
-    }
-
-    public function test_isAvailable_returns_true_when_curl_enabled(): void
-    {
-        $this->assertTrue(CurlHttpClient::isAvailable());
     }
 
     public function test_initializable(): void
@@ -54,13 +49,6 @@ final class CurlHttpClientTest extends TestCase
         $client = new CurlHttpClient($config);
 
         $this->assertInstanceOf(CurlHttpClient::class, $client);
-    }
-
-    public function test_getLastHttpCode_returns_zero_initially(): void
-    {
-        $client = new CurlHttpClient($this->config);
-
-        $this->assertSame(0, $client->getLastHttpCode());
     }
 
     public function test_successful_post_request_returns_array(): void
@@ -537,10 +525,4 @@ final class CurlHttpClientTest extends TestCase
         $this->assertIsString($result);
     }
 
-    public function test_lastHttpCode_asymmetric_visibility_property(): void
-    {
-        $client = new CurlHttpClient($this->config);
-        $this->assertSame(0, $client->lastHttpCode);
-        $this->assertSame($client->getLastHttpCode(), $client->lastHttpCode);
-    }
 }

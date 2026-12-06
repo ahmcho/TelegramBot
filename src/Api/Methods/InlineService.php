@@ -4,25 +4,14 @@ declare(strict_types=1);
 
 namespace AhmCho\Telegram\Api\Methods;
 
-use AhmCho\Telegram\Enums\ApiMethod;
-
 /**
- * Inline Service
+ * Inline Builders
  *
- * Handles inline mode functionality for Telegram bots.
+ * Pure builders for inline query result objects. Sending the answer is a plain
+ * API call: $bot->api()->call(ApiMethod::ANSWER_INLINE_QUERY, [...]).
  */
-class InlineService extends BaseService
+final class InlineService
 {
-    /**
-     * Answer an inline query
-     *
-     * @param array{inline_query_id: string, results: array<array<string, mixed>>, cache_time?: int, is_personal?: bool, next_offset?: string, switch_pm_text?: string, switch_pm_parameter?: string} $params
-     */
-    public function answer(array $params): mixed
-    {
-        return $this->call(ApiMethod::ANSWER_INLINE_QUERY, $params);
-    }
-
     /**
      * Create an inline article result
      *

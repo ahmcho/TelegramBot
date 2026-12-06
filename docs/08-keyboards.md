@@ -65,7 +65,7 @@ $bot->processWebhook(function (array $update) use ($bot) {
     $data = $query['data']; // e.g. "data_1"
 
     // Always acknowledge, even if you don't need to show a message
-    $bot->chats()->answerCallbackQuery(['callback_query_id' => $query['id']]);
+    $bot->api()->call(ApiMethod::ANSWER_CALLBACK_QUERY, ['callback_query_id' => $query['id']]);
 
     $bot->messages()->send([
         'chat_id' => $chatId,
@@ -118,7 +118,7 @@ if (($update['message']['text'] ?? null) === 'Option 1') {
 
 ### `ReplyKeyboardOptions` defaults
 
-All four options default to `false` (`src/Keyboard/ReplyKeyboardOptions.php:14-19`)
+All four options default to `false` (`src/Keyboard/ReplyKeyboardOptions.php`)
 — pass an explicit `ReplyKeyboardOptions` only for the ones you want to
 turn on.
 
@@ -146,7 +146,7 @@ string via `build()`:
   is `Button::toArray()` — a full associative array with `text` plus
   whichever of `url`, `callback_data`, `switch_inline_query`, or
   `switch_inline_query_current_chat` applies
-  (`src/Keyboard/Button.php:90-111`).
+  (`src/Keyboard/Button.php`).
 - `ReplyKeyboardBuilder::toArray()` returns
   `['keyboard' => [[{'text': ...}, ...], ...], 'resize_keyboard' => ...,
   'one_time_keyboard' => ..., 'selective' => ..., 'is_persistent' => ...]`

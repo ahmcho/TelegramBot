@@ -5,17 +5,15 @@ declare(strict_types=1);
 namespace AhmCho\Telegram\Logging;
 
 use AhmCho\Telegram\Logging\Context\ExceptionContext;
-use AhmCho\Telegram\Logging\Traits\PsrLevelMethodsTrait;
 use DateTimeImmutable;
 use Override;
 use Throwable;
 
 /**
- * PSR-3 compliant logger implementation
+ * File logger implementing LoggerInterface (log and logException only)
  */
 final readonly class Logger implements LoggerInterface
 {
-    use PsrLevelMethodsTrait;
 
     /**
      * @param FileLogHandler $handler The file handler for writing logs
@@ -33,7 +31,7 @@ final readonly class Logger implements LoggerInterface
      * @param array<string, mixed> $context Context data
      */
     #[Override]
-    public function log(mixed $level, string|\Stringable $message, array $context = []): void
+    public function log(LogLevel|string $level, string|\Stringable $message, array $context = []): void
     {
         // Convert PSR-3 level string to enum
         $logLevel = $level instanceof LogLevel

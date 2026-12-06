@@ -48,7 +48,7 @@ final class LoggerFactoryTest extends TestCase
 
         $this->assertInstanceOf(Logger::class, $logger);
         // Write something to actually create the file
-        $logger->info('Test');
+        $logger->log('info', 'Test');
         $this->assertFileExists($this->testLogFile);
     }
 
@@ -58,7 +58,7 @@ final class LoggerFactoryTest extends TestCase
         $this->assertInstanceOf(Logger::class, $logger);
 
         // Default is 'bot.log', but file is only created on first write
-        $logger->info('Test message');
+        $logger->log('info', 'Test message');
         $this->assertFileExists('bot.log');
         unlink('bot.log');
     }
@@ -72,7 +72,7 @@ final class LoggerFactoryTest extends TestCase
         // Default should be INFO
         $this->assertInstanceOf(Logger::class, $logger);
         // Logger works correctly with default level
-        $logger->info('Test message');
+        $logger->log('info', 'Test message');
         $content = file_get_contents($this->testLogFile);
         $this->assertStringContainsString('INFO', $content);
     }
@@ -90,7 +90,7 @@ final class LoggerFactoryTest extends TestCase
 
             $this->assertInstanceOf(Logger::class, $logger);
             // Write to create the file, then cleanup
-            $logger->info('Test');
+            $logger->log('info', 'Test');
             if (file_exists($testFile)) {
                 unlink($testFile);
             }
@@ -110,7 +110,7 @@ final class LoggerFactoryTest extends TestCase
 
         $this->assertInstanceOf(Logger::class, $logger);
         // Write something to actually create the file
-        $logger->info('Test');
+        $logger->log('info', 'Test');
         $this->assertFileExists($this->testLogFile);
     }
 
@@ -123,32 +123,7 @@ final class LoggerFactoryTest extends TestCase
 
         $logger = LoggerFactory::createFromConfig($config);
 
-        $this->assertNull($logger);
-    }
-
-    public function test_create_default_returns_logger(): void
-    {
-        $logger = LoggerFactory::createDefault();
-
-        $this->assertInstanceOf(LoggerInterface::class, $logger);
-        $this->assertInstanceOf(Logger::class, $logger);
-    }
-
-    public function test_create_null_returns_null_logger(): void
-    {
-        $logger = LoggerFactory::createNull();
-
-        $this->assertInstanceOf(LoggerInterface::class, $logger);
         $this->assertInstanceOf(NullLogger::class, $logger);
-    }
-
-    public function test_create_null_does_not_create_file(): void
-    {
-        $testFile = sys_get_temp_dir() . '/null_test_' . time() . '.log';
-
-        LoggerFactory::createNull();
-
-        $this->assertFileDoesNotExist($testFile);
     }
 
     public function test_created_logger_writes_to_correct_file(): void
@@ -157,7 +132,7 @@ final class LoggerFactoryTest extends TestCase
             'log_file_path' => $this->testLogFile
         ]);
 
-        $logger->info('Test message');
+        $logger->log('info', 'Test message');
 
         $content = file_get_contents($this->testLogFile);
         $this->assertStringContainsString('Test message', $content);
@@ -173,8 +148,8 @@ final class LoggerFactoryTest extends TestCase
         );
 
         $logger = LoggerFactory::createFromConfig($config);
-        $logger->debug('This should not be logged');
-        $logger->error('This should be logged');
+        $logger->log('debug', 'This should not be logged');
+        $logger->log('error', 'This should be logged');
 
         $content = file_get_contents($this->testLogFile);
         $this->assertStringNotContainsString('This should not be logged', $content);
@@ -199,7 +174,7 @@ final class LoggerFactoryTest extends TestCase
 
         $this->assertInstanceOf(Logger::class, $logger);
         // Should use defaults
-        $logger->info('Test with empty config');
+        $logger->log('info', 'Test with empty config');
         $this->assertFileExists('bot.log');
         unlink('bot.log');
     }

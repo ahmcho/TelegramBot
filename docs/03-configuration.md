@@ -24,7 +24,7 @@ $bot = new TelegramBot();
 
 ## Building a `BotConfig` explicitly
 
-Every option and its actual default value (`src/Config/BotConfig.php:14-24`):
+Every option and its actual default value (`src/Config/BotConfig.php`):
 
 ```php
 use AhmCho\Telegram\Config\BotConfig;
@@ -63,7 +63,7 @@ Every field has a matching mutator: `withVerifySsl()`, `withTimeout()`,
 `withThrowExceptions()`, `withLoggingEnabled()`, `withLogFilePath()`,
 `withLogLevel()`, `withLogMaxBytes()`, `withLogTimezone()`. Each one
 constructs a full new `BotConfig`, copying every other field forward
-unchanged (`src/Config/BotConfig.php:113-189`).
+unchanged (`src/Config/BotConfig.php`).
 
 > **Why immutable?** If `BotConfig` were mutable, a library or middleware
 > deep in your call stack could flip `verifySsl` to `false` for one request
@@ -78,7 +78,7 @@ parser. `TelegramBot`'s constructor calls it automatically — you never have
 to invoke it yourself for the common case.
 
 **Where it looks for `.env`** (`EnvLoader::findEnvFile()`,
-`src/Config/EnvLoader.php:102-117`), in order:
+`src/Config/EnvLoader.php`), in order:
 
 1. `getcwd() . '/.env'` — your current working directory
 2. One directory above `src/Config/` (i.e. the framework's own root, if
@@ -148,18 +148,6 @@ $bot = new TelegramBot(
 See [HTTP Clients](20-http-clients.md) for what implementing
 `HttpClientInterface` involves, and [Testing](21-testing.md) for how the
 bundled `MockHttpClient` uses exactly this seam.
-
-`BotFactory` (`src/Bot/BotFactory.php`) wraps a few common construction
-patterns if you don't want to call `new TelegramBot(...)` directly:
-
-```php
-use AhmCho\Telegram\Bot\BotFactory;
-
-$bot = BotFactory::create();                          // token from env
-$bot = BotFactory::create('explicit-token');
-$bot = BotFactory::createWithConfig($config);
-$bot = BotFactory::createWithHttpClient($token, $client);
-```
 
 ---
 

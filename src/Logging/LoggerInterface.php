@@ -4,18 +4,24 @@ declare(strict_types=1);
 
 namespace AhmCho\Telegram\Logging;
 
-use Psr\Log\LoggerInterface as PsrLoggerInterface;
-
 /**
- * PSR-3 compatible logger interface with exception logging support
+ * Logger contract used throughout the framework.
+ *
+ * Deliberately small and dependency-free. To use a PSR-3 logger such as
+ * Monolog, wrap it in a two-method adapter that forwards to log().
  */
-interface LoggerInterface extends PsrLoggerInterface
+interface LoggerInterface
 {
     /**
-     * Log an exception with full context
+     * @param LogLevel|string $level PSR-3 level name ('info', 'error', ...) or a LogLevel case
+     * @param array<string, mixed> $context Values interpolated into {placeholders}
+     */
+    public function log(LogLevel|string $level, string|\Stringable $message, array $context = []): void;
+
+    /**
+     * Log an exception with its class, location and trace in the context
      *
-     * @param \Throwable $exception The exception to log
-     * @param array<string, mixed> $context Additional context data
+     * @param array<string, mixed> $context
      */
     public function logException(\Throwable $exception, array $context = []): void;
 }

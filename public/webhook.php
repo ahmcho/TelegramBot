@@ -32,6 +32,7 @@ require_once __DIR__ . '/../autoload.php';
 use AhmCho\Telegram\Keyboard\InlineKeyboardBuilder;
 use AhmCho\Telegram\Keyboard\Button;
 use AhmCho\Telegram\Bot\TelegramBot;
+use AhmCho\Telegram\Enums\ApiMethod;
 
 // Load environment variables (done automatically by TelegramBot constructor)
 
@@ -140,7 +141,7 @@ function handleUpdate(TelegramBot $bot, array $update): void
         // Handle /info command
         if (isset($message['text']) && $message['text'] === '/info') {
             try {
-                $chat = $bot->chats()->getChat(['chat_id' => $chatId]);
+                $chat = $bot->api()->call(ApiMethod::GET_CHAT, ['chat_id' => $chatId]);
 
                 $info = "📊 *Chat Information*\n\n";
                 $info .= "ID: `{$chat['id']}`\n";
@@ -201,7 +202,7 @@ function handleUpdate(TelegramBot $bot, array $update): void
 
         // Handle stickers
         if (isset($message['sticker'])) {
-            $bot->media()->sendSticker([
+            $bot->api()->call(ApiMethod::SEND_STICKER, [
                 'chat_id' => $chatId,
                 'sticker' => $message['sticker']['file_id']
             ]);
@@ -233,14 +234,14 @@ function handleUpdate(TelegramBot $bot, array $update): void
             $queryId = $callbackQuery['id'];
 
             // Answer the callback query to remove loading state
-            $bot->chats()->answerCallbackQuery(['callback_query_id' => $queryId]);
+            $bot->api()->call(ApiMethod::ANSWER_CALLBACK_QUERY, ['callback_query_id' => $queryId]);
 
             $parts = explode(':', $data);
             $action = $parts[0] ?? '';
 
             switch ($action) {
                 case 'help':
-                    $bot->messages()->editTextRaw([
+                    $bot->api()->call(ApiMethod::EDIT_MESSAGE_TEXT, [
                         'chat_id' => $chatId,
                         'message_id' => $callbackQuery['message']['message_id'],
                         'text' => "ℹ️ *Help*\n\n"
@@ -255,7 +256,7 @@ function handleUpdate(TelegramBot $bot, array $update): void
 
                 case 'stats':
                     try {
-                        $chat = $bot->chats()->getChat(['chat_id' => $chatId]);
+                        $chat = $bot->api()->call(ApiMethod::GET_CHAT, ['chat_id' => $chatId]);
 
                         $stats = "📊 *Statistics*\n\n";
 
@@ -263,7 +264,7 @@ function handleUpdate(TelegramBot $bot, array $update): void
                             $stats .= "Name: {$chat['title']}\n";
                         }
 
-                        $bot->messages()->editTextRaw([
+                        $bot->api()->call(ApiMethod::EDIT_MESSAGE_TEXT, [
                             'chat_id' => $chatId,
                             'message_id' => $callbackQuery['message']['message_id'],
                             'text' => $stats,
@@ -272,7 +273,7 @@ function handleUpdate(TelegramBot $bot, array $update): void
 
                     } catch (\Throwable $e) {
                         error_log("Error getting chat stats: " . $e->getMessage());
-                        $bot->chats()->answerCallbackQuery([
+                        $bot->api()->call(ApiMethod::ANSWER_CALLBACK_QUERY, [
                             'callback_query_id' => $queryId,
                             'text' => 'An error occurred. Please try again.',
                             'show_alert' => true

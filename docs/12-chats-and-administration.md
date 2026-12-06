@@ -2,20 +2,20 @@
 
 # Chats & Administration
 
-`ChatService` (`src/Api/Methods/ChatService.php`), reached via
-`$bot->chats()`, covers everything related to a chat as an entity: reading
-its info, managing membership and permissions, pinning messages, the menu
-button, and answering callback queries.
+Everything related to a chat as an entity goes through `$bot->api()->call()`:
+reading its info, managing membership and permissions, pinning messages, the
+menu button, and answering callback queries. Each example names its
+`ApiMethod` case. The examples assume `use AhmCho\Telegram\Enums\ApiMethod;`.
 
 ## Reading chat information
 
 ```php
-$chat = $bot->chats()->getChat(['chat_id' => $chatId]);
+$chat = $bot->api()->call(ApiMethod::GET_CHAT, ['chat_id' => $chatId]);
 // $chat['type'] is one of 'private', 'group', 'supergroup', 'channel'
 
-$member = $bot->chats()->getMember(['chat_id' => $chatId, 'user_id' => $userId]);
-$admins = $bot->chats()->getAdministrators(['chat_id' => $chatId]);
-$count = $bot->chats()->getMemberCount(['chat_id' => $chatId]); // int
+$member = $bot->api()->call(ApiMethod::GET_CHAT_MEMBER, ['chat_id' => $chatId, 'user_id' => $userId]);
+$admins = $bot->api()->call(ApiMethod::GET_CHAT_ADMINISTRATORS, ['chat_id' => $chatId]);
+$count = $bot->api()->call(ApiMethod::GET_CHAT_MEMBER_COUNT, ['chat_id' => $chatId]); // int
 ```
 
 ## Chat actions ("typing...")
@@ -23,7 +23,7 @@ $count = $bot->chats()->getMemberCount(['chat_id' => $chatId]); // int
 ```php
 use AhmCho\Telegram\Enums\ChatAction;
 
-$bot->chats()->sendAction([
+$bot->api()->call(ApiMethod::SEND_CHAT_ACTION, [
     'chat_id' => $chatId,
     'action' => ChatAction::TYPING->value, // shows "typing..." for a few seconds
 ]);
@@ -39,42 +39,42 @@ sees appropriate feedback instead of silence.
 ## Member management
 
 ```php
-$bot->chats()->banMember(['chat_id' => $chatId, 'user_id' => $userId]);
-$bot->chats()->unbanMember(['chat_id' => $chatId, 'user_id' => $userId]);
+$bot->api()->call(ApiMethod::BAN_CHAT_MEMBER, ['chat_id' => $chatId, 'user_id' => $userId]);
+$bot->api()->call(ApiMethod::UNBAN_CHAT_MEMBER, ['chat_id' => $chatId, 'user_id' => $userId]);
 
-$bot->chats()->restrictMember([
+$bot->api()->call(ApiMethod::RESTRICT_CHAT_MEMBER, [
     'chat_id' => $chatId,
     'user_id' => $userId,
     'permissions' => ['can_send_messages' => false],
 ]);
 
-$bot->chats()->promoteMember([
+$bot->api()->call(ApiMethod::PROMOTE_CHAT_MEMBER, [
     'chat_id' => $chatId,
     'user_id' => $userId,
     'can_manage_chat' => true,
     'can_delete_messages' => true,
 ]);
 
-$bot->chats()->leave(['chat_id' => $chatId]); // the bot leaves the chat
+$bot->api()->call(ApiMethod::LEAVE_CHAT, ['chat_id' => $chatId]); // the bot leaves the chat
 ```
 
 ## Pinning messages
 
 ```php
-$bot->chats()->pinMessage(['chat_id' => $chatId, 'message_id' => $messageId]);
-$bot->chats()->unpinMessage(['chat_id' => $chatId, 'message_id' => $messageId]);
-$bot->chats()->unpinAllMessages(['chat_id' => $chatId]);
+$bot->api()->call(ApiMethod::PIN_CHAT_MESSAGE, ['chat_id' => $chatId, 'message_id' => $messageId]);
+$bot->api()->call(ApiMethod::UNPIN_CHAT_MESSAGE, ['chat_id' => $chatId, 'message_id' => $messageId]);
+$bot->api()->call(ApiMethod::UNPIN_ALL_CHAT_MESSAGES, ['chat_id' => $chatId]);
 ```
 
 ## Chat settings
 
 ```php
-$bot->chats()->setChatTitle(['chat_id' => $chatId, 'title' => 'New Title']);
-$bot->chats()->setChatDescription(['chat_id' => $chatId, 'description' => 'About this chat']);
-$bot->chats()->setChatPhoto(['chat_id' => $chatId, 'photo' => new CURLFile('/path/to/photo.jpg')]);
-$bot->chats()->deleteChatPhoto(['chat_id' => $chatId]);
+$bot->api()->call(ApiMethod::SET_CHAT_TITLE, ['chat_id' => $chatId, 'title' => 'New Title']);
+$bot->api()->call(ApiMethod::SET_CHAT_DESCRIPTION, ['chat_id' => $chatId, 'description' => 'About this chat']);
+$bot->api()->call(ApiMethod::SET_CHAT_PHOTO, ['chat_id' => $chatId, 'photo' => new CURLFile('/path/to/photo.jpg')]);
+$bot->api()->call(ApiMethod::DELETE_CHAT_PHOTO, ['chat_id' => $chatId]);
 
-$bot->chats()->setChatPermissions([
+$bot->api()->call(ApiMethod::SET_CHAT_PERMISSIONS, [
     'chat_id' => $chatId,
     'permissions' => [
         'can_send_messages' => true,
@@ -93,9 +93,9 @@ The menu button is the button next to a private chat's text input that
 can open a Mini App or a command list:
 
 ```php
-$button = $bot->chats()->getMenuButton(['chat_id' => $chatId]); // omit chat_id for the global default
+$button = $bot->api()->call(ApiMethod::GET_CHAT_MENU_BUTTON, ['chat_id' => $chatId]); // omit chat_id for the global default
 
-$bot->chats()->setMenuButton([
+$bot->api()->call(ApiMethod::SET_CHAT_MENU_BUTTON, [
     'chat_id' => $chatId,
     'menu_button' => ['type' => 'commands'], // or ['type' => 'web_app', 'text' => '...', 'web_app' => ['url' => '...']]
 ]);
@@ -109,12 +109,12 @@ user's Telegram client shows a loading spinner on the button until the
 query times out:
 
 ```php
-$bot->chats()->answerCallbackQuery([
+$bot->api()->call(ApiMethod::ANSWER_CALLBACK_QUERY, [
     'callback_query_id' => $update['callback_query']['id'],
 ]);
 
 // Or show a toast / alert to the user instead of just clearing the spinner:
-$bot->chats()->answerCallbackQuery([
+$bot->api()->call(ApiMethod::ANSWER_CALLBACK_QUERY, [
     'callback_query_id' => $update['callback_query']['id'],
     'text' => 'Saved!',
     'show_alert' => false, // true shows a blocking alert dialog instead of a toast
@@ -127,14 +127,15 @@ afterward.
 
 ## Method reference
 
-| Method | Purpose |
-|---|---|
-| `sendAction`, `getChat`, `getMember`, `getAdministrators`, `getMemberCount` | Read chat info / send typing-style actions |
-| `banMember`, `unbanMember`, `restrictMember`, `promoteMember`, `leave` | Membership management |
-| `pinMessage`, `unpinMessage`, `unpinAllMessages` | Pinned message management |
-| `setChatTitle`, `setChatDescription`, `setChatPhoto`, `deleteChatPhoto`, `setChatPermissions` | Chat settings |
-| `getMenuButton`, `setMenuButton` | The chat menu button |
-| `answerCallbackQuery` | Acknowledge an inline keyboard tap |
+| `ApiMethod` case | Telegram method | Purpose |
+|---|---|---|
+| `SEND_CHAT_ACTION` | `sendChatAction` | Typing-style actions |
+| `GET_CHAT`, `GET_CHAT_MEMBER`, `GET_CHAT_ADMINISTRATORS`, `GET_CHAT_MEMBER_COUNT` | `getChat`, `getChatMember`, `getChatAdministrators`, `getChatMemberCount` | Read chat info |
+| `BAN_CHAT_MEMBER`, `UNBAN_CHAT_MEMBER`, `RESTRICT_CHAT_MEMBER`, `PROMOTE_CHAT_MEMBER`, `LEAVE_CHAT` | `banChatMember`, `unbanChatMember`, `restrictChatMember`, `promoteChatMember`, `leaveChat` | Membership management |
+| `PIN_CHAT_MESSAGE`, `UNPIN_CHAT_MESSAGE`, `UNPIN_ALL_CHAT_MESSAGES` | `pinChatMessage`, `unpinChatMessage`, `unpinAllChatMessages` | Pinned messages |
+| `SET_CHAT_TITLE`, `SET_CHAT_DESCRIPTION`, `SET_CHAT_PHOTO`, `DELETE_CHAT_PHOTO`, `SET_CHAT_PERMISSIONS` | same names | Chat settings |
+| `GET_CHAT_MENU_BUTTON`, `SET_CHAT_MENU_BUTTON` | `getChatMenuButton`, `setChatMenuButton` | The menu button |
+| `ANSWER_CALLBACK_QUERY` | `answerCallbackQuery` | Acknowledge an inline keyboard tap |
 
 ---
 

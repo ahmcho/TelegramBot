@@ -2,10 +2,9 @@
 
 # Games & Payments
 
-`GamesService` and `PaymentsService` (`src/Api/Methods/GamesService.php`,
-`src/Api/Methods/PaymentsService.php`), reached via `$bot->games()` and
-`$bot->payments()`, cover Telegram's HTML5 game platform and its
-invoicing/payments API.
+Games and payments are plain `$bot->api()->call()` methods. They cover
+Telegram's HTML5 game platform and its invoicing API. The examples assume
+`use AhmCho\Telegram\Enums\ApiMethod;`.
 
 ## Sending a game
 
@@ -13,30 +12,30 @@ Telegram games are HTML5 games registered with `@BotFather` under a
 "short name." Once registered, send one into a chat with:
 
 ```php
-$message = $bot->games()->sendGame([
+$message = $bot->api()->call(ApiMethod::SEND_GAME, [
     'chat_id' => $chatId,
     'game_short_name' => 'my_registered_game',
 ]);
 ```
 
-This sends a message with a "Play" button that opens your game. It's
-unrelated to `InlineService::createGame()` (see
-[Polls, Inline Mode & Topics](13-polls-inline-topics.md)), which only
-builds the inline-search-result payload shown when a user searches for a
-game via `@yourbot query` — that method does not send a game message on
-its own; `GamesService::sendGame()` is what actually posts one to a chat.
+This sends a message with a "Play" button that opens your game.
+`$bot->inline()->createGame()` (see
+[Polls, Inline Mode & Topics](13-polls-inline-topics.md)) is different. It only
+builds the inline-search-result payload shown when a user searches for a game
+via `@yourbot query`. It does not post a game message. `ApiMethod::SEND_GAME`
+is what posts one to a chat.
 
 ## Managing scores
 
 ```php
-$bot->games()->setGameScore([
+$bot->api()->call(ApiMethod::SET_GAME_SCORE, [
     'user_id' => $userId,
     'score' => 100,
     'chat_id' => $chatId,
     'message_id' => $gameMessageId,
 ]);
 
-$highScores = $bot->games()->getGameHighScores([
+$highScores = $bot->api()->call(ApiMethod::GET_GAME_HIGH_SCORES, [
     'user_id' => $userId,
     'chat_id' => $chatId,
     'message_id' => $gameMessageId,
@@ -54,7 +53,7 @@ game message can't be edited (for example, if it was sent inline).
 ## Sending an invoice
 
 ```php
-$bot->payments()->sendInvoice([
+$bot->api()->call(ApiMethod::SEND_INVOICE, [
     'chat_id' => $chatId,
     'title' => 'Premium Subscription',
     'description' => 'One month of premium features',
@@ -78,7 +77,7 @@ payment provider needed), omit `provider_token` (or pass an empty string)
 and use currency `XTR`:
 
 ```php
-$bot->payments()->sendInvoice([
+$bot->api()->call(ApiMethod::SEND_INVOICE, [
     'chat_id' => $chatId,
     'title' => 'Unlock Feature',
     'description' => 'Unlocks the pro feature permanently',
@@ -107,44 +106,24 @@ $bot->processWebhook(function (array $update) use ($bot) {
 ```
 
 Telegram also requires bots to answer a `pre_checkout_query` (sent right
-before payment is finalized) within 10 seconds via `answerPreCheckoutQuery`.
-**This method has no `ApiMethod` enum case or service wrapper yet** — it's
-a genuine gap in current API coverage, not an oversight in this
-documentation. Since `ApiService::call()` only accepts an `ApiMethod` enum
-value (see [The Bot Facade](05-the-bot-facade.md)), calling it today means
-either:
+before payment is finalized) within 10 seconds:
 
-- Adding the enum case and a `PaymentsService::answerPreCheckoutQuery()`
-  method yourself, following the pattern in the "How to Extend
-  Safely" section of `.claude/docs/extending.md` — this is the recommended path since it keeps the call
-  consistent with the rest of the framework (logging, exception handling,
-  bulk-manager access all come for free), or
-- Calling the HTTP client directly, bypassing `ApiService`:
-
-  ```php
-  $config = $bot->api()->getConfig();
-  $bot->api()->getBulkManager(); // (unrelated; shown only to illustrate ApiService's public surface)
-
-  // Manual one-off call, skipping ApiService's logging/exception wrapping:
-  $httpClient = \AhmCho\Telegram\Client\HttpClientFactory::create($config);
-  $httpClient->request(
-      \AhmCho\Telegram\Enums\HttpMethod::POST,
-      $config->getFullApiUrl() . 'answerPreCheckoutQuery',
-      ['pre_checkout_query_id' => $update['pre_checkout_query']['id'], 'ok' => true]
-  );
-  ```
-
-The first option is strongly preferred for anything you'll call more than
-once.
+```php
+$bot->api()->call(ApiMethod::ANSWER_PRE_CHECKOUT_QUERY, [
+    'pre_checkout_query_id' => $update['pre_checkout_query']['id'],
+    'ok' => true,
+]);
+```
 
 ## Method reference
 
-| Method | Telegram API method | Notes |
+| `ApiMethod` case | Telegram API method | Notes |
 |---|---|---|
-| `GamesService::sendGame(array $params): array` | `sendGame` | Sends an actual game message |
-| `GamesService::setGameScore(array $params): mixed` | `setGameScore` | Returns `Message` or `true` |
-| `GamesService::getGameHighScores(array $params): array` | `getGameHighScores` | Array of `GameHighScore` |
-| `PaymentsService::sendInvoice(array $params): array` | `sendInvoice` | Use currency `XTR` + empty `provider_token` for Telegram Stars |
+| `SEND_GAME` | `sendGame` | Sends an actual game message |
+| `SET_GAME_SCORE` | `setGameScore` | Returns `Message` or `true` |
+| `GET_GAME_HIGH_SCORES` | `getGameHighScores` | Array of `GameHighScore` |
+| `SEND_INVOICE` | `sendInvoice` | Use currency `XTR` + empty `provider_token` for Telegram Stars |
+| `ANSWER_PRE_CHECKOUT_QUERY` | `answerPreCheckoutQuery` | Required within 10 seconds of a `pre_checkout_query` |
 
 ---
 

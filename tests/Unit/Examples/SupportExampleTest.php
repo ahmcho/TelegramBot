@@ -12,6 +12,7 @@ use AhmCho\Telegram\Keyboard\InlineKeyboardBuilder;
 use AhmCho\Telegram\Keyboard\ReplyKeyboardBuilder;
 use AhmCho\Telegram\Keyboard\ReplyKeyboardOptions;
 use AhmCho\Telegram\Tests\Helpers\MockHttpClient;
+use AhmCho\Telegram\Enums\ApiMethod;
 
 /**
  * Tests for examples/support.php
@@ -271,7 +272,7 @@ final class SupportExampleTest extends TestCase
             'text' => "✅ Selected: 🔧 Technical Issue\n\nPlease enter a brief subject:",
         ]);
 
-        $this->bot->chats()->answerCallbackQuery(['callback_query_id' => 'cq_123']);
+        $this->bot->api()->call(ApiMethod::ANSWER_CALLBACK_QUERY, ['callback_query_id' => 'cq_123']);
 
         $this->assertSame(2, $this->mockClient->getRequestCount());
     }

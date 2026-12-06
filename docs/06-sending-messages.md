@@ -3,8 +3,10 @@
 # Sending Messages
 
 `MessageService` (`src/Api/Methods/MessageService.php`), reached via
-`$bot->messages()`, covers every text-message operation: sending, editing,
-deleting, forwarding, copying, and sending in bulk.
+`$bot->messages()`, covers sending and editing text with MarkdownV2
+auto-escaping, plus bulk fan-out to many chats. Deleting, forwarding, and
+copying messages are plain calls through `$bot->api()->call()`. The examples
+assume `use AhmCho\Telegram\Enums\ApiMethod;`.
 
 ## Sending a message
 
@@ -48,28 +50,28 @@ omit `parse_mode`, or use `HTML` or legacy `Markdown`, no auto-escaping
 happens — see [Formatting Text](07-formatting-text.md) for how those modes
 differ.
 
-### `*Raw()` methods: when you've already formatted the text yourself
+### When you've already formatted the text yourself
 
 If your text is *already* valid MarkdownV2 (for example, you built it
 using `$bot->formatter()->bold(...)` — see
 [Formatting Text](07-formatting-text.md)), auto-escaping it again would
-double-escape your formatting markers and break the output. Use the `Raw`
-variant to skip auto-escaping:
+double-escape your formatting markers and break the output. For a single
+message, call the API directly. It never escapes:
 
 ```php
 $formatter = $bot->formatter();
 $text = $formatter->bold('Important:') . ' ' . $formatter->escape($userInput);
 
-$bot->messages()->sendRaw([
+$bot->api()->call(ApiMethod::SEND_MESSAGE, [
     'chat_id' => $chatId,
     'text' => $text,
     'parse_mode' => 'MarkdownV2',
 ]);
 ```
 
-Every auto-escaping method has a `Raw` counterpart: `send()`/`sendRaw()`,
-`editText()`/`editTextRaw()`, `editCaption()`/`editCaptionRaw()`,
-`sendBulk()`/`sendBulkRaw()`, `broadcast()`/`broadcastRaw()`.
+Bulk fan-out has no `api()` equivalent, because it runs inside the bulk
+manager. For already-escaped text, the bulk methods have raw twins:
+`sendBulkRaw()` and `broadcastRaw()`. They are listed in the table below.
 
 ## Editing and deleting
 
@@ -86,7 +88,7 @@ $bot->messages()->editCaption([
     'caption' => 'Updated caption',
 ]);
 
-$bot->messages()->delete([
+$bot->api()->call(ApiMethod::DELETE_MESSAGE, [
     'chat_id' => $chatId,
     'message_id' => $messageId,
 ]);
@@ -96,14 +98,14 @@ $bot->messages()->delete([
 
 ```php
 // Forward keeps the "Forwarded from" attribution
-$bot->messages()->forward([
+$bot->api()->call(ApiMethod::FORWARD_MESSAGE, [
     'chat_id' => $destinationChatId,
     'from_chat_id' => $sourceChatId,
     'message_id' => $messageId,
 ]);
 
 // Copy sends a fresh, unattributed copy of the message
-$bot->messages()->copy([
+$bot->api()->call(ApiMethod::COPY_MESSAGE, [
     'chat_id' => $destinationChatId,
     'from_chat_id' => $sourceChatId,
     'message_id' => $messageId,
@@ -139,21 +141,21 @@ skip escaping, same convention as above.
 
 ## Method reference
 
-| Method | Telegram API method | Auto-escapes? |
+| Call | Telegram API method | Auto-escapes? |
 |---|---|---|
-| `send(array $params): array` | `sendMessage` | Yes |
-| `sendRaw(array $params): array` | `sendMessage` | No |
-| `editText(array $params): array` | `editMessageText` | Yes |
-| `editTextRaw(array $params): array` | `editMessageText` | No |
-| `editCaption(array $params): array` | `editMessageCaption` | Yes |
-| `editCaptionRaw(array $params): array` | `editMessageCaption` | No |
-| `delete(array $params): mixed` | `deleteMessage` | n/a |
-| `forward(array $params): array` | `forwardMessage` | n/a |
-| `copy(array $params): array` | `copyMessage` | n/a |
-| `sendBulk(array $messages, array $options = []): BulkResult` | `sendMessage` × N | Yes |
-| `sendBulkRaw(array $messages, array $options = []): BulkResult` | `sendMessage` × N | No |
-| `broadcast(array $chatIds, string $text, array $commonParams = [], array $options = []): BulkResult` | `sendMessage` × N | Yes |
-| `broadcastRaw(...)` | `sendMessage` × N | No |
+| `messages()->send(array $params): array` | `sendMessage` | Yes |
+| `messages()->editText(array $params): array` | `editMessageText` | Yes |
+| `messages()->editCaption(array $params): array` | `editMessageCaption` | Yes |
+| `messages()->sendBulk(array $messages, array $options = []): BulkResult` | `sendMessage` × N | Yes |
+| `messages()->sendBulkRaw(array $messages, array $options = []): BulkResult` | `sendMessage` × N | No |
+| `messages()->broadcast(array $chatIds, string $text, array $commonParams = [], array $options = []): BulkResult` | `sendMessage` × N | Yes |
+| `messages()->broadcastRaw(array $chatIds, string $text, array $commonParams = [], array $options = []): BulkResult` | `sendMessage` × N | No |
+| `api()->call(ApiMethod::SEND_MESSAGE, $params)` | `sendMessage` | No |
+| `api()->call(ApiMethod::EDIT_MESSAGE_TEXT, $params)` | `editMessageText` | No |
+| `api()->call(ApiMethod::EDIT_MESSAGE_CAPTION, $params)` | `editMessageCaption` | No |
+| `api()->call(ApiMethod::DELETE_MESSAGE, $params)` | `deleteMessage` | n/a |
+| `api()->call(ApiMethod::FORWARD_MESSAGE, $params)` | `forwardMessage` | n/a |
+| `api()->call(ApiMethod::COPY_MESSAGE, $params)` | `copyMessage` | n/a |
 
 Every method returns whatever Telegram returns, decoded into a plain PHP
 array (or throws — see [Error Handling](18-error-handling.md)) — this

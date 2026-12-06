@@ -2,39 +2,51 @@
 
 # The Bot Facade
 
-`TelegramBot` (`src/Bot/TelegramBot.php`) is the single entry point into
-this framework. It's a `final class` — you're not meant to extend it —
-that wires together every service and exposes them through simple accessor
-methods. This page is the map of what's inside it and how the pieces fit
-together, so the rest of the documentation makes sense in context.
+`TelegramBot` (`src/Bot/TelegramBot.php`) is the single entry point into the
+framework. It is a `final class`, so it is not meant to be extended. This page
+maps what is inside it, so the rest of the documentation makes sense in
+context.
 
-## Why a facade?
+## The design in one paragraph
 
-Telegram's Bot API has 70+ methods spanning very different domains:
-sending messages, managing chat permissions, running polls, forum topics,
-payments. Cramming all of that onto one object would make a 2,000-line
-class with no discoverability. Instead, `TelegramBot` groups them into
-**services**, one per domain, and exposes each with a short accessor:
+Telegram's Bot API has around 100 methods. The framework does not wrap each
+one in a method. Instead, every call goes through one route:
 
 ```php
-$bot->messages()      // MessageService  — send/edit/delete/forward text messages
-$bot->media()         // MediaService    — photos, documents, video, albums, file downloads
-$bot->chats()         // ChatService     — chat info, admin actions, permissions
-$bot->webhooks()      // WebhookService  — set/get/delete the webhook
-$bot->polls()         // PollsService    — send/stop/close polls
-$bot->inline()        // InlineService   — answer inline queries, build result types
-$bot->topics()        // TopicsService   — forum topic management
-$bot->inviteLinks()   // InviteLinksService — create/edit/revoke invite links
-$bot->games()         // GamesService    — send games, manage scores
-$bot->payments()      // PaymentsService — send invoices
-$bot->commands()      // CommandHandler  — command routing (see docs/10-commands.md)
-$bot->api()           // ApiService      — the low-level call() escape hatch
-$bot->formatter()     // TextFormatterInterface — MarkdownV2Formatter by default
-$bot->getLogger()     // ?LoggerInterface — null if logging is disabled
+use AhmCho\Telegram\Enums\ApiMethod;
+
+$me = $bot->api()->call(ApiMethod::GET_ME);
+$bot->api()->call(ApiMethod::PIN_CHAT_MESSAGE, ['chat_id' => $chatId, 'message_id' => $messageId]);
 ```
 
-Each of these has its own documentation page — this page is about how they
-relate, not what every method does.
+`ApiMethod` (`src/Enums/ApiMethod.php`) is a backed enum with a case for every
+supported Telegram method. Your IDE autocompletes it, and a typo in a method
+name fails at compile time. The parameters are the array Telegram documents.
+
+A few areas have real logic beyond a plain call, so they keep their own
+accessors: MarkdownV2 auto-escaping, media-group uploads, bulk fan-out, and
+inline result builders.
+
+## The accessors
+
+```php
+$bot->api()          // ApiService: call(ApiMethod, array): mixed. Every Telegram method.
+$bot->messages()     // MessageService: send, editText, editCaption (auto-escaped), sendBulk, broadcast
+$bot->media()        // MediaService: sendPhoto, sendDocument, sendVideo, sendAudio, sendVoice,
+                     //               sendAnimation (captions auto-escaped), sendMediaGroup, getFileDownloadUrl
+$bot->inline()       // InlineService: builders for inline query results (createArticle, createPhoto, ...)
+$bot->commands()     // CommandHandler: command routing (see Commands)
+$bot->formatter()    // TextFormatterInterface: MarkdownV2Formatter by default
+$bot->getLogger()    // LoggerInterface: NullLogger when logging is disabled, never null
+```
+
+Plus three helpers that are not accessors:
+
+```php
+$bot->getWebhookUpdates(): ?array
+$bot->processWebhook(callable $handler): void
+$bot->executeWithRetry(callable $callback, array $options = []): mixed
+```
 
 ## What happens when you construct a `TelegramBot`
 
@@ -42,138 +54,87 @@ relate, not what every method does.
 $bot = new TelegramBot($token, $config, $httpClient);
 ```
 
-All three arguments are optional. Walking through the constructor
-(`src/Bot/TelegramBot.php:52-95`):
+All three arguments are optional. The constructor:
 
-1. **Loads `.env`** via `EnvLoader` — always, regardless of whether you
-   passed a token or config explicitly.
-2. **Resolves configuration**: if you didn't pass a `BotConfig`, it builds
-   one from the token you passed, or from `TELEGRAM_BOT_TOKEN` in the
-   environment if you passed neither (throws if that's also missing — see
-   [Configuration](03-configuration.md)).
-3. **Creates a logger** from the config via `LoggerFactory` (`null` if
-   logging is disabled — see [Logging](19-logging.md)).
-4. **Creates an HTTP client**: if you didn't pass one, `HttpClientFactory`
-   picks `CurlHttpClient` if the `curl` extension is loaded, otherwise
-   falls back to `StreamHttpClient` (see [HTTP Clients](20-http-clients.md)).
-5. **Creates the bulk manager and `ApiService`**, the low-level layer every
-   service ultimately calls through.
-6. **Instantiates every service**, each wired to the same `ApiService`.
+1. Builds a `BotConfig` from `$config`, or from `$token`, or from
+   `TELEGRAM_BOT_TOKEN` in `.env` or the environment. It throws if none of
+   these is set. See [Configuration](03-configuration.md).
+2. Creates the logger with `LoggerFactory::createFromConfig()`. This is a
+   `NullLogger` when logging is disabled.
+3. Uses `$httpClient` if you passed one, otherwise creates a
+   `CurlHttpClient`. See [HTTP Clients](20-http-clients.md).
+4. Builds `BulkOperationManager`, then `ApiService`, then the services
+   `MessageService` (which receives the bulk manager), `MediaService`, and
+   `InlineService`, plus the `MarkdownV2Formatter` and the `CommandHandler`.
 
-The upshot: one `TelegramBot` instance holds one shared HTTP client, one
-shared logger, and one shared config across every service you call from
-it. You typically construct exactly one per request (webhook mode) or once
-at the top of your script (long-polling mode).
+One `TelegramBot` holds one HTTP client, one logger, and one config. Create
+one per request in webhook mode, or once at the top of the script in
+long-polling mode.
 
 ## The architecture, top to bottom
 
 ```
 Your code
     ↓
-TelegramBot (facade)          — service accessors, webhook helpers, retry wrappers
+TelegramBot (facade)        — accessors, webhook helpers, executeWithRetry()
     ↓
-Service classes (MessageService, MediaService, ChatService, ...)
-    ↓  each service calls:
-ApiService                    — the one place that turns an ApiMethod + params into an HTTP call
+MessageService / MediaService   auto-escape text & captions, bulk fan-out, media groups
+InlineService                   pure builders for inline results (no HTTP)
     ↓
-HttpClientInterface (CurlHttpClient or StreamHttpClient)
+ApiService                  — the one route to Telegram: call(ApiMethod, params)
     ↓
-Telegram Bot API (api.telegram.org)
+HttpClientInterface (CurlHttpClient by default)
+    ↓
+Telegram Bot API
 ```
 
-Every service class extends `BaseService`, which holds the `ApiService`
-dependency, and follows the same shape:
+Only `MessageService` and `MediaService` extend `BaseService`. `ApiService`
+holds the HTTP client, the config, and the logger, and it sends every request.
+
+## Calling any Telegram method
 
 ```php
-class ChatService extends BaseService
-{
-    public function getChat(array $params): array
-    {
-        return $this->call(ApiMethod::GET_CHAT, $params);
-    }
-}
+use AhmCho\Telegram\Enums\ApiMethod;
+
+$chat = $bot->api()->call(ApiMethod::GET_CHAT, ['chat_id' => $chatId]);
+$count = $bot->api()->call(ApiMethod::GET_CHAT_MEMBER_COUNT, ['chat_id' => $chatId]); // int
+$ok = $bot->api()->call(ApiMethod::DELETE_MESSAGE, ['chat_id' => $chatId, 'message_id' => $id]); // true
 ```
 
-It's a thin, typed wrapper: your params array goes in, `ApiService::call()`
-handles serialization, HTTP, response parsing, and exception translation,
-and you get back Telegram's decoded JSON response (or a scalar, for
-methods like `deleteMessage` that return a bare `true`).
+The return value is the `result` field of Telegram's response. It is an array
+for objects, and a bool, int, or string for simple results. `ApiException`
+is thrown on `ok: false`. See [Error Handling](18-error-handling.md).
 
-## `ApiMethod`: the method registry
+The method pages list each operation with its `ApiMethod` case:
 
-`src/Enums/ApiMethod.php` is a backed enum listing every Telegram API
-method this framework supports, e.g. `ApiMethod::SEND_MESSAGE =
-'sendMessage'`. Every service call goes through one of these — you'll
-never see a raw string like `'sendMessage'` passed around internally. If
-you ever need to call a method that has an `ApiMethod` case but no
-dedicated service wrapper yet, you can drop to the low-level escape hatch:
-
-```php
-$response = $bot->api()->call(ApiMethod::GET_ME);
-```
-
-`$bot->api()` returns the same `ApiService` every service class uses
-internally — there is no meaningful difference in behavior between calling
-through a service method and calling `api()->call()` directly, other than
-services also apply domain logic (like MarkdownV2 auto-escaping) before
-the call.
-
-## Convenience methods (backward compatibility)
-
-A handful of top-level shortcuts exist directly on `TelegramBot` for the
-most common operations, mostly kept for ergonomics and backward
-compatibility with earlier, less service-oriented versions of the API:
-
-```php
-$bot->sendMessage($params);   // delegates to $bot->messages()->send($params)
-$bot->sendPhoto($params);     // delegates to $bot->media()->sendPhoto($params)
-$bot->getMe(): array;
-$bot->getUpdates(array $params = []): array;
-```
-
-New code should generally prefer the explicit service form
-(`$bot->messages()->send(...)`) since it makes clear which service you're
-using and unlocks methods the shortcuts don't cover (like
-`sendRaw()`, `editText()`, `sendBulk()` — see
-[Sending Messages](06-sending-messages.md)).
+- [Sending Messages](06-sending-messages.md): `messages()` plus the message methods
+- [Media & Files](09-media-and-files.md): `media()` plus the other media methods
+- [Chats & Administration](12-chats-and-administration.md)
+- [Webhooks](11-webhooks.md)
+- [Polls, Inline Mode & Topics](13-polls-inline-topics.md)
+- [Invite Links](14-invite-links.md)
+- [Games & Payments](15-games-and-payments.md)
 
 ## Webhook helpers
 
 ```php
-$bot->getWebhookUpdates(): ?array   // parses php://input, returns null if empty/invalid
-$bot->processWebhook(callable $handler): void  // calls $handler($update) if an update was received
-$bot->setInputSource(string $source): void     // override php://input, used in tests
+$bot->getWebhookUpdates(): ?array                // parses php://input; null if empty or invalid JSON
+$bot->processWebhook(callable $handler): void    // calls $handler($update) when an update arrived
+$bot->setInputSource(string $source): void       // override php://input, used in tests
 ```
 
 Full detail in [Webhooks](11-webhooks.md).
 
-## Retry helpers
+## Retry
 
 ```php
-$bot->sendMessageWithRetry(array $params, array $options = []): array
-$bot->sendBulkWithRetry(array $messages, array $bulkOptions = [], array $retryOptions = []): mixed
-$bot->executeWithRetry(callable $callback, array $options = []): mixed
+$result = $bot->executeWithRetry(
+    fn() => $bot->messages()->send(['chat_id' => $chatId, 'text' => 'Hi']),
+    ['max_retries' => 3]
+);
 ```
 
-These wrap any operation with exponential-backoff retry and Telegram
-rate-limit awareness. Full detail in
-[Retry & Resilience](17-retry-and-resilience.md).
-
-## `BotFactory`: alternate construction patterns
-
-If you don't want to call `new TelegramBot(...)` directly, `BotFactory`
-(`src/Bot/BotFactory.php`) offers named constructors:
-
-```php
-use AhmCho\Telegram\Bot\BotFactory;
-
-BotFactory::create(?string $token = null): TelegramBot;
-BotFactory::createWithConfig(BotConfig $config): TelegramBot;
-BotFactory::createWithHttpClient(?string $token, HttpClientInterface $client): TelegramBot;
-```
-
-These are pure convenience — each ultimately constructs a `TelegramBot`
-the normal way. Use whichever reads more clearly at your call site.
+`executeWithRetry()` takes any callable. See [Retry & Resilience](17-retry-and-resilience.md).
 
 ---
 

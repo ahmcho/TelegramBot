@@ -2,68 +2,62 @@
 
 # Logging
 
-Logging is optional, PSR-3 compliant, file-based, and — when disabled —
-has genuinely zero runtime cost (every internal call site checks for
-`null` before doing any work; see below).
+Logging is optional, file-based, and has no dependencies. When it is
+disabled, `getLogger()` returns a `NullLogger` that discards every call, so
+your code never needs a null check.
+
+The logger contract is small: `LoggerInterface` (`src/Logging/LoggerInterface.php`)
+has two methods, `log()` and `logException()`. It is **not** a PSR-3
+interface. If you want Monolog or another PSR-3 logger, see
+[Using a PSR-3 logger](#using-a-psr-3-logger).
 
 ## Enabling and configuring it
 
-Logging is controlled entirely through `BotConfig` (see
-[Configuration](03-configuration.md)):
+Logging is controlled through `BotConfig` (see [Configuration](03-configuration.md)):
 
 ```php
 $config = new BotConfig(
     token: $token,
     loggingEnabled: true,   // default
-    logFilePath: 'bot.log', // default — relative paths resolve against the current working directory
-    logLevel: 'INFO',       // default — DEBUG, INFO, NOTICE, WARNING, ERROR, CRITICAL, ALERT, EMERGENCY
-    logMaxBytes: 0,         // default — 0 disables rotation
+    logFilePath: 'bot.log', // default; relative paths resolve against the working directory
+    logLevel: 'INFO',       // default; DEBUG, INFO, NOTICE, WARNING, ERROR, CRITICAL, ALERT, EMERGENCY
+    logMaxBytes: 0,         // default; 0 disables rotation
     logTimezone: 'UTC'      // default
 );
 
 $bot = new TelegramBot(null, $config);
-$logger = $bot->getLogger(); // returns null if loggingEnabled is false
+$logger = $bot->getLogger(); // never null; NullLogger when loggingEnabled is false
 ```
 
-## Getting the logger and writing your own entries
+## Writing your own entries
 
 ```php
-$logger = $bot->getLogger();
-
-if ($logger !== null) {
-    $logger->info('Processing order {order_id} for user {user_id}', [
-        'order_id' => $orderId,
-        'user_id' => $userId,
-    ]);
-}
+$bot->getLogger()->log('info', 'Processing order {order_id} for user {user_id}', [
+    'order_id' => $orderId,
+    'user_id' => $userId,
+]);
 ```
 
-Every framework class that logs follows this same
-`if ($logger !== null)` pattern (via `LoggerHelperTrait`,
-`src/Logging/Traits/LoggerHelperTrait.php`) — logging is designed to
-**never throw** and never slow down the hot path when disabled. Write your
-own logging code the same way.
+The level is a PSR-3 name (`'debug'`, `'info'`, `'notice'`, `'warning'`,
+`'error'`, `'critical'`, `'alert'`, `'emergency'`) or a `LogLevel` case. An
+unknown name is recorded at `INFO`.
 
-### PSR-3 message interpolation
+### Placeholder interpolation
 
-`Logger::log()` supports PSR-3-style placeholder interpolation
-(`src/Logging/Logger.php:130-152`) — `{key}` in your message is replaced
-with the matching key from the context array, for any scalar value or
-object with a `__toString()` method:
+`{key}` in the message is replaced with the matching context value, for any
+scalar value or object with `__toString()`:
 
 ```php
-$logger->warning('Rate limited: retry after {seconds}s', ['seconds' => 30]);
+$logger->log('warning', 'Rate limited: retry after {seconds}s', ['seconds' => 30]);
 // Logged as: Rate limited: retry after 30s
 ```
 
-Context values that aren't scalar or stringable are skipped from
-interpolation but still appended to the entry as pretty-printed JSON under
-a `Context:` line.
+Context values that are neither scalar nor stringable are not interpolated.
+They still appear in the entry as pretty-printed JSON under a `Context:` line.
 
 ## Log levels
 
-`LogLevel` (`src/Logging/LogLevel.php`) implements the full PSR-3 set,
-in RFC 5424 severity order:
+`LogLevel` (`src/Logging/LogLevel.php`) uses RFC 5424 severity order:
 
 | Level | Weight |
 |---|---|
@@ -76,12 +70,9 @@ in RFC 5424 severity order:
 | `ALERT` | 550 |
 | `EMERGENCY` | 600 |
 
-`logLevel` in your config is the **minimum** level that gets written — set
-it to `'WARNING'` in production to silence `DEBUG`/`INFO`/`NOTICE` noise
-while still capturing anything that matters. Each PSR-3 method
-(`$logger->debug()`, `->info()`, `->notice()`, `->warning()`, `->error()`,
-`->critical()`, `->alert()`, `->emergency()`) maps to its own distinct
-level — none of them are silently collapsed into a coarser one.
+`logLevel` in your config is the **minimum** level written. Set it to
+`'WARNING'` in production to drop `DEBUG`, `INFO`, and `NOTICE` while keeping
+everything that matters.
 
 ## Logging exceptions
 
@@ -89,22 +80,21 @@ level — none of them are silently collapsed into a coarser one.
 try {
     // ...
 } catch (\Throwable $e) {
-    $bot->getLogger()?->logException($e, ['extra' => 'context']);
+    $bot->getLogger()->logException($e, ['extra' => 'context']);
 }
 ```
 
-`logException()` builds a rich context object via `ExceptionContext`
-(`src/Logging/Context/ExceptionContext.php`) that includes the exception
-class, message, code, file, line, and full stack trace, plus
-exception-type-specific fields:
+`logException()` builds the context with `ExceptionContext`
+(`src/Logging/Context/ExceptionContext.php`): exception class, message, code,
+file, line, the stack trace, and type-specific fields:
 
-- `ApiException` → adds `error_code`, `http_code`
-- `HttpClientException` → adds `http_code`, `response_body`
-- `BulkSendException` → adds `bulk_total`, `bulk_successful`,
-  `bulk_failed`, `success_rate`
+- `ApiException`: `error_code`, `http_code`
+- `HttpClientException`: `http_code`, `response_body`
+- `BulkSendException`: `bulk_total`, `bulk_successful`, `bulk_failed`, `success_rate`
 
-This is what `ApiService` uses internally to log every failed API call at
-`ERROR` level automatically — see [Error Handling](18-error-handling.md).
+`ApiService::call()` logs every failed API call at `ERROR` through this same
+path, so you only need to log exceptions yourself when you catch them and
+handle them quietly. See [Error Handling](18-error-handling.md).
 
 ## Log format and timestamps
 
@@ -116,57 +106,78 @@ Context: {
 }
 ```
 
-Timestamps default to **UTC** regardless of the server's PHP `date.timezone`
-setting, so logs from multiple servers (or a server whose timezone config
-changes) stay comparable. Override with `logTimezone` in your config using
-any valid IANA timezone name (`'America/New_York'`, `'Europe/London'`,
-etc.) if you specifically want local server time instead.
+Timestamps default to **UTC**, regardless of the server's `date.timezone`, so
+logs from several servers stay comparable. Set `logTimezone` to any IANA name
+(`'America/New_York'`, `'Europe/London'`, ...) to use local time instead.
 
 ## Log rotation
 
-Set `logMaxBytes` to enable single-generation rotation — when the log file
-exceeds this size, it's renamed to `<path>.1` (overwriting any previous
-`.1` file) and a fresh file is started:
+Set `logMaxBytes` to enable single-generation rotation. When the file reaches
+this size, it is renamed to `<path>.1`, replacing any previous `.1`, and a new
+file is started:
 
 ```php
 $config = new BotConfig(token: $token, logMaxBytes: 10 * 1024 * 1024); // rotate at 10 MB
 ```
 
-This is intentionally simple (one generation, not a numbered sequence like
-`log.1`, `log.2`, ...) — for anything more sophisticated (compressed
-archives, retention policies, shipping to a log aggregator), point
-`logFilePath` at a location your OS's own log rotation tool (`logrotate`,
-etc.) already manages, and disable this framework's rotation (leave
-`logMaxBytes` at its default `0`).
+For numbered archives, compression, or retention policies, leave `logMaxBytes`
+at `0` and let `logrotate` or your platform's log tooling manage `logFilePath`.
 
 ## Concurrency safety
 
-`FileLogHandler` (`src/Logging/FileLogHandler.php`) writes with an
-exclusive, non-blocking `flock()` and retries up to 3 times with
-exponential backoff if the lock is briefly held by another process
-(`writeWithLock()`, `FileLogHandler.php:78-104`) — safe for multiple PHP
-workers (e.g. PHP-FPM handling concurrent webhook requests) writing to the
-same log file.
+`FileLogHandler` (`src/Logging/FileLogHandler.php`) writes under an exclusive
+`flock()` and retries briefly when another process holds the lock. Multiple
+PHP-FPM workers can therefore write to the same file.
 
-## Reading recent log entries
+## Reading recent entries
 
 ```php
 $handler = new \AhmCho\Telegram\Logging\FileLogHandler('bot.log');
 $lastHundredLines = $handler->readLastLines(100);
 ```
 
-## Disabling logging entirely
+## Disabling logging
 
 ```php
 $config = new BotConfig(token: $token, loggingEnabled: false);
 $bot = new TelegramBot(null, $config);
 
-$bot->getLogger(); // null — no file is ever created, no log calls do any work
+$bot->getLogger(); // NullLogger: no file is created and nothing is written
 ```
 
-Useful for tests (see [Testing](21-testing.md)) or any environment where
-you have your own external logging/observability pipeline and don't want
-this framework writing its own file.
+Useful in tests (see [Testing](21-testing.md)) or when another system already
+handles logging.
+
+## Using a PSR-3 logger
+
+Because the contract is two methods, adapting a PSR-3 logger takes a few lines:
+
+```php
+use AhmCho\Telegram\Logging\LoggerInterface;
+use AhmCho\Telegram\Logging\LogLevel;
+use Monolog\Logger as Monolog;
+use Throwable;
+
+final class MonologAdapter implements LoggerInterface
+{
+    public function __construct(private Monolog $monolog) {}
+
+    public function log(LogLevel|string $level, string|\Stringable $message, array $context = []): void
+    {
+        $name = $level instanceof LogLevel ? strtolower($level->value) : strtolower($level);
+        $this->monolog->log($name, (string) $message, $context);
+    }
+
+    public function logException(Throwable $exception, array $context = []): void
+    {
+        $this->monolog->error($exception->getMessage(), [...$context, 'exception' => $exception]);
+    }
+}
+```
+
+Pass the adapter where a logger is accepted, for example to `CurlHttpClient`
+or `BulkOperationManager`. A logger that throws will propagate the exception
+into the framework call, so keep adapters non-throwing.
 
 ---
 

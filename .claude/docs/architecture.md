@@ -7,101 +7,83 @@
 ```
 Application Layer (User Code)
          ↓
-Facade Layer (TelegramBot)
-  - Service Accessors
-  - Webhook Handling
-  - Retry Logic
+Facade Layer (TelegramBot, final)
+  - api()                  → ApiService (every Telegram method)
+  - messages/media/inline  → the only services with logic
+  - Webhook helpers
+  - executeWithRetry()
          ↓
-Service Layer
-  - MessageService (auto-escaping)
-  - MediaService (auto-escaping captions)
-  - ChatService
-  - WebhookService
-  - PollsService
-  - InlineService
-  - InviteLinksService
-  - TopicsService
-  - GamesService
-  - PaymentsService
+Service Layer (only where logic exists)
+  - MessageService   auto-escapes text, bulk fan-out (sendBulk, broadcast, *Raw twins)
+  - MediaService     auto-escapes captions, sendMediaGroup (CURLFile hoisting), getFileDownloadUrl
+  - InlineService    pure builders for inline query results, no HTTP
          ↓
-API Layer (ApiService)
-  - Method Routing
-  - Bulk Operations
+API Layer (ApiService, final readonly)
+  - call(ApiMethod, array): mixed   — the single route to Telegram
+  - logs requests at debug, exceptions at error
          ↓
 Client Layer (HttpClientInterface)
-  - CurlHttpClient (default)
-  - StreamHttpClient (fallback)
-  - HttpClientFactory (auto-selects)
+  - CurlHttpClient (default, curl_multi for concurrency)
+  - any custom implementation of HttpClientInterface
          ↓
 Infrastructure
-  - BotConfig (immutable)
-  - EnvLoader (.env)
-  - Enums (ApiMethod, HttpMethod, ParseMode, ChatAction)
-  - Exception Hierarchy
-  - Logging System (PSR-3)
+  - BotConfig (immutable), EnvLoader (.env)
+  - Enums: ApiMethod, HttpMethod, ParseMode, ChatAction, LogLevel
+  - Exception hierarchy (TelegramException → ApiException, HttpClientException)
+  - Logging: LoggerInterface (log + logException), NullLogger, Logger, FileLogHandler
 ```
+
+Telegram methods without logic have no service class. `ApiMethod` lists them
+all, and callers reach them with `$bot->api()->call(ApiMethod::X, $params)`.
+Add a service only when a method needs behavior that goes beyond
+forwarding parameters (escaping, fan-out, file hoisting, result building).
 
 ## Design Patterns
 
-| Pattern       | Location                             | Purpose                      |
-| ------------- | ------------------------------------ | ---------------------------- |
-| Facade        | `src/Bot/TelegramBot.php`            | Unified interface            |
-| Factory       | `src/Bot/BotFactory.php`             | Pre-configured instances     |
-| Builder       | `src/Keyboard/*Builder.php`          | Fluent keyboard construction |
-| Service Layer | `src/Api/Methods/`                   | Domain-specific operations   |
-| Strategy      | `src/Client/HttpClientInterface.php` | Swappable HTTP clients       |
+| Pattern       | Location                             | Purpose                                  |
+| ------------- | ------------------------------------ | ---------------------------------------- |
+| Facade        | `src/Bot/TelegramBot.php`            | Unified interface                        |
+| Builder       | `src/Keyboard/*Builder.php`          | Fluent keyboard construction             |
+| Service Layer | `src/Api/Methods/`                   | Only where logic exists (3 services)     |
+| Strategy      | `src/Client/HttpClientInterface.php` | Swappable HTTP clients                   |
+| Null object   | `src/Logging/NullLogger.php`         | Logging is always present, never null    |
 
 ## Directory Structure
 
 ```
 tg-bots/
-├── autoload.php
+├── autoload.php                 # PSR-4 autoloader for AhmCho\Telegram\ (no dependencies)
 ├── CLAUDE.md
 ├── README.md
-├── .env.example
-├── .claude/docs/       # This reference set (see CLAUDE.md)
-├── docs/               # User-facing documentation (see docs/README.md)
+├── .claude/docs/                # This reference set (see CLAUDE.md)
+├── docs/                        # User-facing documentation (see docs/README.md)
 ├── src/
 │   ├── Api/
-│   │   ├── ApiService.php
+│   │   ├── ApiService.php       # call(ApiMethod, array): mixed
 │   │   └── Methods/
-│   │       ├── BaseService.php
+│   │       ├── BaseService.php  # holds ApiService, call() helper
 │   │       ├── MessageService.php
 │   │       ├── MediaService.php
-│   │       ├── ChatService.php
-│   │       ├── WebhookService.php
-│   │       ├── PollsService.php
-│   │       ├── InlineService.php
-│   │       ├── InviteLinksService.php
-│   │       ├── TopicsService.php
-│   │       ├── GamesService.php
-│   │       └── PaymentsService.php
+│   │       └── InlineService.php
 │   ├── Bot/
-│   │   ├── TelegramBot.php
-│   │   └── BotFactory.php
+│   │   └── TelegramBot.php      # facade
 │   ├── Bulk/
 │   │   ├── BulkOperationManager.php
 │   │   ├── BulkResult.php
 │   │   └── BulkSendException.php
 │   ├── Client/
-│   │   ├── CurlHttpClient.php
-│   │   ├── StreamHttpClient.php
-│   │   ├── HttpClientFactory.php
 │   │   ├── HttpClientInterface.php
-│   │   └── Traits/
-│   │       ├── ResponseParserTrait.php
-│   │       ├── MultipartRequestTrait.php
-│   │       └── TimeoutResolverTrait.php
+│   │   └── CurlHttpClient.php
 │   ├── Command/
 │   │   └── CommandHandler.php
 │   ├── Config/
 │   │   ├── BotConfig.php
 │   │   └── EnvLoader.php
 │   ├── Enums/
-│   │   ├── ApiMethod.php
+│   │   ├── ApiMethod.php        # one case per Telegram method
+│   │   ├── ChatAction.php
 │   │   ├── HttpMethod.php
-│   │   ├── ParseMode.php
-│   │   └── ChatAction.php
+│   │   └── ParseMode.php
 │   ├── Exception/
 │   │   ├── TelegramException.php
 │   │   ├── ApiException.php
@@ -116,24 +98,17 @@ tg-bots/
 │   │   ├── ReplyKeyboardBuilder.php
 │   │   ├── ReplyKeyboardOptions.php
 │   │   ├── KeyboardBuilderInterface.php
-│   │   └── Traits/
-│   │       └── JsonBuildTrait.php
+│   │   └── Traits/JsonBuildTrait.php
 │   ├── Logging/
+│   │   ├── LoggerInterface.php  # log(), logException()
 │   │   ├── Logger.php
 │   │   ├── NullLogger.php
 │   │   ├── LoggerFactory.php
-│   │   ├── LoggerInterface.php
 │   │   ├── LogLevel.php
 │   │   ├── FileLogHandler.php
-│   │   ├── Context/ExceptionContext.php
-│   │   └── Traits/
-│   │       ├── LoggerHelperTrait.php
-│   │       └── PsrLevelMethodsTrait.php
-│   ├── Traits/
-│   │   └── MarkdownV2EscapeTrait.php
-│   ├── Psr/Log/
-│   │   └── LoggerInterface.php
-│   └── dotenv.php
+│   │   └── Context/ExceptionContext.php
+│   └── Traits/
+│       └── MarkdownV2EscapeTrait.php
 ├── public/
 │   └── webhook.php
 ├── examples/
@@ -142,20 +117,21 @@ tg-bots/
 
 ## Critical Files Reference
 
-| File                                        | Purpose                             |
-| -------------------------------------------- | ------------------------------------ |
-| `autoload.php`                              | PSR-4 autoloader                     |
-| `src/Bot/TelegramBot.php`                   | Main facade (final)                  |
-| `src/Bot/BotFactory.php`                    | Static construction helpers          |
-| `src/Config/BotConfig.php`                  | Immutable configuration              |
-| `src/Config/EnvLoader.php`                  | .env loader                          |
-| `src/dotenv.php`                            | Auto-load .env shortcut              |
-| `src/Api/Methods/MessageService.php`        | Message ops + auto-escape            |
-| `src/Api/Methods/MediaService.php`          | Media ops + caption auto-escape      |
-| `src/Bulk/BulkOperationManager.php`         | Parallel requests via curl_multi     |
-| `src/Bulk/BulkResult.php`                   | Typed bulk result value object       |
-| `src/Command/CommandHandler.php`            | Command routing                      |
-| `src/Logging/LoggerFactory.php`             | Logger creation                      |
-| `src/Traits/MarkdownV2EscapeTrait.php`      | Auto-escape logic used by services   |
-| `src/Logging/Traits/LoggerHelperTrait.php`  | Null-safe logging helpers            |
-| `public/webhook.php`                        | Production webhook endpoint          |
+| File                                   | Purpose                                |
+| -------------------------------------- | -------------------------------------- |
+| `autoload.php`                         | PSR-4 autoloader (only loader)         |
+| `src/Bot/TelegramBot.php`              | Main facade (final)                    |
+| `src/Api/ApiService.php`               | The single route to Telegram           |
+| `src/Config/BotConfig.php`             | Immutable configuration                |
+| `src/Config/EnvLoader.php`             | .env loader                            |
+| `src/Api/Methods/MessageService.php`   | Message ops + auto-escape + bulk       |
+| `src/Api/Methods/MediaService.php`     | Caption auto-escape, media groups      |
+| `src/Api/Methods/InlineService.php`    | Inline result builders                 |
+| `src/Bulk/BulkOperationManager.php`    | Parallel requests via curl_multi       |
+| `src/Bulk/BulkResult.php`              | Typed bulk result value object         |
+| `src/Client/CurlHttpClient.php`        | Default HTTP transport                 |
+| `src/Command/CommandHandler.php`       | Command routing                        |
+| `src/Logging/LoggerFactory.php`        | Logger creation (never returns null)   |
+| `src/Logging/LoggerInterface.php`      | Two-method logger contract             |
+| `src/Traits/MarkdownV2EscapeTrait.php` | Auto-escape logic used by services     |
+| `public/webhook.php`                   | Production webhook endpoint            |

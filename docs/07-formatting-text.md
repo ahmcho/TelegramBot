@@ -70,7 +70,7 @@ Every builder method escapes its own text argument for you (`bold()`,
 
 MarkdownV2 requires escaping any of these 18 characters when they appear
 as literal text rather than formatting syntax
-(`src/Formatting/MarkdownV2Formatter.php:14-18`):
+(`src/Formatting/MarkdownV2Formatter.php`):
 
 ```
 _ * [ ] ( ) ~ ` > # + - = | { } . !
@@ -84,14 +84,14 @@ $f->escape('Price: $5.99 (limited time!)');
 
 Backslash itself is escaped first, before the loop over special
 characters, specifically to avoid double-escaping
-(`MarkdownV2Formatter.php:22-27`) — you don't need to think about this
+(`MarkdownV2Formatter.php`) — you don't need to think about this
 detail, just know that `escape()` handles it correctly for arbitrary
 input, including text that already contains backslashes.
 
 `pre()` is special-cased: **only** backtick and backslash are escaped
 inside a pre-formatted block, since every other character is treated as
 literal monospace text by Telegram, not Markdown syntax
-(`MarkdownV2Formatter.php:57-67`).
+(`MarkdownV2Formatter.php`).
 
 ## `HtmlFormatter::escape()`
 
@@ -119,16 +119,15 @@ message, and it's important to know which one you're using:
    ]);
    ```
 
-2. **Manual formatting + `Raw()`**: build the text yourself with the
+2. **Manual formatting, no auto-escaping**: build the text yourself with the
    formatter (escaping only the *data*, not your own formatting markers),
-   then use the `Raw` variant so the framework doesn't escape it a second
-   time:
+   then send it through `api()->call()`, which never escapes:
 
    ```php
    $f = $bot->formatter();
    $text = $f->bold('Hello') . ' ' . $f->escape($userSuppliedWord);
 
-   $bot->messages()->sendRaw([
+   $bot->api()->call(ApiMethod::SEND_MESSAGE, [
        'chat_id' => $chatId,
        'text' => $text,
        'parse_mode' => 'MarkdownV2',
@@ -138,8 +137,8 @@ message, and it's important to know which one you're using:
 
 Mixing these up is the single most common formatting bug: calling `send()`
 (auto-escaping) with text that already contains formatting markers you
-built yourself corrupts the markers, and calling `sendRaw()` with
-unescaped raw user text risks a 400 error from Telegram (or, worse, lets a
+built yourself corrupts the markers, and calling `api()->call(ApiMethod::SEND_MESSAGE)`
+with unescaped user text risks a 400 error from Telegram (or, worse, lets a
 user's message accidentally trigger Markdown formatting they didn't
 intend).
 

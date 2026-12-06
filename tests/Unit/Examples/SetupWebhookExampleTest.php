@@ -8,6 +8,7 @@ use PHPUnit\Framework\TestCase;
 use AhmCho\Telegram\Bot\TelegramBot;
 use AhmCho\Telegram\Config\BotConfig;
 use AhmCho\Telegram\Tests\Helpers\MockHttpClient;
+use AhmCho\Telegram\Enums\ApiMethod;
 
 /**
  * Tests for examples/setup-webhook.php
@@ -35,7 +36,7 @@ final class SetupWebhookExampleTest extends TestCase
     {
         $this->mockClient->setBoolResponse(true);
 
-        $result = $this->bot->webhooks()->set([
+        $result = $this->bot->api()->call(ApiMethod::SET_WEBHOOK, [
             'url' => 'https://example.com/webhook.php',
         ]);
 
@@ -48,7 +49,7 @@ final class SetupWebhookExampleTest extends TestCase
     {
         $this->mockClient->setBoolResponse(true);
 
-        $this->bot->webhooks()->set([
+        $this->bot->api()->call(ApiMethod::SET_WEBHOOK, [
             'url' => 'https://example.com/webhook.php',
             'secret_token' => 'my_secret_token_abc123',
         ]);
@@ -61,7 +62,7 @@ final class SetupWebhookExampleTest extends TestCase
     {
         $this->mockClient->setBoolResponse(true);
 
-        $this->bot->webhooks()->set([
+        $this->bot->api()->call(ApiMethod::SET_WEBHOOK, [
             'url' => 'https://example.com/webhook.php',
             'drop_pending_updates' => true,
         ]);
@@ -74,7 +75,7 @@ final class SetupWebhookExampleTest extends TestCase
     {
         $this->mockClient->setBoolResponse(true);
 
-        $this->bot->webhooks()->set([
+        $this->bot->api()->call(ApiMethod::SET_WEBHOOK, [
             'url' => 'https://example.com/webhook.php',
             'allowed_updates' => ['message', 'callback_query'],
         ]);
@@ -87,7 +88,7 @@ final class SetupWebhookExampleTest extends TestCase
     {
         $this->mockClient->setBoolResponse(true);
 
-        $this->bot->webhooks()->set([
+        $this->bot->api()->call(ApiMethod::SET_WEBHOOK, [
             'url' => 'https://example.com/webhook.php',
             'max_connections' => 100,
         ]);
@@ -100,7 +101,7 @@ final class SetupWebhookExampleTest extends TestCase
     {
         $this->mockClient->setBoolResponse(true);
 
-        $result = $this->bot->webhooks()->delete();
+        $result = $this->bot->api()->call(ApiMethod::DELETE_WEBHOOK);
 
         $this->assertTrue($result);
         $request = $this->mockClient->getLastRequest();
@@ -111,7 +112,7 @@ final class SetupWebhookExampleTest extends TestCase
     {
         $this->mockClient->setBoolResponse(true);
 
-        $this->bot->webhooks()->delete(['drop_pending_updates' => true]);
+        $this->bot->api()->call(ApiMethod::DELETE_WEBHOOK, ['drop_pending_updates' => true]);
 
         $request = $this->mockClient->getLastRequest();
         $this->assertTrue($request['params']['drop_pending_updates']);
@@ -127,7 +128,7 @@ final class SetupWebhookExampleTest extends TestCase
             'allowed_updates' => ['message', 'callback_query'],
         ]);
 
-        $info = $this->bot->webhooks()->getInfo();
+        $info = $this->bot->api()->call(ApiMethod::GET_WEBHOOK_INFO);
 
         $this->assertSame('https://example.com/webhook.php', $info['url']);
         $this->assertSame(40, $info['max_connections']);
@@ -143,14 +144,14 @@ final class SetupWebhookExampleTest extends TestCase
         ]);
         $this->mockClient->setBoolResponse(true);
 
-        $this->bot->webhooks()->set([
+        $this->bot->api()->call(ApiMethod::SET_WEBHOOK, [
             'url' => 'https://example.com/webhook.php',
             'drop_pending_updates' => true,
         ]);
 
-        $info = $this->bot->webhooks()->getInfo();
+        $info = $this->bot->api()->call(ApiMethod::GET_WEBHOOK_INFO);
 
-        $this->bot->webhooks()->delete();
+        $this->bot->api()->call(ApiMethod::DELETE_WEBHOOK);
 
         $this->assertSame(3, $this->mockClient->getRequestCount());
         $this->assertSame('https://example.com/webhook.php', $info['url']);

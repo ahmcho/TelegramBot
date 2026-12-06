@@ -8,15 +8,16 @@ use PHPUnit\Framework\TestCase;
 use AhmCho\Telegram\Bot\TelegramBot;
 use AhmCho\Telegram\Config\BotConfig;
 use AhmCho\Telegram\Tests\Helpers\MockHttpClient;
+use AhmCho\Telegram\Enums\ApiMethod;
 
 /**
  * Tests for examples/echo.php
  *
  * The echo bot receives messages and sends them back.
  * Key behaviors:
- * - Reads updates via getUpdates()
+ * - Reads updates via api()->call(ApiMethod::GET_UPDATES)
  * - Echoes user text back using send() with MarkdownV2 (auto-escaping)
- * - Preserves formatting from edited messages using sendRaw()
+ * - Preserves formatting from edited messages by sending through api()->call(), which never escapes
  * - Skips empty messages
  */
 final class EchoExampleTest extends TestCase
@@ -38,7 +39,7 @@ final class EchoExampleTest extends TestCase
             ['update_id' => 1, 'message' => ['chat' => ['id' => 123], 'text' => 'hello']],
         ]);
 
-        $updates = $this->bot->getUpdates(['offset' => 0, 'timeout' => 30]);
+        $updates = $this->bot->api()->call(ApiMethod::GET_UPDATES, ['offset' => 0, 'timeout' => 30]);
 
         $this->assertIsArray($updates);
         $this->assertCount(1, $updates);
@@ -49,7 +50,7 @@ final class EchoExampleTest extends TestCase
     {
         $this->mockClient->setResponse([]);
 
-        $this->bot->getUpdates(['offset' => 100, 'timeout' => 30]);
+        $this->bot->api()->call(ApiMethod::GET_UPDATES, ['offset' => 100, 'timeout' => 30]);
 
         $request = $this->mockClient->getLastRequest();
         $this->assertSame(100, $request['params']['offset']);
@@ -96,13 +97,13 @@ final class EchoExampleTest extends TestCase
         $this->assertStringContainsString('\!', $sentText);
     }
 
-    public function test_edited_message_uses_send_raw_to_preserve_markdown(): void
+    public function test_edited_message_sent_via_api_call_preserves_markdown(): void
     {
         $this->mockClient->setResponse(['message_id' => 44]);
 
         $editedText = '*Bold text* and _italic_';
 
-        $this->bot->messages()->sendRaw([
+        $this->bot->api()->call(ApiMethod::SEND_MESSAGE, [
             'chat_id' => 123,
             'text' => "You edited to: {$editedText}",
             'parse_mode' => 'MarkdownV2',
@@ -155,7 +156,7 @@ final class EchoExampleTest extends TestCase
             ['update_id' => 11, 'message' => ['chat' => ['id' => 2], 'text' => 'msg2']],
         ]);
 
-        $updates = $this->bot->getUpdates(['offset' => 0]);
+        $updates = $this->bot->api()->call(ApiMethod::GET_UPDATES, ['offset' => 0]);
         $offset = 0;
 
         foreach ($updates as $update) {

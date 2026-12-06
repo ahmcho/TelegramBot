@@ -21,42 +21,42 @@ final class NullLoggerTest extends TestCase
 
     public function test_emergency_does_nothing(): void
     {
-        $this->assertNull($this->logger->emergency('test message'));
+        $this->assertNull($this->logger->log('emergency', 'test message'));
     }
 
     public function test_alert_does_nothing(): void
     {
-        $this->assertNull($this->logger->alert('test message'));
+        $this->assertNull($this->logger->log('alert', 'test message'));
     }
 
     public function test_critical_does_nothing(): void
     {
-        $this->assertNull($this->logger->critical('test message'));
+        $this->assertNull($this->logger->log('critical', 'test message'));
     }
 
     public function test_error_does_nothing(): void
     {
-        $this->assertNull($this->logger->error('test message'));
+        $this->assertNull($this->logger->log('error', 'test message'));
     }
 
     public function test_warning_does_nothing(): void
     {
-        $this->assertNull($this->logger->warning('test message'));
+        $this->assertNull($this->logger->log('warning', 'test message'));
     }
 
     public function test_notice_does_nothing(): void
     {
-        $this->assertNull($this->logger->notice('test message'));
+        $this->assertNull($this->logger->log('notice', 'test message'));
     }
 
     public function test_info_does_nothing(): void
     {
-        $this->assertNull($this->logger->info('test message'));
+        $this->assertNull($this->logger->log('info', 'test message'));
     }
 
     public function test_debug_does_nothing(): void
     {
-        $this->assertNull($this->logger->debug('test message'));
+        $this->assertNull($this->logger->log('debug', 'test message'));
     }
 
     public function test_log_does_nothing(): void
@@ -75,14 +75,14 @@ final class NullLoggerTest extends TestCase
     public function test_logger_is_no_op(): void
     {
         // Call all methods and verify no output or side effects
-        $this->logger->emergency('emergency');
-        $this->logger->alert('alert');
-        $this->logger->critical('critical');
-        $this->logger->error('error');
-        $this->logger->warning('warning');
-        $this->logger->notice('notice');
-        $this->logger->info('info');
-        $this->logger->debug('debug');
+        $this->logger->log('emergency', 'emergency');
+        $this->logger->log('alert', 'alert');
+        $this->logger->log('critical', 'critical');
+        $this->logger->log('error', 'error');
+        $this->logger->log('warning', 'warning');
+        $this->logger->log('notice', 'notice');
+        $this->logger->log('info', 'info');
+        $this->logger->log('debug', 'debug');
         $this->logger->log('custom', 'custom');
 
         $exception = new \RuntimeException('test');
@@ -94,7 +94,7 @@ final class NullLoggerTest extends TestCase
 
     public function test_logger_accepts_context_arrays(): void
     {
-        $this->assertNull($this->logger->info('test', [
+        $this->assertNull($this->logger->log('info', 'test', [
             'key1' => 'value1',
             'key2' => 'value2',
             'nested' => ['data' => 'here']
@@ -103,8 +103,8 @@ final class NullLoggerTest extends TestCase
 
     public function test_logger_accepts_empty_context(): void
     {
-        $this->assertNull($this->logger->error('test', []));
-        $this->assertNull($this->logger->error('test'));
+        $this->assertNull($this->logger->log('error', 'test', []));
+        $this->assertNull($this->logger->log('error', 'test'));
     }
 
     public function test_logger_implements_logger_interface(): void

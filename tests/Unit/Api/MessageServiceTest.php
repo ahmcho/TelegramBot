@@ -32,8 +32,8 @@ final class MessageServiceTest extends TestCase
         $this->config = new BotConfig('test_token');
         $this->mockClient = new MockHttpClient();
         $bulkManager = new BulkOperationManager($this->mockClient, $this->config);
-        $this->apiService = new ApiService($this->mockClient, $this->config, $bulkManager);
-        $this->messageService = new MessageService($this->apiService);
+        $this->apiService = new ApiService($this->mockClient, $this->config);
+        $this->messageService = new MessageService($this->apiService, $bulkManager);
     }
 
     public function test_send_makes_api_call(): void
@@ -133,46 +133,6 @@ final class MessageServiceTest extends TestCase
         $this->assertSame('C:\\\\Users\\\\name', $request['params']['text']);
     }
 
-    public function test_sendRaw_preserves_markdown_formatting(): void
-    {
-        $this->mockClient->setResponse([
-            'message_id' => 1,
-            'from' => ['id' => 123456789, 'is_bot' => true, 'first_name' => 'TestBot'],
-            'chat' => ['id' => 123456789],
-            'date' => time(),
-            'text' => '*bold*'
-        ]);
-
-        $this->messageService->sendRaw([
-            'chat_id' => 123456789,
-            'text' => '*bold*',
-            'parse_mode' => 'MarkdownV2'
-        ]);
-
-        $request = $this->mockClient->getLastRequest();
-        $this->assertSame('*bold*', $request['params']['text']);
-    }
-
-    public function test_sendRaw_does_not_escape_special_chars(): void
-    {
-        $this->mockClient->setResponse([
-            'message_id' => 1,
-            'from' => ['id' => 123456789, 'is_bot' => true, 'first_name' => 'TestBot'],
-            'chat' => ['id' => 123456789],
-            'date' => time(),
-            'text' => 'Hello_world!'
-        ]);
-
-        $this->messageService->sendRaw([
-            'chat_id' => 123456789,
-            'text' => 'Hello_world!',
-            'parse_mode' => 'MarkdownV2'
-        ]);
-
-        $request = $this->mockClient->getLastRequest();
-        $this->assertSame('Hello_world!', $request['params']['text']);
-    }
-
     public function test_editText_makes_api_call(): void
     {
         $this->mockClient->setResponse([]);
@@ -199,158 +159,38 @@ final class MessageServiceTest extends TestCase
         $this->assertSame([], $result);
     }
 
-    public function test_editTextRaw_preserves_markdown_formatting(): void
+
+    public function test_broadcastRaw_does_not_escape_text(): void
     {
-        $this->mockClient->setResponse([]);
+        $this->mockClient->setResponse(['message_id' => 1]);
 
-        $this->messageService->editTextRaw([
-            'chat_id' => 123456789,
-            'message_id' => 1,
-            'text' => '*bold*',
-            'parse_mode' => 'MarkdownV2'
-        ]);
-
-        $request = $this->mockClient->getLastRequest();
-        $this->assertSame('*bold*', $request['params']['text']);
-    }
-
-    public function test_editCaptionRaw_preserves_markdown_formatting(): void
-    {
-        $this->mockClient->setResponse([]);
-
-        $this->messageService->editCaptionRaw([
-            'chat_id' => 123456789,
-            'message_id' => 1,
-            'caption' => '*bold*',
-            'parse_mode' => 'MarkdownV2'
-        ]);
-
-        $request = $this->mockClient->getLastRequest();
-        $this->assertSame('*bold*', $request['params']['caption']);
-    }
-
-    public function test_delete_makes_api_call(): void
-    {
-        $this->mockClient->setResponse([]);
-
-        $result = $this->messageService->delete([
-            'chat_id' => 123456789,
-            'message_id' => 1
-        ]);
-
-        $this->assertSame([], $result);
-    }
-
-    public function test_forward_makes_api_call(): void
-    {
-        $this->mockClient->setResponse(['message_id' => 1, 'chat' => ['id' => 123456789]]);
-
-        $result = $this->messageService->forward([
-            'chat_id' => 123456789,
-            'from_chat_id' => 987654321,
-            'message_id' => 1
-        ]);
-
-        $this->assertIsArray($result);
-    }
-
-    public function test_copy_makes_api_call(): void
-    {
-        $this->mockClient->setResponse(['message_id' => 2, 'chat' => ['id' => 123456789]]);
-
-        $result = $this->messageService->copy([
-            'chat_id' => 123456789,
-            'from_chat_id' => 987654321,
-            'message_id' => 1
-        ]);
-
-        $this->assertSame(2, $result['message_id']);
-    }
-
-    public function test_sendBulkRaw_preserves_formatting(): void
-    {
-        $this->mockClient->setResponses([
-            [
-                'response' => [
-                    'message_id' => 1,
-                    'from' => ['id' => 123456789, 'is_bot' => true, 'first_name' => 'TestBot'],
-                    'chat' => ['id' => 123456789],
-                    'date' => time(),
-                    'text' => '*bold*'
-                ],
-                'exception' => null,
-                'http_code' => 200
-            ],
-            [
-                'response' => [
-                    'message_id' => 2,
-                    'from' => ['id' => 987654321, 'is_bot' => true, 'first_name' => 'TestBot'],
-                    'chat' => ['id' => 987654321],
-                    'date' => time(),
-                    'text' => '_italic_'
-                ],
-                'exception' => null,
-                'http_code' => 200
-            ]
-        ]);
-
-        $messages = [
-            ['chat_id' => 123456789, 'text' => '*bold*', 'parse_mode' => 'MarkdownV2'],
-            ['chat_id' => 987654321, 'text' => '_italic_', 'parse_mode' => 'MarkdownV2']
-        ];
-
-        $result = $this->messageService->sendBulkRaw($messages);
-
-        $this->assertTrue($result->isSuccess());
-        $this->assertSame(2, $result->total);
-        $this->assertSame(2, $result->successful);
+        $this->messageService->broadcastRaw([1, 2], 'a\_b *bold*', ['parse_mode' => 'MarkdownV2']);
 
         $requests = $this->mockClient->getRequests();
-        $this->assertSame('*bold*', $requests[0]['params']['text']);
-        $this->assertSame('_italic_', $requests[1]['params']['text']);
+        $this->assertCount(2, $requests);
+        $this->assertSame('a\_b *bold*', $requests[0]['params']['text']);
     }
 
-    public function test_broadcastRaw_preserves_formatting(): void
+    public function test_broadcast_escapes_text_once(): void
     {
-        $this->mockClient->setResponses([
-            [
-                'response' => [
-                    'message_id' => 1,
-                    'from' => ['id' => 123456789, 'is_bot' => true, 'first_name' => 'TestBot'],
-                    'chat' => ['id' => 123456789],
-                    'date' => time(),
-                    'text' => '*bold*'
-                ],
-                'exception' => null,
-                'http_code' => 200
-            ],
-            [
-                'response' => [
-                    'message_id' => 2,
-                    'from' => ['id' => 987654321, 'is_bot' => true, 'first_name' => 'TestBot'],
-                    'chat' => ['id' => 987654321],
-                    'date' => time(),
-                    'text' => '*bold*'
-                ],
-                'exception' => null,
-                'http_code' => 200
-            ]
-        ]);
+        $this->mockClient->setResponse(['message_id' => 1]);
 
-        $chatIds = [123456789, 987654321];
-
-        $result = $this->messageService->broadcastRaw(
-            $chatIds,
-            '*bold*',
-            ['parse_mode' => 'MarkdownV2']
-        );
-
-        $this->assertTrue($result->isSuccess());
-        $this->assertSame(2, $result->total);
-        $this->assertSame(2, $result->successful);
+        $this->messageService->broadcast([1, 2], 'a_b', ['parse_mode' => 'MarkdownV2']);
 
         $requests = $this->mockClient->getRequests();
-        $this->assertSame('*bold*', $requests[0]['params']['text']);
-        $this->assertSame('*bold*', $requests[1]['params']['text']);
+        $this->assertCount(2, $requests);
+        $this->assertSame('a\_b', $requests[1]['params']['text']);
+    }
+
+    public function test_sendBulkRaw_does_not_escape_text(): void
+    {
+        $this->mockClient->setResponse(['message_id' => 1]);
+
+        $this->messageService->sendBulkRaw([
+            ['chat_id' => 1, 'text' => 'x\_y', 'parse_mode' => 'MarkdownV2'],
+        ]);
+
+        $requests = $this->mockClient->getRequests();
+        $this->assertSame('x\_y', $requests[0]['params']['text']);
     }
 }

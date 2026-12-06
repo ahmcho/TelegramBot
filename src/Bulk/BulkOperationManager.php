@@ -9,16 +9,14 @@ use AhmCho\Telegram\Config\BotConfig;
 use AhmCho\Telegram\Enums\ApiMethod;
 use AhmCho\Telegram\Enums\HttpMethod;
 use AhmCho\Telegram\Logging\LoggerInterface;
-use AhmCho\Telegram\Logging\Traits\LoggerHelperTrait;
+use AhmCho\Telegram\Logging\NullLogger;
 
 final readonly class BulkOperationManager
 {
-    use LoggerHelperTrait;
-
     public function __construct(
         private HttpClientInterface $httpClient,
         private BotConfig $config,
-        private ?LoggerInterface $logger = null
+        private LoggerInterface $logger = new NullLogger()
     ) {}
 
     /**
@@ -32,7 +30,7 @@ final readonly class BulkOperationManager
         }
 
         // Log bulk operation start
-        $this->logIfEnabled('info', 'Starting bulk operation', [
+        $this->logger->log('info', 'Starting bulk operation', [
             'method' => $method->value,
             'request_count' => count($requestsArray),
             'options' => $options
@@ -50,14 +48,14 @@ final readonly class BulkOperationManager
 
         // Log individual failures
         foreach ($result->getFailedResults() as $r) {
-            $this->logIfEnabled('warning', 'Bulk operation individual failure', [
+            $this->logger->log('warning', 'Bulk operation individual failure', [
                 'chat_id' => $r['chat_id'],
                 'error' => $r['error']
             ]);
         }
 
         // Log bulk operation completion with statistics
-        $this->logIfEnabled('info', 'Bulk operation completed', [
+        $this->logger->log('info', 'Bulk operation completed', [
             'method' => $method->value,
             'total' => $result->total,
             'successful' => $result->successful,
@@ -71,7 +69,7 @@ final readonly class BulkOperationManager
                 "Bulk operation failed completely: all {$result->total} requests failed",
                 $result
             );
-            $this->logExceptionIfEnabled($exception);
+            $this->logger->logException($exception);
             throw $exception;
         }
 
@@ -90,7 +88,7 @@ final readonly class BulkOperationManager
         }
 
         // Log broadcast start
-        $this->logIfEnabled('info', 'Starting broadcast', [
+        $this->logger->log('info', 'Starting broadcast', [
             'method' => $method->value,
             'recipient_count' => count($chatIds),
             'options' => $options

@@ -33,7 +33,7 @@ final class MyBotTest extends TestCase
 ```
 
 Always pass a `MockHttpClient` explicitly (never rely on the default
-`HttpClientFactory` in tests) — otherwise your test suite would make real
+`CurlHttpClient` in tests) — otherwise your test suite would make real
 network calls to `api.telegram.org` with a fake token and fail
 unpredictably. Setting `loggingEnabled: false` keeps tests from writing to
 a real log file on disk (see [Logging](19-logging.md)).
@@ -187,8 +187,8 @@ vendor/bin/rector process --dry-run   # preview automated refactoring suggestion
 ```
 
 Tests are organized under `tests/Unit/` (mocked HTTP, the majority of the
-suite), `tests/Integration/`, `tests/Benchmark/` (bulk operation
-performance), and `tests/EndToEnd/`, with shared fixtures in
+suite), `tests/Integration/`, and `tests/EndToEnd/` (needs a real token and
+chat in the environment, and skips otherwise), with shared fixtures in
 `tests/Helpers/` (`MockHttpClient`, `MockTelegramResponse`,
 `TestDataFactory`, `WebhookStreamWrapper`).
 

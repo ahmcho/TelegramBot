@@ -23,40 +23,8 @@ final class InlineServiceTest extends TestCase
         $this->mockClient = new MockHttpClient();
         $config = new BotConfig('test_token');
         $bulkManager = new BulkOperationManager($this->mockClient, $config);
-        $apiService = new ApiService($this->mockClient, $config, $bulkManager);
+        $apiService = new ApiService($this->mockClient, $config);
         $this->inlineService = new InlineService($apiService);
-    }
-
-    public function test_answer_returns_true(): void
-    {
-        $this->mockClient->setBoolResponse(true);
-
-        $result = $this->inlineService->answer([
-            'inline_query_id' => 'query123',
-            'results' => [],
-        ]);
-
-        $this->assertTrue($result);
-        $this->assertSame(1, $this->mockClient->getRequestCount());
-    }
-
-    public function test_answer_with_results_sends_correct_params(): void
-    {
-        $this->mockClient->setBoolResponse(true);
-
-        $results = [
-            ['type' => 'article', 'id' => '1', 'title' => 'Test'],
-        ];
-
-        $this->inlineService->answer([
-            'inline_query_id' => 'qid1',
-            'results' => $results,
-            'cache_time' => 300,
-        ]);
-
-        $lastRequest = $this->mockClient->getLastRequest();
-        $this->assertSame('qid1', $lastRequest['params']['inline_query_id']);
-        $this->assertSame(300, $lastRequest['params']['cache_time']);
     }
 
     public function test_createArticle_returns_correct_structure(): void

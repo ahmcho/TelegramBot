@@ -21,6 +21,12 @@ final class ApiMethodTest extends TestCase
         $this->assertSame('setWebhook', ApiMethod::SET_WEBHOOK->value);
     }
 
+    public function test_answer_pre_checkout_query_case_exists(): void
+    {
+        $this->assertSame('answerPreCheckoutQuery', ApiMethod::ANSWER_PRE_CHECKOUT_QUERY->value);
+        $this->assertSame(ApiMethod::ANSWER_PRE_CHECKOUT_QUERY, ApiMethod::from('answerPreCheckoutQuery'));
+    }
+
     public function test_is_bulk_capable_for_send_message(): void
     {
         $this->assertTrue(ApiMethod::SEND_MESSAGE->isBulkCapable());

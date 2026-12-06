@@ -14,8 +14,8 @@ use AhmCho\Telegram\Tests\Helpers\MockHttpClient;
 /**
  * API Service Tests
  *
- * Tests call() method with mock HTTP client, getBulkManager(),
- * getConfig(), and URL building for different API methods.
+ * Tests call() method with mock HTTP client, getConfig(), and URL
+ * building for different API methods.
  */
 final class ApiServiceTest extends TestCase
 {
@@ -31,7 +31,7 @@ final class ApiServiceTest extends TestCase
         $this->config = new BotConfig('test_token');
         $this->mockClient = new MockHttpClient();
         $this->bulkManager = new BulkOperationManager($this->mockClient, $this->config);
-        $this->apiService = new ApiService($this->mockClient, $this->config, $this->bulkManager);
+        $this->apiService = new ApiService($this->mockClient, $this->config);
     }
 
     public function test_call_makes_http_request(): void
@@ -52,13 +52,6 @@ final class ApiServiceTest extends TestCase
 
         $request = $this->mockClient->getLastRequest();
         $this->assertSame('https://api.telegram.org/bottest_token/getMe', $request['url']);
-    }
-
-    public function test_getBulkManager_returns_manager(): void
-    {
-        $manager = $this->apiService->getBulkManager();
-
-        $this->assertSame($this->bulkManager, $manager);
     }
 
     public function test_getConfig_returns_config(): void

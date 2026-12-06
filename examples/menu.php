@@ -18,6 +18,7 @@ declare(strict_types=1);
 use AhmCho\Telegram\Bot\TelegramBot;
 use AhmCho\Telegram\Keyboard\Button;
 use AhmCho\Telegram\Keyboard\InlineKeyboardBuilder;
+use AhmCho\Telegram\Enums\ApiMethod;
 
 require_once __DIR__ . '/../autoload.php';
 
@@ -390,7 +391,7 @@ try {
 
     while (true) {
         try {
-            $updates = $bot->getUpdates([
+            $updates = $bot->api()->call(ApiMethod::GET_UPDATES, [
                 'offset' => $offset,
                 'timeout' => 30
             ]);
@@ -407,7 +408,7 @@ try {
                     $queryId = $callbackQuery['id'];
 
                     // Answer callback query
-                    $bot->chats()->answerCallbackQuery(['callback_query_id' => $queryId]);
+                    $bot->api()->call(ApiMethod::ANSWER_CALLBACK_QUERY, ['callback_query_id' => $queryId]);
 
                     // Handle URL buttons
                     if (strpos($data, 'url:') === 0) {

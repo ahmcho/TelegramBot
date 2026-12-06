@@ -5,57 +5,41 @@ declare(strict_types=1);
 namespace AhmCho\Telegram\Bot;
 
 use AhmCho\Telegram\Api\ApiService;
-use AhmCho\Telegram\Api\Methods\ChatService;
-use AhmCho\Telegram\Api\Methods\GamesService;
 use AhmCho\Telegram\Api\Methods\InlineService;
-use AhmCho\Telegram\Api\Methods\InviteLinksService;
-use AhmCho\Telegram\Api\Methods\MessageService;
 use AhmCho\Telegram\Api\Methods\MediaService;
-use AhmCho\Telegram\Api\Methods\PaymentsService;
-use AhmCho\Telegram\Api\Methods\PollsService;
-use AhmCho\Telegram\Api\Methods\TopicsService;
-use AhmCho\Telegram\Api\Methods\WebhookService;
+use AhmCho\Telegram\Api\Methods\MessageService;
 use AhmCho\Telegram\Bulk\BulkOperationManager;
-use AhmCho\Telegram\Bulk\BulkResult;
-use AhmCho\Telegram\Client\HttpClientFactory;
+use AhmCho\Telegram\Client\CurlHttpClient;
 use AhmCho\Telegram\Client\HttpClientInterface;
 use AhmCho\Telegram\Command\CommandHandler;
 use AhmCho\Telegram\Config\BotConfig;
 use AhmCho\Telegram\Config\EnvLoader;
-use AhmCho\Telegram\Formatting\MarkdownV2Formatter;
-use AhmCho\Telegram\Formatting\TextFormatterInterface;
-use AhmCho\Telegram\Enums\ApiMethod;
 use AhmCho\Telegram\Exception\ApiException;
 use AhmCho\Telegram\Exception\HttpClientException;
+use AhmCho\Telegram\Formatting\MarkdownV2Formatter;
+use AhmCho\Telegram\Formatting\TextFormatterInterface;
 use AhmCho\Telegram\Logging\LoggerFactory;
 use AhmCho\Telegram\Logging\LoggerInterface;
-use AhmCho\Telegram\Logging\Traits\LoggerHelperTrait;
 use RuntimeException;
 use SensitiveParameter;
+use Throwable;
 
 /**
- * Telegram Bot Facade
+ * Telegram Bot facade: the one object applications construct.
  *
- * Main entry point for interacting with the Telegram Bot API
+ * Accessors: api() for every Telegram method, messages() / media() for
+ * auto-escaping sends and bulk fan-out, inline() for inline result builders,
+ * commands() for command routing, and the webhook helpers.
  */
 final class TelegramBot
 {
-    use LoggerHelperTrait;
-
-    public private(set) ApiService $apiService;
-    public private(set) MessageService $messages;
-    public private(set) MediaService $media;
-    public private(set) ChatService $chats;
-    public private(set) WebhookService $webhooks;
-    public private(set) PollsService $polls;
-    public private(set) InlineService $inline;
-    public private(set) TopicsService $topics;
-    public private(set) InviteLinksService $inviteLinks;
-    public private(set) GamesService $games;
-    public private(set) PaymentsService $payments;
-    public private(set) MarkdownV2Formatter $formatter;
-    public private(set) ?LoggerInterface $logger;
-    public private(set) CommandHandler $commands;
+    private ApiService $apiService;
+    private MessageService $messages;
+    private MediaService $media;
+    private InlineService $inline;
+    private MarkdownV2Formatter $formatter;
+    private LoggerInterface $logger;
+    private CommandHandler $commands;
     private string $inputSource = 'php://input';
 
     public function __construct(
@@ -74,42 +58,30 @@ final class TelegramBot
             $config = new BotConfig(token: $token);
         }
 
-        // Create logger from config
         $this->logger = LoggerFactory::createFromConfig($config);
-
-        // Log bot initialization
-        $this->logIfEnabled('info', 'TelegramBot initialized', [
+        $this->logger->log('info', 'TelegramBot initialized', [
             'token_hash' => substr(md5($config->getToken()), 0, 8),
             'logging_enabled' => $config->isLoggingEnabled(),
             'log_level' => $config->getLogLevel(),
             'timeout' => $config->getTimeout(),
-            'throw_exceptions' => $config->shouldThrowExceptions()
+            'throw_exceptions' => $config->shouldThrowExceptions(),
         ]);
 
-        // Create HTTP client with logger
-        $httpClient ??= HttpClientFactory::create($config, $this->logger);
+        $httpClient ??= new CurlHttpClient($config, $this->logger);
+        $bulk = new BulkOperationManager($httpClient, $config, $this->logger);
 
-        // Create bulk manager with logger
-        $bulkManager = new BulkOperationManager($httpClient, $config, $this->logger);
-
-        // Create API service with logger
-        $this->apiService = new ApiService($httpClient, $config, $bulkManager, $this->logger);
-
-        $this->messages = new MessageService($this->apiService);
+        $this->apiService = new ApiService($httpClient, $config, $this->logger);
+        $this->messages = new MessageService($this->apiService, $bulk);
         $this->media = new MediaService($this->apiService);
-        $this->chats = new ChatService($this->apiService);
-        $this->webhooks = new WebhookService($this->apiService);
-        $this->polls = new PollsService($this->apiService);
-        $this->inline = new InlineService($this->apiService);
-        $this->topics = new TopicsService($this->apiService);
-        $this->inviteLinks = new InviteLinksService($this->apiService);
-        $this->games = new GamesService($this->apiService);
-        $this->payments = new PaymentsService($this->apiService);
+        $this->inline = new InlineService();
         $this->formatter = new MarkdownV2Formatter();
         $this->commands = new CommandHandler($this);
     }
 
-    // Service accessors
+    public function api(): ApiService
+    {
+        return $this->apiService;
+    }
 
     public function messages(): MessageService
     {
@@ -121,44 +93,9 @@ final class TelegramBot
         return $this->media;
     }
 
-    public function chats(): ChatService
-    {
-        return $this->chats;
-    }
-
-    public function webhooks(): WebhookService
-    {
-        return $this->webhooks;
-    }
-
-    public function polls(): PollsService
-    {
-        return $this->polls;
-    }
-
     public function inline(): InlineService
     {
         return $this->inline;
-    }
-
-    public function topics(): TopicsService
-    {
-        return $this->topics;
-    }
-
-    public function inviteLinks(): InviteLinksService
-    {
-        return $this->inviteLinks;
-    }
-
-    public function games(): GamesService
-    {
-        return $this->games;
-    }
-
-    public function payments(): PaymentsService
-    {
-        return $this->payments;
     }
 
     public function formatter(): TextFormatterInterface
@@ -171,58 +108,18 @@ final class TelegramBot
         return $this->commands;
     }
 
-    public function api(): ApiService
-    {
-        return $this->apiService;
-    }
-
     /**
-     * Get the logger instance
-     * Returns null if logging is disabled
+     * Never null: a NullLogger is used when logging is disabled
      */
-    public function getLogger(): ?LoggerInterface
+    public function getLogger(): LoggerInterface
     {
         return $this->logger;
     }
 
-    // Convenience methods for backward compatibility
-
     /**
-     * @param array<string, mixed> $params
-     * @return array<string, mixed>
-     */
-    public function sendMessage(array $params): array
-    {
-        return $this->messages->send($params);
-    }
-
-    /**
-     * @param array<string, mixed> $params
-     * @return array<string, mixed>
-     */
-    public function sendPhoto(array $params): array
-    {
-        return $this->media->sendPhoto($params);
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    public function getMe(): array
-    {
-        return $this->apiService->call(ApiMethod::GET_ME);
-    }
-
-    /**
-     * @param array<string, mixed> $params
-     * @return array<int, array<string, mixed>>
-     */
-    public function getUpdates(array $params = []): array
-    {
-        return $this->apiService->call(ApiMethod::GET_UPDATES, $params);
-    }
-
-    /**
+     * Parse the incoming webhook update from the request body, or null if the
+     * body is not valid JSON
+     *
      * @return array<string, mixed>|null
      */
     public function getWebhookUpdates(): ?array
@@ -235,6 +132,9 @@ final class TelegramBot
         return json_decode($input, true);
     }
 
+    /**
+     * @param callable(array<string, mixed>): void $handler
+     */
     public function processWebhook(callable $handler): void
     {
         $update = $this->getWebhookUpdates();
@@ -244,81 +144,47 @@ final class TelegramBot
     }
 
     /**
-     * Set input source for webhook updates (for testing)
-     * Allows overriding php://input with a custom stream
+     * Override the webhook body source (php://input by default), for tests
      */
     public function setInputSource(string $source): void
     {
         $this->inputSource = $source;
     }
 
-    // Retry methods with automatic error handling
-
     /**
-     * Send message with automatic retry on failure
+     * Run a callable, retrying transient failures with exponential backoff.
      *
-     * @param array<string, mixed> $params Message parameters
-     * @param array<string, mixed> $options Retry options:
-     *   - max_retries: int (default: 3)
-     *   - initial_delay_ms: int (default: 1000)
-     *   - max_delay_ms: int (default: 10000)
-     *   - on_retry: callable Called on each retry
-     * @return array<string, mixed> The API response
-     */
-    public function sendMessageWithRetry(array $params, array $options = []): array
-    {
-        return $this->executeWithRetry(
-            fn(): array => $this->messages->send($params),
-            $options
-        );
-    }
-
-    /**
-     * Execute bulk operation with retry on failure
+     * Retries network failures and 5xx/429 API errors. Other 4xx errors are
+     * rethrown immediately. A 429 waits for Telegram's retry_after.
      *
-     * @param array<int, array<string, mixed>> $messagesArray Messages to send
-     * @param array<string, mixed> $bulkOptions Bulk operation options
-     * @param array<string, mixed> $retryOptions Retry options
-     * @return array<string, mixed> Bulk operation result
-     */
-    public function sendBulkWithRetry(array $messagesArray, array $bulkOptions = [], array $retryOptions = []): mixed
-    {
-        return $this->executeWithRetry(
-            fn(): BulkResult => $this->messages->sendBulk($messagesArray, $bulkOptions),
-            $retryOptions
-        );
-    }
-
-    /**
-     * Execute callback with automatic retry on failure
+     * Options:
+     *   - max_retries: int (default 3)
+     *   - initial_delay_ms: int (default 1000)
+     *   - max_delay_ms: int (default 10000)
+     *   - on_retry: callable(int $attempt, Throwable $e, int $delayMs): void
      *
-     * @param callable $callback The function to execute
-     * @param array<string, mixed> $options Retry options
-     * @return mixed The result from the callback
+     * Example:
+     *   $bot->executeWithRetry(fn() => $bot->messages()->send($params));
+     *
+     * @param callable(): mixed $callback
+     * @param array<string, mixed> $options
+     * @throws Throwable The last error once retries are exhausted
      */
     public function executeWithRetry(callable $callback, array $options = []): mixed
     {
         $maxRetries = $options['max_retries'] ?? 3;
-        $initialDelayMs = $options['initial_delay_ms'] ?? 1000;
+        $delayMs = $options['initial_delay_ms'] ?? 1000;
         $maxDelayMs = $options['max_delay_ms'] ?? 10000;
         $onRetry = $options['on_retry'] ?? null;
 
-        $this->logIfEnabled('debug', 'Starting operation with retry', [
-            'max_retries' => $maxRetries,
-            'initial_delay_ms' => $initialDelayMs
-        ]);
-
         $lastException = null;
-        $delayMs = $initialDelayMs;
 
         for ($attempt = 0; $attempt <= $maxRetries; $attempt++) {
             try {
                 $result = $callback();
 
                 if ($attempt > 0) {
-                    $this->logIfEnabled('info', 'Operation succeeded after retry', [
-                        'attempt' => $attempt + 1
-                    ]);
+                    $this->logger->log('info', 'Operation succeeded after retry', ['attempt' => $attempt + 1]);
                 }
 
                 return $result;
@@ -326,19 +192,18 @@ final class TelegramBot
                 $lastException = $e;
 
                 if ($e instanceof ApiException) {
-                    $this->logIfEnabled('warning', 'API request failed', [
+                    $this->logger->log('warning', 'API request failed', [
                         'attempt' => $attempt + 1,
                         'error' => $e->getMessage(),
-                        'http_code' => $e->getHttpCode()
+                        'http_code' => $e->getHttpCode(),
                     ]);
 
-                    // Don't retry on client errors (4xx) except 429
-                    if ($e->getHttpCode() >= 400 && $e->getHttpCode() < 500 && $e->getHttpCode() !== 429) {
+                    $code = $e->getHttpCode();
+                    if ($code >= 400 && $code < 500 && $code !== 429) {
                         throw $e;
                     }
                 } else {
-                    // Network/transport failures are always transient — retry all of them
-                    $this->logIfEnabled('warning', 'HTTP transport failure, will retry', [
+                    $this->logger->log('warning', 'HTTP transport failure, will retry', [
                         'attempt' => $attempt + 1,
                         'error' => $e->getMessage(),
                     ]);
@@ -348,17 +213,14 @@ final class TelegramBot
                     break;
                 }
 
-                // Handle rate limit: honour Telegram's retry_after
                 if ($e instanceof ApiException && $e->getHttpCode() === 429) {
                     $retryAfter = (int) ($e->getResponseBody()['parameters']['retry_after'] ?? 1);
                     $delayMs = $retryAfter * 1000;
 
-                    $this->logIfEnabled('info', 'Rate limit detected, waiting', [
-                        'retry_after_seconds' => $retryAfter
-                    ]);
+                    $this->logger->log('info', 'Rate limit detected, waiting', ['retry_after_seconds' => $retryAfter]);
                 }
 
-                if ($onRetry !== null && is_callable($onRetry)) {
+                if ($onRetry !== null) {
                     $onRetry($attempt + 1, $e, $delayMs);
                 }
 
@@ -367,15 +229,11 @@ final class TelegramBot
             }
         }
 
-        $this->logIfEnabled('error', 'Operation failed after all retries', [
+        $this->logger->log('error', 'Operation failed after all retries', [
             'max_retries' => $maxRetries,
-            'final_error' => $lastException?->getMessage()
+            'final_error' => $lastException?->getMessage(),
         ]);
 
-        if ($lastException === null) {
-            throw new RuntimeException('Retry loop exited without capturing an exception');
-        }
-
-        throw $lastException;
+        throw $lastException ?? new RuntimeException('Retry loop exited without capturing an exception');
     }
 }

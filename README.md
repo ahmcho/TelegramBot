@@ -19,13 +19,13 @@ A lightweight, dependency-free framework with clean service-oriented architectur
 
 - **🎯 Zero Dependencies** - Pure PHP, no external libraries required
 - **🚀 Modern PHP** - Built for PHP 8.5+ with modern language features throughout (pipe operator `|>`, clone-with, `#[NoDiscard]`, native URI RFC 3986, `array_first`/`array_last`)
-- **🏗️ Service-Oriented** - Clean separation with dedicated services
+- **🏗️ Single Route** - Every Telegram method through `api()->call(ApiMethod::…)`, with services only where logic exists
 - **🔒 Type Safe** - Strict types, readonly properties, enums
 - **⚡ Auto-Escaping** - MarkdownV2 special characters handled automatically
 - **🔄 Bulk Operations** - Parallel requests with `curl_multi_exec`
 - **📝 Command System** - Built-in command routing with middleware
 - **🔁 Retry Logic** - Automatic retry with exponential backoff
-- **📊 PSR-3 Logging** - Optional structured logging
+- **📊 Structured Logging** - Two-method logger contract, `NullLogger` by default, plus a file logger
 - **🛡️ Production Ready** - Error handling, rate limiting, SSL configuration
 
 ---
@@ -60,11 +60,17 @@ cp .env.example .env
 require_once __DIR__ . '/autoload.php';
 
 use AhmCho\Telegram\Bot\TelegramBot;
+use AhmCho\Telegram\Enums\ApiMethod;
 
-$bot = new TelegramBot(); // EnvLoader loads .env automatically
+$bot = new TelegramBot(); // reads TELEGRAM_BOT_TOKEN from .env or the environment
+$offset = 0;
 
 while (true) {
-    foreach ($bot->getUpdates() as $update) {
+    $updates = $bot->api()->call(ApiMethod::GET_UPDATES, ['offset' => $offset, 'timeout' => 30]);
+
+    foreach ($updates as $update) {
+        $offset = $update['update_id'] + 1;
+
         if (isset($update['message'])) {
             $bot->messages()->send([
                 'chat_id' => $update['message']['chat']['id'],
@@ -100,7 +106,7 @@ end-to-end recipes — see **[docs/README.md](docs/README.md)**, starting with
 | `bulk-test.php` | Bulk messaging demonstration |
 | `webhook.php` | Webhook-based bot |
 | `setup-webhook.php` | CLI script to set/delete the webhook |
-| `logger-test.php` | PSR-3 logging integration |
+| `logger-test.php` | Logger usage: file logging, levels, exception logging |
 | `ecommerce.php` | Product catalog and ordering flow |
 | `multilanguage.php` | Language selection with reply/inline keyboards |
 | `support.php` | Support ticket bot |

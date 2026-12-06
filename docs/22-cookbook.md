@@ -51,7 +51,7 @@ $bot->processWebhook(function (array $update) use ($bot) {
         $query = $update['callback_query'];
         $chatId = $query['message']['chat']['id'];
 
-        $bot->chats()->answerCallbackQuery(['callback_query_id' => $query['id']]);
+        $bot->api()->call(ApiMethod::ANSWER_CALLBACK_QUERY, ['callback_query_id' => $query['id']]);
 
         match ($query['data']) {
             'help' => $bot->commands()->sendHelp($chatId),
@@ -134,7 +134,7 @@ $bot->processWebhook(function (array $update) use ($bot) {
     // Telegram sends multiple resolutions; the last one is the largest
     $largestPhoto = end($photos);
 
-    $file = $bot->media()->getFile(['file_id' => $largestPhoto['file_id']]);
+    $file = $bot->api()->call(ApiMethod::GET_FILE, ['file_id' => $largestPhoto['file_id']]);
     $url = $bot->media()->getFileDownloadUrl($file['file_path']);
 
     $localPath = '/var/incoming/' . basename($file['file_path']);
@@ -153,7 +153,7 @@ Combines [Polls, Inline Mode & Topics](13-polls-inline-topics.md) and
 ```php
 function openSupportTicket(TelegramBot $bot, int $supportGroupId, int $requesterId, string $issue): int
 {
-    $topic = $bot->topics()->create([
+    $topic = $bot->api()->call(ApiMethod::CREATE_FORUM_TOPIC, [
         'chat_id' => $supportGroupId,
         'name' => "Ticket #{$requesterId}",
     ]);
@@ -171,7 +171,7 @@ function openSupportTicket(TelegramBot $bot, int $supportGroupId, int $requester
 
 function closeSupportTicket(TelegramBot $bot, int $supportGroupId, int $threadId): void
 {
-    $bot->topics()->close(['chat_id' => $supportGroupId, 'message_thread_id' => $threadId]);
+    $bot->api()->call(ApiMethod::CLOSE_FORUM_TOPIC, ['chat_id' => $supportGroupId, 'message_thread_id' => $threadId]);
 }
 ```
 
@@ -187,8 +187,8 @@ use AhmCho\Telegram\Exception\HttpClientException;
 function sendCriticalAlert(TelegramBot $bot, int $adminChatId, string $message): void
 {
     try {
-        $bot->sendMessageWithRetry(
-            ['chat_id' => $adminChatId, 'text' => $message],
+        $bot->executeWithRetry(
+            fn() => $bot->messages()->send(['chat_id' => $adminChatId, 'text' => $message]),
             ['max_retries' => 5, 'initial_delay_ms' => 500]
         );
     } catch (ApiException|HttpClientException $e) {
@@ -223,7 +223,7 @@ $bot->processWebhook(function (array $update) use ($bot) {
             array_keys(searchDatabase($query))
         );
 
-    $bot->inline()->answer([
+    $bot->api()->call(ApiMethod::ANSWER_INLINE_QUERY, [
         'inline_query_id' => $update['inline_query']['id'],
         'results' => $results,
         'cache_time' => 60,
@@ -233,9 +233,8 @@ $bot->processWebhook(function (array $update) use ($bot) {
 
 ---
 
-[← Previous: Testing](21-testing.md) | [Documentation Home](README.md)
+[← Previous: Testing](21-testing.md) | [Documentation Home](README.md) | [Next: Upgrading to 2.0 →](23-upgrading.md)
 
 **You've reached the end of the documentation.** If something wasn't
 covered here, the source itself is thoroughly typed and documented — start
-from `src/Bot/TelegramBot.php` and follow the service accessors into
-`src/Api/Methods/`.
+from `src/Bot/TelegramBot.php` and follow `api()` into `src/Api/ApiService.php`.

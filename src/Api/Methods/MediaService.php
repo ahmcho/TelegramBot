@@ -8,159 +8,71 @@ use AhmCho\Telegram\Enums\ApiMethod;
 use AhmCho\Telegram\Traits\MarkdownV2EscapeTrait;
 
 /**
- * Media Service
- *
- * Handles all media-related Telegram API operations
+ * Media sending with MarkdownV2 caption auto-escaping, media groups with local
+ * file uploads, and download URLs. Other media methods: $bot->api()->call().
  */
-class MediaService extends BaseService
+final class MediaService extends BaseService
 {
     use MarkdownV2EscapeTrait;
 
-    /**
-     * @param array<string, mixed> $params
-     * @return array<string, mixed>
-     */
+    /** @param array<string, mixed> $params */
     public function sendPhoto(array $params): array
     {
         return $this->call(ApiMethod::SEND_PHOTO, $this->escapeForMarkdownV2($params));
     }
 
-    /**
-     * @param array<string, mixed> $params
-     * @return array<string, mixed>
-     */
+    /** @param array<string, mixed> $params */
     public function sendDocument(array $params): array
     {
         return $this->call(ApiMethod::SEND_DOCUMENT, $this->escapeForMarkdownV2($params));
     }
 
-    /**
-     * @param array<string, mixed> $params
-     * @return array<string, mixed>
-     */
+    /** @param array<string, mixed> $params */
     public function sendVideo(array $params): array
     {
         return $this->call(ApiMethod::SEND_VIDEO, $this->escapeForMarkdownV2($params));
     }
 
-    /**
-     * @param array<string, mixed> $params
-     * @return array<string, mixed>
-     */
+    /** @param array<string, mixed> $params */
     public function sendAudio(array $params): array
     {
         return $this->call(ApiMethod::SEND_AUDIO, $this->escapeForMarkdownV2($params));
     }
 
-    /**
-     * @param array<string, mixed> $params
-     * @return array<string, mixed>
-     */
+    /** @param array<string, mixed> $params */
     public function sendVoice(array $params): array
     {
         return $this->call(ApiMethod::SEND_VOICE, $this->escapeForMarkdownV2($params));
     }
 
-    /**
-     * @param array<string, mixed> $params
-     * @return array<string, mixed>
-     */
+    /** @param array<string, mixed> $params */
     public function sendAnimation(array $params): array
     {
         return $this->call(ApiMethod::SEND_ANIMATION, $this->escapeForMarkdownV2($params));
     }
 
     /**
-     * @param array<string, mixed> $params
-     * @return array<string, mixed>
-     */
-    public function sendSticker(array $params): array
-    {
-        return $this->call(ApiMethod::SEND_STICKER, $params);
-    }
-
-    /**
-     * @param array<string, mixed> $params
-     * @return array<string, mixed>
-     */
-    public function sendLocation(array $params): array
-    {
-        return $this->call(ApiMethod::SEND_LOCATION, $params);
-    }
-
-    /**
-     * @param array<string, mixed> $params
-     * @return array<string, mixed>
-     */
-    public function sendVenue(array $params): array
-    {
-        return $this->call(ApiMethod::SEND_VENUE, $params);
-    }
-
-    /**
-     * @param array<string, mixed> $params
-     * @return array<string, mixed>
-     */
-    public function sendContact(array $params): array
-    {
-        return $this->call(ApiMethod::SEND_CONTACT, $params);
-    }
-
-    /**
-     * @param array<string, mixed> $params
-     * @return array<string, mixed>
-     */
-    public function sendPoll(array $params): array
-    {
-        return $this->call(ApiMethod::SEND_POLL, $params);
-    }
-
-    /**
-     * @param array<string, mixed> $params
-     * @return array<string, mixed>
-     */
-    public function sendDice(array $params): array
-    {
-        return $this->call(ApiMethod::SEND_DICE, $params);
-    }
-
-    /**
-     * Get information about custom emoji stickers
+     * Send an album. CURLFile items in `media` are uploaded as attach:// parts.
      *
-     * @param array{custom_emoji_ids: array<string>} $params
-     * @return array<string, mixed>
-     */
-    public function getCustomEmojiStickers(array $params): array
-    {
-        return $this->call(ApiMethod::GET_CUSTOM_EMOJI_STICKERS, $params);
-    }
-
-    /**
-     * Send a group of photos, videos, documents, or audios as an album.
-     * Returns an array of Message objects (one per media item).
-     *
-     * Each element of $params['media'] must be an InputMedia array:
-     *   ['type' => 'photo'|'video'|'audio'|'document', 'media' => <file_id|url|CURLFile>, ...]
-     *
-     * Local uploads: pass a `CURLFile` as an item's `media` (or `thumbnail`) value.
-     * It is extracted into a top-level `attach://` field before the request is sent,
-     * since Telegram requires `media` itself to reference local files by name rather
-     * than embed them inline.
-     *
-     * @param array{chat_id: int|string, media: array<int, array<string, mixed>>, message_thread_id?: int, disable_notification?: bool, protect_content?: bool, reply_to_message_id?: int} $params
-     * @return array<int, array<string, mixed>> Array of sent Message objects
+     * @param array<string, mixed> $params
      */
     public function sendMediaGroup(array $params): array
     {
-        $params = $this->prepareMediaGroupAttachments($params);
-        return $this->call(ApiMethod::SEND_MEDIA_GROUP, $params);
+        return $this->call(ApiMethod::SEND_MEDIA_GROUP, $this->prepareMediaGroupAttachments($params));
     }
 
     /**
-     * Extract any `CURLFile` values embedded in $params['media'] items into
-     * top-level `attach://` fields, and JSON-encode the media array once any
-     * local file is found (required by Telegram for multipart requests).
-     *
+     * Public-style download URL for a file_path returned by getFile
+     */
+    public function getFileDownloadUrl(string $filePath): string
+    {
+        $config = $this->apiService()->getConfig();
+        $base = rtrim($config->getApiUrl(), '/');
+
+        return "{$base}/file/bot{$config->getToken()}/{$filePath}";
+    }
+
+    /**
      * @param array<string, mixed> $params
      * @return array<string, mixed>
      */
@@ -194,32 +106,5 @@ class MediaService extends BaseService
         }
 
         return $params;
-    }
-
-    /**
-     * Get basic information about a file and prepare it for downloading.
-     * The returned file_path can be passed to getFileDownloadUrl().
-     *
-     * @param array{file_id: string} $params
-     * @return array{file_id: string, file_unique_id: string, file_size?: int, file_path?: string}
-     */
-    public function getFile(array $params): array
-    {
-        return $this->call(ApiMethod::GET_FILE, $params);
-    }
-
-    /**
-     * Build the full HTTPS download URL for a file_path returned by getFile().
-     *
-     * @param string $filePath The file_path field from the getFile() response
-     * @return string Full download URL including the bot token
-     */
-    public function getFileDownloadUrl(string $filePath): string
-    {
-        $config = $this->apiService()->getConfig();
-        $base = rtrim($config->getApiUrl(), '/');
-        $token = $config->getToken();
-
-        return "{$base}/file/bot{$token}/{$filePath}";
     }
 }

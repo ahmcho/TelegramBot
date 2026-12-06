@@ -11,7 +11,7 @@ declare(strict_types=1);
  * NOTE: Add this bot to a group as an administrator to test these features.
  *
  * Modern features showcased:
- * - Service-oriented API ($bot->chats(), $bot->messages())
+ * - Unified API ($bot->api()->call(), $bot->messages())
  * - Auto-escaping for MarkdownV2 with special characters
  * - PHP 8.4+ features (strict types, proper typing)
  */
@@ -19,6 +19,7 @@ declare(strict_types=1);
 use AhmCho\Telegram\Bot\TelegramBot;
 use AhmCho\Telegram\Keyboard\Button;
 use AhmCho\Telegram\Keyboard\InlineKeyboardBuilder;
+use AhmCho\Telegram\Enums\ApiMethod;
 
 require_once __DIR__ . '/../autoload.php';
 
@@ -70,8 +71,8 @@ function handleStart(TelegramBot $bot, int $chatId): void
 function handleStats(TelegramBot $bot, int $chatId): void
 {
     try {
-        $memberCount = $bot->chats()->getMemberCount(['chat_id' => $chatId]);
-        $chat = $bot->chats()->getChat(['chat_id' => $chatId]);
+        $memberCount = $bot->api()->call(ApiMethod::GET_CHAT_MEMBER_COUNT, ['chat_id' => $chatId]);
+        $chat = $bot->api()->call(ApiMethod::GET_CHAT, ['chat_id' => $chatId]);
 
         $stats = $bot->formatter()->bold('📊 Group Statistics') . "\n\n";
 
@@ -109,7 +110,7 @@ function handleStats(TelegramBot $bot, int $chatId): void
 function handleAdminList(TelegramBot $bot, int $chatId): void
 {
     try {
-        $admins = $bot->chats()->getAdministrators(['chat_id' => $chatId]);
+        $admins = $bot->api()->call(ApiMethod::GET_CHAT_ADMINISTRATORS, ['chat_id' => $chatId]);
 
         $text = $bot->formatter()->bold('👥 Administrators') . "\n\n";
 
@@ -152,7 +153,7 @@ function handleAdminList(TelegramBot $bot, int $chatId): void
 function handleChatInfo(TelegramBot $bot, int $chatId): void
 {
     try {
-        $chat = $bot->chats()->getChat(['chat_id' => $chatId]);
+        $chat = $bot->api()->call(ApiMethod::GET_CHAT, ['chat_id' => $chatId]);
 
         $info = $bot->formatter()->bold('ℹ️ Chat Information') . "\n\n";
         $info .= '🆔 ID: `' . $chat['id'] . "`\n";
@@ -200,7 +201,7 @@ function handleChatInfo(TelegramBot $bot, int $chatId): void
 function handleMemberCount(TelegramBot $bot, int $chatId): void
 {
     try {
-        $count = $bot->chats()->getMemberCount(['chat_id' => $chatId]);
+        $count = $bot->api()->call(ApiMethod::GET_CHAT_MEMBER_COUNT, ['chat_id' => $chatId]);
 
         $bot->messages()->send([
             'chat_id' => $chatId,
@@ -223,7 +224,7 @@ function handleMemberCount(TelegramBot $bot, int $chatId): void
 function handleUserInfo(TelegramBot $bot, int $chatId, int $userId): void
 {
     try {
-        $member = $bot->chats()->getMember([
+        $member = $bot->api()->call(ApiMethod::GET_CHAT_MEMBER, [
             'chat_id' => $chatId,
             'user_id' => $userId
         ]);
@@ -301,7 +302,7 @@ function handleBan(TelegramBot $bot, int $chatId, int $userId, ?int $untilDate =
             $params['until_date'] = $untilDate;
         }
 
-        $result = $bot->chats()->banMember($params);
+        $result = $bot->api()->call(ApiMethod::BAN_CHAT_MEMBER, $params);
 
         $text = '⛔ User banned successfully!';
         if ($untilDate !== null) {
@@ -323,7 +324,7 @@ function handleBan(TelegramBot $bot, int $chatId, int $userId, ?int $untilDate =
 function handleUnban(TelegramBot $bot, int $chatId, int $userId): void
 {
     try {
-        $bot->chats()->unbanMember([
+        $bot->api()->call(ApiMethod::UNBAN_CHAT_MEMBER, [
             'chat_id' => $chatId,
             'user_id' => $userId,
             'only_if_banned' => true
@@ -344,7 +345,7 @@ function handleUnban(TelegramBot $bot, int $chatId, int $userId): void
 function handleRestrict(TelegramBot $bot, int $chatId, int $userId, array $permissions): void
 {
     try {
-        $bot->chats()->restrictMember([
+        $bot->api()->call(ApiMethod::RESTRICT_CHAT_MEMBER, [
             'chat_id' => $chatId,
             'user_id' => $userId,
             'permissions' => $permissions
@@ -365,7 +366,7 @@ function handleRestrict(TelegramBot $bot, int $chatId, int $userId, array $permi
 function handlePromote(TelegramBot $bot, int $chatId, int $userId, array $rights): void
 {
     try {
-        $bot->chats()->promoteMember(array_merge([
+        $bot->api()->call(ApiMethod::PROMOTE_CHAT_MEMBER, array_merge([
             'chat_id' => $chatId,
             'user_id' => $userId
         ], $rights));
@@ -385,7 +386,7 @@ function handlePromote(TelegramBot $bot, int $chatId, int $userId, array $rights
 function handleKick(TelegramBot $bot, int $chatId, int $userId): void
 {
     try {
-        $bot->chats()->banMember([
+        $bot->api()->call(ApiMethod::BAN_CHAT_MEMBER, [
             'chat_id' => $chatId,
             'user_id' => $userId
         ]);
@@ -419,7 +420,7 @@ function handleMute(TelegramBot $bot, int $chatId, int $userId, int $duration): 
             'can_pin_messages' => false
         ];
 
-        $bot->chats()->restrictMember([
+        $bot->api()->call(ApiMethod::RESTRICT_CHAT_MEMBER, [
             'chat_id' => $chatId,
             'user_id' => $userId,
             'permissions' => $permissions,
@@ -445,7 +446,7 @@ function handleMute(TelegramBot $bot, int $chatId, int $userId, int $duration): 
 function handlePinMessage(TelegramBot $bot, int $chatId, int $messageId, bool $disableNotification = false): void
 {
     try {
-        $bot->chats()->pinMessage([
+        $bot->api()->call(ApiMethod::PIN_CHAT_MESSAGE, [
             'chat_id' => $chatId,
             'message_id' => $messageId,
             'disable_notification' => $disableNotification
@@ -467,13 +468,13 @@ function handleUnpinMessage(TelegramBot $bot, int $chatId, ?int $messageId = nul
 {
     try {
         if ($messageId !== null) {
-            $bot->chats()->unpinMessage([
+            $bot->api()->call(ApiMethod::UNPIN_CHAT_MESSAGE, [
                 'chat_id' => $chatId,
                 'message_id' => $messageId
             ]);
             $text = '📍 Message unpinned successfully!';
         } else {
-            $bot->chats()->unpinAllMessages(['chat_id' => $chatId]);
+            $bot->api()->call(ApiMethod::UNPIN_ALL_CHAT_MESSAGES, ['chat_id' => $chatId]);
             $text = '📍 All messages unpinned successfully!';
         }
 
@@ -492,7 +493,7 @@ function handleUnpinMessage(TelegramBot $bot, int $chatId, ?int $messageId = nul
 function handleSetChatTitle(TelegramBot $bot, int $chatId, string $title): void
 {
     try {
-        $bot->chats()->setChatTitle([
+        $bot->api()->call(ApiMethod::SET_CHAT_TITLE, [
             'chat_id' => $chatId,
             'title' => $title
         ]);
@@ -512,7 +513,7 @@ function handleSetChatTitle(TelegramBot $bot, int $chatId, string $title): void
 function handleSetChatDescription(TelegramBot $bot, int $chatId, string $description): void
 {
     try {
-        $bot->chats()->setChatDescription([
+        $bot->api()->call(ApiMethod::SET_CHAT_DESCRIPTION, [
             'chat_id' => $chatId,
             'description' => $description
         ]);
@@ -541,7 +542,7 @@ try {
 
     while (true) {
         try {
-            $updates = $bot->getUpdates([
+            $updates = $bot->api()->call(ApiMethod::GET_UPDATES, [
                 'offset' => $offset,
                 'timeout' => 30
             ]);
@@ -557,7 +558,7 @@ try {
                     $data = $callbackQuery['data'];
                     $queryId = $callbackQuery['id'];
 
-                    $bot->chats()->answerCallbackQuery(['callback_query_id' => $queryId]);
+                    $bot->api()->call(ApiMethod::ANSWER_CALLBACK_QUERY, ['callback_query_id' => $queryId]);
 
                     $parts = explode(':', $data);
                     $action = $parts[1] ?? '';

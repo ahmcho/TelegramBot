@@ -4,18 +4,29 @@ declare(strict_types=1);
 
 namespace AhmCho\Telegram\Api\Methods;
 
+use AhmCho\Telegram\Api\ApiService;
+use AhmCho\Telegram\Bulk\BulkOperationManager;
 use AhmCho\Telegram\Bulk\BulkResult;
 use AhmCho\Telegram\Enums\ApiMethod;
 use AhmCho\Telegram\Traits\MarkdownV2EscapeTrait;
 
 /**
- * Message Service
+ * Message sending with MarkdownV2 auto-escaping and bulk fan-out.
  *
- * Handles all message-related Telegram API operations
+ * Every method here escapes `text` / `caption` when parse_mode is MarkdownV2.
+ * For already-escaped text, or any other method (delete, forward, ...), call
+ * $bot->api()->call() directly.
  */
-class MessageService extends BaseService
+final class MessageService extends BaseService
 {
     use MarkdownV2EscapeTrait;
+
+    public function __construct(
+        ApiService $apiService,
+        private readonly BulkOperationManager $bulk
+    ) {
+        parent::__construct($apiService);
+    }
 
     /**
      * @param array<string, mixed> $params
@@ -24,15 +35,6 @@ class MessageService extends BaseService
     public function send(array $params): array
     {
         return $this->call(ApiMethod::SEND_MESSAGE, $this->escapeForMarkdownV2($params));
-    }
-
-    /**
-     * @param array<string, mixed> $params
-     * @return array<string, mixed>
-     */
-    public function sendRaw(array $params): array
-    {
-        return $this->call(ApiMethod::SEND_MESSAGE, $params);
     }
 
     /**
@@ -48,111 +50,61 @@ class MessageService extends BaseService
      * @param array<string, mixed> $params
      * @return array<string, mixed>
      */
-    public function editTextRaw(array $params): array
-    {
-        return $this->call(ApiMethod::EDIT_MESSAGE_TEXT, $params);
-    }
-
-    /**
-     * @param array<string, mixed> $params
-     * @return array<string, mixed>
-     */
     public function editCaption(array $params): array
     {
         return $this->call(ApiMethod::EDIT_MESSAGE_CAPTION, $this->escapeForMarkdownV2($params));
     }
 
     /**
-     * @param array<string, mixed> $params
-     * @return array<string, mixed>
-     */
-    public function editCaptionRaw(array $params): array
-    {
-        return $this->call(ApiMethod::EDIT_MESSAGE_CAPTION, $params);
-    }
-
-    /**
-     * @param array<string, mixed> $params
-     */
-    public function delete(array $params): mixed
-    {
-        return $this->call(ApiMethod::DELETE_MESSAGE, $params);
-    }
-
-    /**
-     * @param array<string, mixed> $params
-     * @return array<string, mixed>
-     */
-    public function forward(array $params): array
-    {
-        return $this->call(ApiMethod::FORWARD_MESSAGE, $params);
-    }
-
-    /**
-     * @param array<string, mixed> $params
-     * @return array<string, mixed>
-     */
-    public function copy(array $params): array
-    {
-        return $this->call(ApiMethod::COPY_MESSAGE, $params);
-    }
-
-    // Bulk operations
-
-    /**
+     * Send many differently-shaped messages concurrently
+     *
      * @param array<int, array<string, mixed>> $messagesArray
      * @param array{max_concurrent?: int, delay_ms?: int} $options
      */
     public function sendBulk(array $messagesArray, array $options = []): BulkResult
     {
-        // Apply escaping to each message in the bulk array
-        return $this->sendBulkRaw(array_map($this->escapeForMarkdownV2(...), $messagesArray), $options);
-    }
-
-    /**
-     * @param array<int, array<string, mixed>> $messagesArray
-     * @param array{max_concurrent?: int, delay_ms?: int} $options
-     */
-    public function sendBulkRaw(array $messagesArray, array $options = []): BulkResult
-    {
-        return $this->apiService()->getBulkManager()->sendBulk(
+        return $this->bulk->sendBulk(
             ApiMethod::SEND_MESSAGE,
-            $messagesArray,
+            array_map($this->escapeForMarkdownV2(...), $messagesArray),
             $options
         );
     }
 
     /**
+     * Bulk send without escaping, for messages already MarkdownV2-escaped.
+     * Fan-out has no api() equivalent, so it lives here.
+     *
+     * @param array<int, array<string, mixed>> $messagesArray
+     * @param array{max_concurrent?: int, delay_ms?: int} $options
+     */
+    public function sendBulkRaw(array $messagesArray, array $options = []): BulkResult
+    {
+        return $this->bulk->sendBulk(ApiMethod::SEND_MESSAGE, $messagesArray, $options);
+    }
+
+    /**
+     * Send the same message to many chats concurrently, escaping the text once
+     *
      * @param array<int, int|string> $chatIds
      * @param array<string, mixed> $commonParams
      * @param array{max_concurrent?: int, delay_ms?: int} $options
      */
     public function broadcast(array $chatIds, string $text, array $commonParams = [], array $options = []): BulkResult
     {
-        // Escape the merged params once; broadcastRaw() re-merges an identical array
         $params = $this->escapeForMarkdownV2([...$commonParams, 'text' => $text]);
 
-        return $this->broadcastRaw($chatIds, $params['text'], $params, $options);
+        return $this->bulk->broadcast(ApiMethod::SEND_MESSAGE, $chatIds, $params, $options);
     }
 
     /**
+     * Broadcast without escaping, for text already MarkdownV2-escaped
+     *
      * @param array<int, int|string> $chatIds
      * @param array<string, mixed> $commonParams
      * @param array{max_concurrent?: int, delay_ms?: int} $options
      */
-    public function broadcastRaw(
-        array $chatIds,
-        string $text,
-        array $commonParams = [],
-        array $options = []
-    ): BulkResult {
-        $params = [...$commonParams, 'text' => $text];
-
-        return $this->apiService()->getBulkManager()->broadcast(
-            ApiMethod::SEND_MESSAGE,
-            $chatIds,
-            $params,
-            $options
-        );
+    public function broadcastRaw(array $chatIds, string $text, array $commonParams = [], array $options = []): BulkResult
+    {
+        return $this->bulk->broadcast(ApiMethod::SEND_MESSAGE, $chatIds, [...$commonParams, 'text' => $text], $options);
     }
 }

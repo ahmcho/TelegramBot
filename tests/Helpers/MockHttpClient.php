@@ -16,7 +16,7 @@ use AhmCho\Telegram\Enums\HttpMethod;
  */
 class MockHttpClient implements HttpClientInterface
 {
-    public private(set) int $lastHttpCode = 200;
+    private int $lastHttpCode = 200;
 
     /**
      * @var array<array{response: mixed, exception: \Exception|null, http_code: int}>
@@ -242,11 +242,6 @@ class MockHttpClient implements HttpClientInterface
     public function getLastHttpCode(): int
     {
         return $this->lastHttpCode;
-    }
-
-    public static function isAvailable(): bool
-    {
-        return true; // Always available for testing
     }
 
     /**

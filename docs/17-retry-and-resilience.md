@@ -5,7 +5,7 @@
 Two things go wrong with any HTTP integration: the network itself hiccups
 (a dropped connection, a DNS blip, a timeout), or the remote API tells you
 to slow down (rate limiting). `TelegramBot` has a built-in retry layer
-(`src/Bot/TelegramBot.php:278-382`) that handles both, with exponential
+(`src/Bot/TelegramBot.php`) that handles both, with exponential
 backoff.
 
 ## The generic retry wrapper
@@ -56,17 +56,20 @@ you want retried on transient failure.
   re-thrown to your calling code — `executeWithRetry()` never silently
   swallows a persistent failure.
 
-## Message-specific and bulk-specific shortcuts
+## Retrying a message send or a bulk send
+
+`executeWithRetry()` takes any callable, so wrap the send in a closure:
 
 ```php
-$bot->sendMessageWithRetry(array $params, array $options = []): array;
-// Equivalent to: $bot->executeWithRetry(fn() => $bot->messages()->send($params), $options)
+$bot->executeWithRetry(fn() => $bot->messages()->send($params), $options);
 
-$bot->sendBulkWithRetry(array $messages, array $bulkOptions = [], array $retryOptions = []): mixed;
-// Equivalent to: $bot->executeWithRetry(fn() => $bot->messages()->sendBulk($messages, $bulkOptions), $retryOptions)
+$bot->executeWithRetry(
+    fn() => $bot->messages()->sendBulk($messages, $bulkOptions),
+    $retryOptions
+);
 ```
 
-Note that `sendBulkWithRetry()` retries the **entire bulk operation** as a
+Note that a bulk send wrapped this way retries the **entire bulk operation** as a
 unit on total failure (bulk operations already handle partial failure
 gracefully without throwing — see
 [Bulk Operations & Broadcasting](16-bulk-operations.md)) — it does not
@@ -101,10 +104,10 @@ $bot->processWebhook(function (array $update) use ($bot) {
 
     $chatId = $update['message']['chat']['id'];
 
-    $bot->sendMessageWithRetry([
+    $bot->executeWithRetry(fn() => $bot->messages()->send([
         'chat_id' => $chatId,
         'text' => 'Processing your request...',
-    ], [
+    ]), [
         'max_retries' => 2,
         'initial_delay_ms' => 500,
     ]);

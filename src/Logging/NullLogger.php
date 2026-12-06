@@ -4,28 +4,23 @@ declare(strict_types=1);
 
 namespace AhmCho\Telegram\Logging;
 
-use AhmCho\Telegram\Logging\Traits\PsrLevelMethodsTrait;
 use Override;
 use Stringable;
 use Throwable;
 
 /**
- * Null logger implementation that does nothing
- * Used when logging is disabled or for testing
+ * Logger that discards everything. Used when logging is disabled and as the
+ * default for every class that accepts a logger, so call sites never branch.
  */
 final class NullLogger implements LoggerInterface
 {
-    use PsrLevelMethodsTrait;
-
     #[Override]
-    public function log(mixed $level, string|Stringable $message, array $context = []): void
+    public function log(LogLevel|string $level, string|Stringable $message, array $context = []): void
     {
-        // Do nothing
     }
 
     #[Override]
     public function logException(Throwable $exception, array $context = []): void
     {
-        // Do nothing
     }
 }

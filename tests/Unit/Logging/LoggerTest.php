@@ -34,7 +34,7 @@ final class LoggerTest extends TestCase
 
     public function test_emergency_logs_with_emergency_level(): void
     {
-        $this->logger->emergency('Emergency message');
+        $this->logger->log('emergency', 'Emergency message');
 
         $content = file_get_contents($this->testLogFile);
         $this->assertStringContainsString('EMERGENCY', $content);
@@ -44,7 +44,7 @@ final class LoggerTest extends TestCase
 
     public function test_alert_logs_with_alert_level(): void
     {
-        $this->logger->alert('Alert message');
+        $this->logger->log('alert', 'Alert message');
 
         $content = file_get_contents($this->testLogFile);
         $this->assertStringContainsString('ALERT', $content);
@@ -54,7 +54,7 @@ final class LoggerTest extends TestCase
 
     public function test_critical_logs_with_critical_level(): void
     {
-        $this->logger->critical('Critical message');
+        $this->logger->log('critical', 'Critical message');
 
         $content = file_get_contents($this->testLogFile);
         $this->assertStringContainsString('CRITICAL', $content);
@@ -63,7 +63,7 @@ final class LoggerTest extends TestCase
 
     public function test_error_logs_with_error_level(): void
     {
-        $this->logger->error('Error message');
+        $this->logger->log('error', 'Error message');
 
         $content = file_get_contents($this->testLogFile);
         $this->assertStringContainsString('ERROR', $content);
@@ -72,7 +72,7 @@ final class LoggerTest extends TestCase
 
     public function test_warning_logs_with_warning_level(): void
     {
-        $this->logger->warning('Warning message');
+        $this->logger->log('warning', 'Warning message');
 
         $content = file_get_contents($this->testLogFile);
         $this->assertStringContainsString('WARNING', $content);
@@ -81,7 +81,7 @@ final class LoggerTest extends TestCase
 
     public function test_notice_logs_with_notice_level(): void
     {
-        $this->logger->notice('Notice message');
+        $this->logger->log('notice', 'Notice message');
 
         $content = file_get_contents($this->testLogFile);
         $this->assertStringContainsString('NOTICE', $content);
@@ -91,7 +91,7 @@ final class LoggerTest extends TestCase
 
     public function test_info_logs_with_info_level(): void
     {
-        $this->logger->info('Info message');
+        $this->logger->log('info', 'Info message');
 
         $content = file_get_contents($this->testLogFile);
         $this->assertStringContainsString('INFO', $content);
@@ -102,7 +102,7 @@ final class LoggerTest extends TestCase
     {
         // Create logger with DEBUG min level
         $logger = new Logger($this->handler, LogLevel::DEBUG);
-        $logger->debug('Debug message');
+        $logger->log('debug', 'Debug message');
 
         $content = file_get_contents($this->testLogFile);
         $this->assertStringContainsString('DEBUG', $content);
@@ -129,7 +129,7 @@ final class LoggerTest extends TestCase
 
     public function test_log_with_context(): void
     {
-        $this->logger->info('Test {key}', ['key' => 'value']);
+        $this->logger->log('info', 'Test {key}', ['key' => 'value']);
 
         $content = file_get_contents($this->testLogFile);
         $this->assertStringContainsString('Test value', $content);
@@ -137,7 +137,7 @@ final class LoggerTest extends TestCase
 
     public function test_log_with_complex_context(): void
     {
-        $this->logger->error('Error occurred', [
+        $this->logger->log('error', 'Error occurred', [
             'user_id' => 123,
             'action' => 'login',
             'ip' => '192.168.1.1'
@@ -153,10 +153,10 @@ final class LoggerTest extends TestCase
     {
         $logger = new Logger($this->handler, LogLevel::WARNING);
 
-        $logger->debug('Debug should not appear');
-        $logger->info('Info should not appear');
-        $logger->warning('Warning should appear');
-        $logger->error('Error should appear');
+        $logger->log('debug', 'Debug should not appear');
+        $logger->log('info', 'Info should not appear');
+        $logger->log('warning', 'Warning should appear');
+        $logger->log('error', 'Error should appear');
 
         $content = file_get_contents($this->testLogFile);
         $this->assertStringNotContainsString('Debug should not appear', $content);
@@ -201,7 +201,7 @@ final class LoggerTest extends TestCase
 
     public function test_log_format_includes_timestamp(): void
     {
-        $this->logger->info('Test message');
+        $this->logger->log('info', 'Test message');
 
         $content = file_get_contents($this->testLogFile);
         $this->assertMatchesRegularExpression('/\[\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\]/', $content);
@@ -209,7 +209,7 @@ final class LoggerTest extends TestCase
 
     public function test_log_with_empty_context(): void
     {
-        $this->logger->info('Test message', []);
+        $this->logger->log('info', 'Test message', []);
 
         $content = file_get_contents($this->testLogFile);
         $this->assertStringContainsString('Test message', $content);
@@ -218,7 +218,7 @@ final class LoggerTest extends TestCase
 
     public function test_log_without_context(): void
     {
-        $this->logger->info('Test message');
+        $this->logger->log('info', 'Test message');
 
         $content = file_get_contents($this->testLogFile);
         $this->assertStringContainsString('Test message', $content);
@@ -227,7 +227,7 @@ final class LoggerTest extends TestCase
 
     public function test_log_with_nested_context(): void
     {
-        $this->logger->info('Test', [
+        $this->logger->log('info', 'Test', [
             'user' => ['id' => 123, 'name' => 'Test'],
             'metadata' => ['key' => 'value']
         ]);
@@ -239,7 +239,7 @@ final class LoggerTest extends TestCase
 
     public function test_log_handles_special_characters(): void
     {
-        $this->logger->info('Test with 特殊 characters and emoji 🎉');
+        $this->logger->log('info', 'Test with 特殊 characters and emoji 🎉');
 
         $content = file_get_contents($this->testLogFile);
         $this->assertStringContainsString('特殊', $content);
@@ -248,9 +248,9 @@ final class LoggerTest extends TestCase
 
     public function test_log_multiple_messages(): void
     {
-        $this->logger->info('Message 1');
-        $this->logger->warning('Message 2');
-        $this->logger->error('Message 3');
+        $this->logger->log('info', 'Message 1');
+        $this->logger->log('warning', 'Message 2');
+        $this->logger->log('error', 'Message 3');
 
         $content = file_get_contents($this->testLogFile);
         $this->assertStringContainsString('Message 1', $content);
@@ -267,7 +267,7 @@ final class LoggerTest extends TestCase
             }
         };
 
-        $this->logger->info('Test {obj}', ['obj' => $object]);
+        $this->logger->log('info', 'Test {obj}', ['obj' => $object]);
 
         $content = file_get_contents($this->testLogFile);
         $this->assertStringContainsString('Test Custom Object', $content);
@@ -285,8 +285,8 @@ final class LoggerTest extends TestCase
         $logger = new Logger($this->handler);
 
         // Default should be INFO
-        $logger->debug('Debug should not appear');
-        $logger->info('Info should appear');
+        $logger->log('debug', 'Debug should not appear');
+        $logger->log('info', 'Info should appear');
 
         $content = file_get_contents($this->testLogFile);
         $this->assertStringNotContainsString('Debug should not appear', $content);
@@ -300,7 +300,7 @@ final class LoggerTest extends TestCase
         $levels = ['emergency', 'alert', 'critical', 'error', 'warning', 'notice', 'info', 'debug'];
 
         foreach ($levels as $level) {
-            $logger->$level("{$level} message");
+            $logger->log($level, "{$level} message");
         }
 
         $content = file_get_contents($this->testLogFile);
@@ -342,8 +342,8 @@ final class LoggerTest extends TestCase
     {
         $logger = new Logger($this->handler, LogLevel::WARNING);
 
-        $logger->notice('Should not appear');
-        $logger->warning('Should appear');
+        $logger->log('notice', 'Should not appear');
+        $logger->log('warning', 'Should appear');
 
         $content = file_get_contents($this->testLogFile);
         $this->assertStringNotContainsString('Should not appear', $content);
@@ -354,9 +354,9 @@ final class LoggerTest extends TestCase
     {
         $logger = new Logger($this->handler, LogLevel::CRITICAL);
 
-        $logger->critical('Critical message');
-        $logger->alert('Alert message');
-        $logger->emergency('Emergency message');
+        $logger->log('critical', 'Critical message');
+        $logger->log('alert', 'Alert message');
+        $logger->log('emergency', 'Emergency message');
 
         $content = file_get_contents($this->testLogFile);
         $this->assertStringContainsString('Critical message', $content);
@@ -369,7 +369,7 @@ final class LoggerTest extends TestCase
     public function test_timestamp_is_utc_by_default(): void
     {
         $before = gmdate('Y-m-d H:i:s');
-        $this->logger->info('utc check');
+        $this->logger->log('info', 'utc check');
         $after = gmdate('Y-m-d H:i:s');
 
         $content = file_get_contents($this->testLogFile);
@@ -385,7 +385,7 @@ final class LoggerTest extends TestCase
         $logger = new Logger($this->handler, LogLevel::INFO, 'Pacific/Auckland');
 
         $before = (new \DateTimeImmutable('now', new \DateTimeZone('Pacific/Auckland')))->format('Y-m-d H:i:s');
-        $logger->info('auckland check');
+        $logger->log('info', 'auckland check');
         $after = (new \DateTimeImmutable('now', new \DateTimeZone('Pacific/Auckland')))->format('Y-m-d H:i:s');
 
         $content = file_get_contents($this->testLogFile);

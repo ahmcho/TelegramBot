@@ -18,6 +18,7 @@ declare(strict_types=1);
 use AhmCho\Telegram\Bot\TelegramBot;
 use AhmCho\Telegram\Keyboard\Button;
 use AhmCho\Telegram\Keyboard\InlineKeyboardBuilder;
+use AhmCho\Telegram\Enums\ApiMethod;
 
 require_once __DIR__ . '/../autoload.php';
 
@@ -88,7 +89,7 @@ class CommandRouter
         $queryId = $callbackQuery['id'];
 
         // Answer the callback query
-        $this->bot->chats()->answerCallbackQuery([
+        $this->bot->api()->call(ApiMethod::ANSWER_CALLBACK_QUERY, [
             'callback_query_id' => $queryId,
             'text' => 'Processing...',
         ]);
@@ -239,7 +240,7 @@ function processWebhook(): void
 
     $router->command('info', function ($bot, $message, $args = []) {
         $chatId = $message['chat']['id'];
-        $chat = $bot->chats()->getChat(['chat_id' => $chatId]);
+        $chat = $bot->api()->call(ApiMethod::GET_CHAT, ['chat_id' => $chatId]);
 
         $info = $bot->formatter()->bold('📊 Chat Information') . "\n\n";
         $info .= "ID: `{$chat['id']}`\n";
@@ -371,7 +372,7 @@ if (php_sapi_name() !== 'cli') {
         echo "Webhook URL not set. Use /setwebhook command.\n";
 
         // Get webhook info
-        $webhookInfo = $bot->webhooks()->getInfo();
+        $webhookInfo = $bot->api()->call(ApiMethod::GET_WEBHOOK_INFO);
         echo "\nCurrent webhook info:\n";
         print_r($webhookInfo);
     }

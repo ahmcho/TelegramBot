@@ -117,6 +117,7 @@ enum ApiMethod: string
 
         // Payments
     case SEND_INVOICE = 'sendInvoice';
+    case ANSWER_PRE_CHECKOUT_QUERY = 'answerPreCheckoutQuery';
 
     /**
      * Check if this method supports bulk operations

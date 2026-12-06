@@ -7,6 +7,7 @@ require_once __DIR__ . '/../autoload.php';
 use AhmCho\Telegram\Bot\TelegramBot;
 use AhmCho\Telegram\Keyboard\InlineKeyboardBuilder;
 use AhmCho\Telegram\Keyboard\Button;
+use AhmCho\Telegram\Enums\ApiMethod;
 
 /**
  * E-Commerce Example Bot
@@ -158,7 +159,7 @@ $offset = 0;
 
 while (true) {
     try {
-        $updates = $bot->getUpdates(['offset' => $offset, 'timeout' => 30]);
+        $updates = $bot->api()->call(ApiMethod::GET_UPDATES, ['offset' => $offset, 'timeout' => 30]);
 
         foreach ($updates as $update) {
             $offset = $update['update_id'] + 1;
@@ -193,21 +194,21 @@ while (true) {
                         'text' => "✅ Added {$product['name']} to cart!"
                     ]);
 
-                    $bot->chats()->answerCallbackQuery(['callback_query_id' => $query['id']]);
+                    $bot->api()->call(ApiMethod::ANSWER_CALLBACK_QUERY, ['callback_query_id' => $query['id']]);
                 }
 
                 // Checkout
                 elseif ($data === 'checkout') {
                     $checkoutHandler($bot, $chatId, []);
 
-                    $bot->chats()->answerCallbackQuery(['callback_query_id' => $query['id']]);
+                    $bot->api()->call(ApiMethod::ANSWER_CALLBACK_QUERY, ['callback_query_id' => $query['id']]);
                 }
 
                 // Clear cart
                 elseif ($data === 'clear_cart') {
                     $clearHandler($bot, $chatId, []);
 
-                    $bot->chats()->answerCallbackQuery(['callback_query_id' => $query['id']]);
+                    $bot->api()->call(ApiMethod::ANSWER_CALLBACK_QUERY, ['callback_query_id' => $query['id']]);
                 }
             }
 

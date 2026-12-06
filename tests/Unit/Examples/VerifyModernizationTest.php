@@ -6,24 +6,16 @@ namespace AhmCho\Telegram\Tests\Unit\Examples;
 
 use PHPUnit\Framework\TestCase;
 use AhmCho\Telegram\Bot\TelegramBot;
-use AhmCho\Telegram\Bot\BotFactory;
 use AhmCho\Telegram\Config\BotConfig;
 use AhmCho\Telegram\Config\EnvLoader;
 use AhmCho\Telegram\Api\ApiService;
 use AhmCho\Telegram\Api\Methods\MessageService;
 use AhmCho\Telegram\Api\Methods\MediaService;
-use AhmCho\Telegram\Api\Methods\ChatService;
-use AhmCho\Telegram\Api\Methods\WebhookService;
-use AhmCho\Telegram\Api\Methods\PollsService;
 use AhmCho\Telegram\Api\Methods\InlineService;
-use AhmCho\Telegram\Api\Methods\TopicsService;
-use AhmCho\Telegram\Api\Methods\InviteLinksService;
 use AhmCho\Telegram\Bulk\BulkOperationManager;
 use AhmCho\Telegram\Bulk\BulkResult;
 use AhmCho\Telegram\Client\HttpClientInterface;
 use AhmCho\Telegram\Client\CurlHttpClient;
-use AhmCho\Telegram\Client\StreamHttpClient;
-use AhmCho\Telegram\Client\HttpClientFactory;
 use AhmCho\Telegram\Command\CommandHandler;
 use AhmCho\Telegram\Formatting\MarkdownV2Formatter;
 use AhmCho\Telegram\Formatting\HtmlFormatter;
@@ -52,18 +44,12 @@ final class VerifyModernizationTest extends TestCase
     {
         $classes = [
             TelegramBot::class,
-            BotFactory::class,
             BotConfig::class,
             EnvLoader::class,
             ApiService::class,
             MessageService::class,
             MediaService::class,
-            ChatService::class,
-            WebhookService::class,
-            PollsService::class,
             InlineService::class,
-            TopicsService::class,
-            InviteLinksService::class,
             BulkOperationManager::class,
             BulkResult::class,
             CommandHandler::class,
@@ -78,8 +64,7 @@ final class VerifyModernizationTest extends TestCase
     {
         $this->assertTrue(interface_exists(HttpClientInterface::class));
         $this->assertTrue(class_exists(CurlHttpClient::class));
-        $this->assertTrue(class_exists(StreamHttpClient::class));
-        $this->assertTrue(class_exists(HttpClientFactory::class));
+        $this->assertFileDoesNotExist(dirname(__DIR__, 3) . '/src/Client/StreamHttpClient.php');
     }
 
     public function test_formatting_classes_exist(): void
@@ -166,12 +151,7 @@ final class VerifyModernizationTest extends TestCase
 
         $this->assertInstanceOf(MessageService::class, $bot->messages());
         $this->assertInstanceOf(MediaService::class, $bot->media());
-        $this->assertInstanceOf(ChatService::class, $bot->chats());
-        $this->assertInstanceOf(WebhookService::class, $bot->webhooks());
-        $this->assertInstanceOf(PollsService::class, $bot->polls());
         $this->assertInstanceOf(InlineService::class, $bot->inline());
-        $this->assertInstanceOf(TopicsService::class, $bot->topics());
-        $this->assertInstanceOf(InviteLinksService::class, $bot->inviteLinks());
         $this->assertInstanceOf(CommandHandler::class, $bot->commands());
         $this->assertInstanceOf(ApiService::class, $bot->api());
         $this->assertInstanceOf(MarkdownV2Formatter::class, $bot->formatter());

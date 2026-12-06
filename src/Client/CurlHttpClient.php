@@ -5,43 +5,40 @@ declare(strict_types=1);
 namespace AhmCho\Telegram\Client;
 
 use AhmCho\Telegram\Config\BotConfig;
+use AhmCho\Telegram\Enums\HttpMethod;
+use AhmCho\Telegram\Exception\ApiException;
 use AhmCho\Telegram\Exception\HttpClientException;
 use AhmCho\Telegram\Exception\TelegramException;
-use AhmCho\Telegram\Enums\HttpMethod;
 use AhmCho\Telegram\Logging\LoggerInterface;
-use AhmCho\Telegram\Logging\Traits\LoggerHelperTrait;
-use AhmCho\Telegram\Client\Traits\ResponseParserTrait;
-use AhmCho\Telegram\Client\Traits\MultipartRequestTrait;
-use AhmCho\Telegram\Client\Traits\TimeoutResolverTrait;
+use AhmCho\Telegram\Logging\NullLogger;
 use CurlHandle;
 use CurlMultiHandle;
 use Override;
+use Throwable;
 
+/**
+ * cURL transport. The only shipped HttpClientInterface implementation.
+ */
 final class CurlHttpClient implements HttpClientInterface
 {
-    use LoggerHelperTrait;
-    use ResponseParserTrait;
-    use MultipartRequestTrait;
-    use TimeoutResolverTrait;
-
-    public private(set) int $lastHttpCode = 0;
+    private int $lastHttpCode = 0;
 
     public function __construct(
         private readonly BotConfig $config,
-        private readonly ?LoggerInterface $logger = null
-    ) {}
+        private readonly LoggerInterface $logger = new NullLogger()
+    ) {
+        if (!function_exists('curl_init') || !function_exists('curl_exec')) {
+            throw new HttpClientException('The cURL extension is required. Enable ext-curl in php.ini.');
+        }
+    }
 
     /**
-     * Execute an HTTP request
-     *
-     * @param HttpMethod $method The HTTP method
-     * @param string $url The URL to request
-     * @param array<string, mixed> $params Request parameters
-     * @return mixed The parsed response (can be array, int, bool, string, etc.)
-     *               - array: Most API responses (message objects, chat objects, etc.)
-     *               - int: getChatMemberCount, etc.
-     *               - bool: deleteMessage, setWebhook, sendChatAction, etc.
-     * @throws HttpClientException On HTTP errors
+     * @param array<string, mixed> $params
+     * @return mixed The parsed `result` field
+     *               - array: message, chat and most other objects
+     *               - int / bool / string: counts, flags, and simple confirmations
+     * @throws HttpClientException On transport failures or malformed responses
+     * @throws ApiException When Telegram returns ok: false
      */
     #[Override]
     public function request(HttpMethod $method, string $url, array $params = []): mixed
@@ -84,20 +81,17 @@ final class CurlHttpClient implements HttpClientInterface
 
         $options = ['max_concurrent' => $options['max_concurrent'] ?? 30, 'delay_ms' => $options['delay_ms'] ?? 0];
 
-        // Create handles
         foreach ($requestsArray as $index => $params) {
             $ch = $this->createCurlHandle($method, $url, $params);
             $handles[$index] = [
                 'handle' => $ch,
-                'params' => $params
+                'params' => $params,
             ];
             curl_multi_add_handle($mh, $ch);
         }
 
-        // Execute with batching
         $results = $this->executeMultiHandles($mh, $handles, $options);
 
-        // Cleanup
         foreach ($handles as $handleData) {
             curl_multi_remove_handle($mh, $handleData['handle']);
         }
@@ -110,12 +104,6 @@ final class CurlHttpClient implements HttpClientInterface
     public function getLastHttpCode(): int
     {
         return $this->lastHttpCode;
-    }
-
-    #[Override]
-    public static function isAvailable(): bool
-    {
-        return function_exists('curl_init') && function_exists('curl_exec');
     }
 
     /**
@@ -138,17 +126,42 @@ final class CurlHttpClient implements HttpClientInterface
             CURLOPT_SSL_VERIFYHOST => $verifySsl ? 2 : 0,
         ];
 
-        if (!$this->hasFileUpload($params)) {
+        if ($this->hasFileUpload($params)) {
+            $options[CURLOPT_POSTFIELDS] = $params;
+        } else {
             $options[CURLOPT_HTTPHEADER] = ['Content-Type: application/json'];
             $options[CURLOPT_POSTFIELDS] = json_encode($params);
-        } else {
-            $options[CURLOPT_POSTFIELDS] = $params;
         }
 
         // @phpstan-ignore-next-line
         curl_setopt_array($ch, $options);
 
         return $ch;
+    }
+
+    /**
+     * Resolve the transport timeout. Telegram's long-poll `timeout` (getUpdates)
+     * holds the connection open, so the transport timeout must exceed it or the
+     * request aborts right when the long-poll response is due.
+     *
+     * @param array<string, mixed> $params
+     */
+    private function resolveTimeout(array $params): int
+    {
+        $configTimeout = $this->config->getTimeout();
+        if (!isset($params['timeout']) || !is_numeric($params['timeout'])) {
+            return $configTimeout;
+        }
+
+        return max($configTimeout, (int) $params['timeout'] + 10);
+    }
+
+    /**
+     * @param array<string, mixed> $params
+     */
+    private function hasFileUpload(array $params): bool
+    {
+        return array_any($params, static fn(mixed $value): bool => $value instanceof \CURLFile);
     }
 
     /**
@@ -179,14 +192,10 @@ final class CurlHttpClient implements HttpClientInterface
                 $handleData = $handles[$index];
                 $ch = $handleData['handle'];
 
-                $response = curl_multi_getcontent($ch);
-                $error = curl_error($ch);
-                $errno = curl_errno($ch);
-
                 $results[$index] = $this->processMultiResult(
-                    $response,
-                    $error,
-                    $errno,
+                    curl_multi_getcontent($ch),
+                    curl_error($ch),
+                    curl_errno($ch),
                     $handleData['params']
                 );
             }
@@ -218,10 +227,84 @@ final class CurlHttpClient implements HttpClientInterface
         try {
             return $this->multiSuccessRow($chatId, $this->parseResponse($response));
         } catch (TelegramException $e) {
-            // Catches both HttpClientException (transport/parsing failures) and
-            // ApiException (Telegram returned ok:false) so one bad request in a
-            // batch surfaces as a per-item failure instead of aborting the batch.
+            // Catches both transport/parsing failures and ok:false API errors so one
+            // bad request in a batch becomes a per-item failure instead of aborting it.
             return $this->multiFailureRow($chatId, $e->getMessage());
         }
+    }
+
+    /**
+     * Parse a raw response body, validate it, and return its `result` field
+     *
+     * @throws HttpClientException On invalid JSON or a non-object response
+     * @throws ApiException On ok: false
+     */
+    private function parseResponse(string $response): mixed
+    {
+        if (!json_validate($response)) {
+            $this->logAndThrow(new HttpClientException(
+                'Invalid JSON response: ' . json_last_error_msg(),
+                $this->lastHttpCode,
+                $response
+            ));
+        }
+
+        $data = json_decode($response, true);
+        if (!is_array($data)) {
+            $this->logAndThrow(new HttpClientException(
+                'Invalid response structure: expected JSON object',
+                $this->lastHttpCode,
+                $response
+            ));
+        }
+
+        if (!((bool) ($data['ok'] ?? false))) {
+            $this->logAndThrow(new ApiException(
+                $data['description'] ?? 'Unknown Telegram API error',
+                $data['error_code'] ?? null,
+                $this->lastHttpCode,
+                $data
+            ));
+        }
+
+        return $data['result'] ?? [];
+    }
+
+    /**
+     * @return array{success: true, chat_id: mixed, message_id: mixed|null, data: mixed, error: null}
+     */
+    private function multiSuccessRow(mixed $chatId, mixed $data): array
+    {
+        return [
+            'success' => true,
+            'chat_id' => $chatId,
+            'message_id' => is_array($data) ? ($data['message_id'] ?? null) : null,
+            'data' => $data,
+            'error' => null,
+        ];
+    }
+
+    /**
+     * @return array{success: false, chat_id: mixed, message_id: null, data: null, error: string}
+     */
+    private function multiFailureRow(mixed $chatId, string $error): array
+    {
+        return [
+            'success' => false,
+            'chat_id' => $chatId,
+            'message_id' => null,
+            'data' => null,
+            'error' => $error,
+        ];
+    }
+
+    /**
+     * Log the exception, then throw it
+     */
+    private function logAndThrow(Throwable $exception): never
+    {
+        $this->logger->logException($exception);
+
+        throw $exception;
     }
 }

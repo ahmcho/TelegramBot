@@ -23,7 +23,7 @@ $bot->commands()
 returns `$this`, so calls chain fluently. Command names are normalized on
 both registration and lookup — leading `/` is stripped and the name is
 lowercased (`CommandHandler::normalizeCommand()`,
-`src/Command/CommandHandler.php:288-291`), so `register('Start', ...)`,
+`src/Command/CommandHandler.php`), so `register('Start', ...)`,
 `register('/start', ...)`, and an incoming `/START` message all resolve to
 the same handler.
 
@@ -113,7 +113,7 @@ logic, put the condition inside the middleware itself.
 
 If a middleware callback throws, the error is logged via `error_log()` and
 execution continues to the next middleware — a broken middleware doesn't
-take down the rest of your bot (`src/Command/CommandHandler.php:146-157`).
+take down the rest of your bot (`src/Command/CommandHandler.php`).
 
 ## Unknown commands
 
@@ -133,7 +133,7 @@ command's callback does not, since it already knows its own name.
 
 If a default callback throws, the error is logged but — unlike a matched
 command's callback — no generic error message is sent to the user
-(`src/Command/CommandHandler.php:183-190`); consider wrapping risky logic
+(`src/Command/CommandHandler.php`); consider wrapping risky logic
 in your own `try/catch` inside the default callback if you want user
 feedback on failure there too.
 
@@ -143,7 +143,7 @@ If a **matched command's** callback throws any `\Throwable`, `CommandHandler`
 catches it, sends the user a generic
 `"An error occurred. Please try again."` message, and logs the full
 exception (class, message, file, line, stack trace) via `error_log()`
-(`src/Command/CommandHandler.php:160-179`). Your callback never needs its
+(`src/Command/CommandHandler.php`). Your callback never needs its
 own top-level `try/catch` purely for "don't crash the bot" purposes — that
 safety net already exists. You'd only add your own `try/catch` if you want
 different user-facing behavior for a specific expected failure.

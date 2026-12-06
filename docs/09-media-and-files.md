@@ -3,9 +3,12 @@
 # Media & Files
 
 `MediaService` (`src/Api/Methods/MediaService.php`), reached via
-`$bot->media()`, handles every kind of media message: photos, documents,
-video, audio, voice notes, stickers, locations, contacts, polls (as media
-attachments), dice, media groups (albums), and downloading files the bot
+`$bot->media()`, handles the media methods that need logic: captions with
+MarkdownV2 auto-escaping, albums with local file uploads, and download URLs.
+Stickers, locations, venues, contacts, polls, dice, and `getFile` are plain
+`$bot->api()->call()` methods, listed at the end of this page. The
+examples assume `use AhmCho\Telegram\Enums\ApiMethod;`. This page also covers
+media groups (albums) and downloading files the bot
 receives.
 
 ## The three ways to reference media
@@ -40,11 +43,11 @@ $bot->media()->sendVideo(['chat_id' => $chatId, 'video' => $video]);
 $bot->media()->sendAudio(['chat_id' => $chatId, 'audio' => $audio, 'title' => 'Song', 'performer' => 'Artist']);
 $bot->media()->sendVoice(['chat_id' => $chatId, 'voice' => $voiceNote]);
 $bot->media()->sendAnimation(['chat_id' => $chatId, 'animation' => $gif]);
-$bot->media()->sendSticker(['chat_id' => $chatId, 'sticker' => $stickerFileId]);
-$bot->media()->sendLocation(['chat_id' => $chatId, 'latitude' => 51.5, 'longitude' => -0.12]);
-$bot->media()->sendVenue(['chat_id' => $chatId, 'latitude' => 51.5, 'longitude' => -0.12, 'title' => 'Big Ben', 'address' => 'London']);
-$bot->media()->sendContact(['chat_id' => $chatId, 'phone_number' => '+1234567890', 'first_name' => 'Alice']);
-$bot->media()->sendDice(['chat_id' => $chatId, 'emoji' => '🎲']);
+$bot->api()->call(ApiMethod::SEND_STICKER, ['chat_id' => $chatId, 'sticker' => $stickerFileId]);
+$bot->api()->call(ApiMethod::SEND_LOCATION, ['chat_id' => $chatId, 'latitude' => 51.5, 'longitude' => -0.12]);
+$bot->api()->call(ApiMethod::SEND_VENUE, ['chat_id' => $chatId, 'latitude' => 51.5, 'longitude' => -0.12, 'title' => 'Big Ben', 'address' => 'London']);
+$bot->api()->call(ApiMethod::SEND_CONTACT, ['chat_id' => $chatId, 'phone_number' => '+1234567890', 'first_name' => 'Alice']);
+$bot->api()->call(ApiMethod::SEND_DICE, ['chat_id' => $chatId, 'emoji' => '🎲']);
 ```
 
 ### Caption auto-escaping
@@ -54,9 +57,9 @@ Every method that accepts a `caption` (`sendPhoto`, `sendDocument`,
 same way `MessageService::send()` auto-escapes `text` — only when
 `parse_mode => 'MarkdownV2'` is set. See
 [Formatting Text](07-formatting-text.md) for the full explanation of what
-auto-escaping does and does not cover. There are no `Raw()` caption
-variants on `MediaService` — if you need to skip escaping, format the
-caption manually and omit `parse_mode`, or pass already-escaped text.
+auto-escaping does and does not cover. To skip escaping, call the method
+through `$bot->api()->call()` with your already-escaped caption, or omit
+`parse_mode`.
 
 ## Sending an album (media group)
 
@@ -100,10 +103,8 @@ actual file bytes sent as a separate multipart field named `<name>` — not
 embedded directly. You never have to build that yourself:
 `MediaService::sendMediaGroup()` extracts each `CURLFile` into a
 `media_attach_N` field and rewrites the reference to `attach://media_attach_N`
-before the request is sent (`src/Api/Methods/MediaService.php`). This
-works identically whether the framework picked `CurlHttpClient` or
-`StreamHttpClient` for you — see [HTTP Clients](20-http-clients.md) for how
-the actual multipart body gets built.
+before the request is sent (`src/Api/Methods/MediaService.php`). The bot's
+HTTP client then builds the multipart body. See [HTTP Clients](20-http-clients.md).
 
 ## Downloading a file the bot received
 
@@ -113,7 +114,7 @@ download takes two steps:
 
 ```php
 // 1. Resolve the file_id to a file_path
-$file = $bot->media()->getFile(['file_id' => $incomingFileId]);
+$file = $bot->api()->call(ApiMethod::GET_FILE, ['file_id' => $incomingFileId]);
 // $file = ['file_id' => ..., 'file_unique_id' => ..., 'file_size' => ..., 'file_path' => 'photos/file_123.jpg']
 
 // 2. Build the full download URL
@@ -128,7 +129,7 @@ file_put_contents('/local/path/file.jpg', file_get_contents($url));
 token from your `BotConfig` — if you've pointed the bot at a self-hosted
 Bot API server via a custom `apiUrl`, the download URL is built from that
 same base, not hardcoded to `api.telegram.org`
-(`src/Api/Methods/MediaService.php:185-192`).
+(`src/Api/Methods/MediaService.php`).
 
 **Telegram file size limits:** bots can download files up to 20 MB via
 this method. Larger files require a self-hosted Bot API server (outside
@@ -137,19 +138,19 @@ the scope of this framework's defaults).
 ## Custom emoji stickers
 
 ```php
-$bot->media()->getCustomEmojiStickers(['custom_emoji_ids' => ['5397274858228847992']]);
+$bot->api()->call(ApiMethod::GET_CUSTOM_EMOJI_STICKERS, ['custom_emoji_ids' => ['5397274858228847992']]);
 ```
 
 ## Method reference
 
-| Method | Returns |
+| Call | Returns |
 |---|---|
-| `sendPhoto`, `sendDocument`, `sendVideo`, `sendAudio`, `sendVoice`, `sendAnimation` | `array` (Message), auto-escapes caption |
-| `sendSticker`, `sendLocation`, `sendVenue`, `sendContact`, `sendPoll`, `sendDice` | `array` (Message) |
-| `getCustomEmojiStickers(array $params): array` | Array of Sticker objects |
-| `sendMediaGroup(array $params): array` | Array of Message objects |
-| `getFile(array $params): array` | File object (includes `file_path`) |
-| `getFileDownloadUrl(string $filePath): string` | Full HTTPS download URL |
+| `media()->sendPhoto`, `sendDocument`, `sendVideo`, `sendAudio`, `sendVoice`, `sendAnimation` | `array` (Message), auto-escapes caption |
+| `media()->sendMediaGroup(array $params): array` | Array of Message objects, uploads local `CURLFile`s |
+| `media()->getFileDownloadUrl(string $filePath): string` | Full HTTPS download URL |
+| `api()->call(ApiMethod::SEND_STICKER, ...)`, `SEND_LOCATION`, `SEND_VENUE`, `SEND_CONTACT`, `SEND_POLL`, `SEND_DICE` | `array` (Message) |
+| `api()->call(ApiMethod::GET_CUSTOM_EMOJI_STICKERS, ...)` | Array of Sticker objects |
+| `api()->call(ApiMethod::GET_FILE, ...)` | File object (includes `file_path`) |
 
 ---
 

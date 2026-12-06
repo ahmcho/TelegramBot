@@ -11,6 +11,7 @@ use AhmCho\Telegram\Enums\ChatAction;
 use AhmCho\Telegram\Keyboard\Button;
 use AhmCho\Telegram\Keyboard\InlineKeyboardBuilder;
 use AhmCho\Telegram\Tests\Helpers\MockHttpClient;
+use AhmCho\Telegram\Enums\ApiMethod;
 
 /**
  * Tests for examples/media.php
@@ -151,7 +152,7 @@ final class MediaExampleTest extends TestCase
     {
         $this->mockClient->setResponse(['message_id' => 8]);
 
-        $this->bot->media()->sendSticker([
+        $this->bot->api()->call(ApiMethod::SEND_STICKER, [
             'chat_id' => 100,
             'sticker' => 'sticker_file_id_abc',
         ]);
@@ -164,7 +165,7 @@ final class MediaExampleTest extends TestCase
     {
         $this->mockClient->setResponse(['message_id' => 9]);
 
-        $this->bot->media()->sendLocation([
+        $this->bot->api()->call(ApiMethod::SEND_LOCATION, [
             'chat_id' => 100,
             'latitude' => 48.8566,
             'longitude' => 2.3522,
@@ -179,7 +180,7 @@ final class MediaExampleTest extends TestCase
     {
         $this->mockClient->setResponse(['message_id' => 10]);
 
-        $this->bot->media()->sendVenue([
+        $this->bot->api()->call(ApiMethod::SEND_VENUE, [
             'chat_id' => 100,
             'latitude' => 51.5074,
             'longitude' => -0.1278,
@@ -196,7 +197,7 @@ final class MediaExampleTest extends TestCase
     {
         $this->mockClient->setResponse(['message_id' => 11]);
 
-        $this->bot->media()->sendContact([
+        $this->bot->api()->call(ApiMethod::SEND_CONTACT, [
             'chat_id' => 100,
             'phone_number' => '+1-555-123-4567',
             'first_name' => 'John',
@@ -212,7 +213,7 @@ final class MediaExampleTest extends TestCase
     {
         $this->mockClient->setResponse(['message_id' => 12, 'poll' => ['id' => 'poll1']]);
 
-        $this->bot->polls()->send([
+        $this->bot->api()->call(ApiMethod::SEND_POLL, [
             'chat_id' => 100,
             'question' => 'What is your favorite color?',
             'options' => ['Red', 'Blue', 'Green'],
@@ -227,7 +228,7 @@ final class MediaExampleTest extends TestCase
     {
         $this->mockClient->setResponse(['message_id' => 13, 'dice' => ['value' => 4]]);
 
-        $this->bot->media()->sendDice([
+        $this->bot->api()->call(ApiMethod::SEND_DICE, [
             'chat_id' => 100,
             'emoji' => '🎲',
         ]);

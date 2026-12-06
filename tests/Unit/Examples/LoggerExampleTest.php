@@ -38,7 +38,7 @@ final class LoggerExampleTest extends TestCase
         $config = new BotConfig(token: 'test_token', loggingEnabled: false);
         $bot = new TelegramBot(null, $config, $this->mockClient);
 
-        $this->assertNull($bot->getLogger());
+        $this->assertInstanceOf(NullLogger::class, $bot->getLogger());
     }
 
     public function test_bot_has_logger_when_logging_enabled(): void
@@ -59,26 +59,18 @@ final class LoggerExampleTest extends TestCase
         }
     }
 
-    public function test_logger_factory_creates_null_logger(): void
-    {
-        $logger = LoggerFactory::createNull();
-
-        $this->assertInstanceOf(NullLogger::class, $logger);
-        $this->assertInstanceOf(LoggerInterface::class, $logger);
-    }
-
     public function test_null_logger_accepts_all_levels_without_error(): void
     {
-        $logger = LoggerFactory::createNull();
+        $logger = new NullLogger();
 
-        $logger->debug('debug message', ['key' => 'value']);
-        $logger->info('info message');
-        $logger->notice('notice message');
-        $logger->warning('warning message');
-        $logger->error('error message');
-        $logger->critical('critical message');
-        $logger->alert('alert message');
-        $logger->emergency('emergency message');
+        $logger->log('debug', 'debug message', ['key' => 'value']);
+        $logger->log('info', 'info message');
+        $logger->log('notice', 'notice message');
+        $logger->log('warning', 'warning message');
+        $logger->log('error', 'error message');
+        $logger->log('critical', 'critical message');
+        $logger->log('alert', 'alert message');
+        $logger->log('emergency', 'emergency message');
 
         $this->assertTrue(true);
     }
@@ -88,7 +80,7 @@ final class LoggerExampleTest extends TestCase
         $config = new BotConfig(token: 'test_token', loggingEnabled: false);
         $logger = LoggerFactory::createFromConfig($config);
 
-        $this->assertNull($logger);
+        $this->assertInstanceOf(NullLogger::class, $logger);
     }
 
     public function test_logger_factory_creates_from_config_with_logging_enabled(): void
@@ -107,17 +99,6 @@ final class LoggerExampleTest extends TestCase
 
         if (file_exists($logFile)) {
             unlink($logFile);
-        }
-    }
-
-    public function test_logger_factory_create_default_returns_logger(): void
-    {
-        $logger = LoggerFactory::createDefault();
-
-        $this->assertInstanceOf(LoggerInterface::class, $logger);
-
-        if (file_exists('bot.log')) {
-            unlink('bot.log');
         }
     }
 
