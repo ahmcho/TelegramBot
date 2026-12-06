@@ -51,13 +51,11 @@ trait MultipartRequestTrait
 
     private function buildFieldPart(string $boundary, string $name, mixed $value): string
     {
-        if (is_array($value)) {
-            $value = json_encode($value);
-        } elseif (is_bool($value)) {
-            $value = $value ? '1' : '';
-        } else {
-            $value = (string) $value;
-        }
+        $value = match (true) {
+            is_array($value) => json_encode($value),
+            is_bool($value) => $value ? '1' : '',
+            default => (string) $value,
+        };
 
         return "--{$boundary}\r\n"
             . "Content-Disposition: form-data; name=\"{$name}\"\r\n\r\n"

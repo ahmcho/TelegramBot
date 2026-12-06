@@ -81,11 +81,7 @@ readonly class ExceptionContext
             $data['previous_exception'] = $this->previousException;
         }
 
-        if ($this->additionalData !== null) {
-            return [...$data, ...$this->additionalData];
-        }
-
-        return $data;
+        return [...$data, ...($this->additionalData ?? [])];
     }
 
     /**

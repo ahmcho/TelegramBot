@@ -49,15 +49,11 @@ final readonly class BulkOperationManager
         $result = BulkResult::fromRawResults($rawResults);
 
         // Log individual failures
-        if ($result->hasFailures()) {
-            foreach ($result->results as $r) {
-                if (!$r['success']) {
-                    $this->logIfEnabled('warning', 'Bulk operation individual failure', [
-                        'chat_id' => $r['chat_id'],
-                        'error' => $r['error']
-                    ]);
-                }
-            }
+        foreach ($result->getFailedResults() as $r) {
+            $this->logIfEnabled('warning', 'Bulk operation individual failure', [
+                'chat_id' => $r['chat_id'],
+                'error' => $r['error']
+            ]);
         }
 
         // Log bulk operation completion with statistics

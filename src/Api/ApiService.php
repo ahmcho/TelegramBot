@@ -76,8 +76,6 @@ final readonly class ApiService
      */
     private function sanitizeParams(array $params): array
     {
-        $sanitized = $params;
-        unset($sanitized['token']);
-        return $sanitized;
+        return array_diff_key($params, ['token' => null]);
     }
 }

@@ -40,9 +40,8 @@ final class LoggerFactory
         $logTimezone = $config['log_timezone'] ?? 'UTC';
 
         $handler = new FileLogHandler($logFilePath, true, $logMaxBytes);
-        $level = LogLevel::fromPsr3($logLevel);
 
-        return new Logger($handler, $level, $logTimezone);
+        return new Logger($handler, LogLevel::fromPsr3($logLevel), $logTimezone);
     }
 
     /**

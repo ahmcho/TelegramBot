@@ -82,10 +82,7 @@ final class CurlHttpClient implements HttpClientInterface
         $mh = curl_multi_init();
         $handles = [];
 
-        $options = [
-            'max_concurrent' => $options['max_concurrent'] ?? 30,
-            'delay_ms' => $options['delay_ms'] ?? 0
-        ];
+        $options = ['max_concurrent' => $options['max_concurrent'] ?? 30, 'delay_ms' => $options['delay_ms'] ?? 0];
 
         // Create handles
         foreach ($requestsArray as $index => $params) {

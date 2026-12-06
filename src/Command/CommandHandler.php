@@ -133,9 +133,7 @@ class CommandHandler
         }
 
         $chatId = (int) $message['chat']['id'];
-        $parts = (string) $text
-            |> mb_trim(...)
-            |> (fn(string $t): array => explode(' ', $t, 2));
+        $parts = explode(' ', mb_trim((string) $text), 2);
         $command = $this->normalizeCommand($parts[0]);
         $args = isset($parts[1]) ? explode(' ', $parts[1]) : [];
 
@@ -287,9 +285,7 @@ class CommandHandler
      */
     private function normalizeCommand(string $command): string
     {
-        return $command
-            |> mb_strtolower(...)
-            |> (fn(string $cmd): string => mb_ltrim($cmd, '/'));
+        return mb_ltrim(mb_strtolower($command), '/');
     }
 
     /**
@@ -300,8 +296,6 @@ class CommandHandler
      */
     private function isCommand(string $text): bool
     {
-        return $text
-            |> mb_trim(...)
-            |> (fn(string $t): bool => str_starts_with($t, '/'));
+        return str_starts_with(mb_trim($text), '/');
     }
 }

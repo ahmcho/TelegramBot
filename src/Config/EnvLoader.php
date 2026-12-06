@@ -97,8 +97,7 @@ class EnvLoader
         // Unquoted values: strip inline comment (whitespace followed by #)
         // e.g. "abc123 # my token" → "abc123"
         // "#FF0000" is left alone because there is no whitespace before the #
-        return (string) preg_replace('/\s+#.*$/', '', $value)
-            |> rtrim(...);
+        return rtrim((string) preg_replace('/\s+#.*$/', '', $value));
     }
 
     private function findEnvFile(): ?string

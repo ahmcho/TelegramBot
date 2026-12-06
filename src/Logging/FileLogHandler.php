@@ -142,13 +142,7 @@ final class FileLogHandler
      */
     public function getSize(): int
     {
-        if (!file_exists($this->logFilePath)) {
-            return 0;
-        }
-
-        $size = filesize($this->logFilePath);
-
-        return $size !== false ? $size : 0;
+        return file_exists($this->logFilePath) ? (int) filesize($this->logFilePath) : 0;
     }
 
     /**

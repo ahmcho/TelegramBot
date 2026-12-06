@@ -85,9 +85,6 @@ final class MarkdownV2Formatter implements TextFormatterInterface
     #[Override]
     public function hashtag(string $tag): string
     {
-        return $tag
-            |> (fn(string $t): string => ltrim($t, '#'))
-            |> $this->escape(...)
-            |> (fn(string $e): string => '#' . $e);
+        return '#' . $this->escape(ltrim($tag, '#'));
     }
 }

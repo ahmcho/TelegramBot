@@ -20,12 +20,10 @@ trait LoggerHelperTrait
      */
     protected function logIfEnabled(string $level, string $message, array $context = []): void
     {
-        if ($this->logger !== null) {
-            try {
-                $this->logger->log($level, $message, $context);
-            } catch (\Throwable) {
-                // Fail silently - never throw from logger
-            }
+        try {
+            $this->logger?->log($level, $message, $context);
+        } catch (\Throwable) {
+            // Fail silently - never throw from logger
         }
     }
 
@@ -37,12 +35,10 @@ trait LoggerHelperTrait
      */
     protected function logExceptionIfEnabled(\Throwable $exception, array $context = []): void
     {
-        if ($this->logger !== null) {
-            try {
-                $this->logger->logException($exception, $context);
-            } catch (\Throwable) {
-                // Fail silently - never throw from logger
-            }
+        try {
+            $this->logger?->logException($exception, $context);
+        } catch (\Throwable) {
+            // Fail silently - never throw from logger
         }
     }
 

@@ -42,9 +42,7 @@ final readonly class BotConfig
 
     public function getFullApiUrl(): string
     {
-        return $this->apiUrl
-            |> (fn(string $url): string => rtrim($url, '/'))
-            |> (fn(string $url): string => $url . '/bot' . $this->token . '/');
+        return rtrim($this->apiUrl, '/') . '/bot' . $this->token . '/';
     }
 
     /**

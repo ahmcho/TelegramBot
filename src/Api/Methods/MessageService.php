@@ -106,16 +106,7 @@ class MessageService extends BaseService
     public function sendBulk(array $messagesArray, array $options = []): BulkResult
     {
         // Apply escaping to each message in the bulk array
-        $escapedMessagesArray = array_map(
-            $this->escapeForMarkdownV2(...),
-            $messagesArray
-        );
-
-        return $this->apiService()->getBulkManager()->sendBulk(
-            ApiMethod::SEND_MESSAGE,
-            $escapedMessagesArray,
-            $options
-        );
+        return $this->sendBulkRaw(array_map($this->escapeForMarkdownV2(...), $messagesArray), $options);
     }
 
     /**

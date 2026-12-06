@@ -130,25 +130,20 @@ readonly class BulkResult implements Countable
      */
     public static function fromRawResults(array $rawResults): self
     {
-        $successful = 0;
-        $failed = 0;
-        $errors = [];
-
-        foreach ($rawResults as $result) {
-            if ($result['success']) {
-                $successful++;
-            } else {
-                $failed++;
-                $errors[] = $result['error'] ?? 'Unknown error';
-            }
-        }
+        $failures = array_values(array_filter(
+            $rawResults,
+            static fn(array $result): bool => !$result['success']
+        ));
 
         return new self(
             total: count($rawResults),
-            successful: $successful,
-            failed: $failed,
+            successful: count($rawResults) - count($failures),
+            failed: count($failures),
             results: $rawResults,
-            errors: $errors
+            errors: array_map(
+                static fn(array $result): string => $result['error'] ?? 'Unknown error',
+                $failures
+            )
         );
     }
 

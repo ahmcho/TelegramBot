@@ -70,8 +70,6 @@ final class HtmlFormatter implements TextFormatterInterface
     #[Override]
     public function hashtag(string $tag): string
     {
-        return $tag
-            |> (fn(string $t): string => ltrim($t, '#'))
-            |> (fn(string $t): string => '#' . $t);
+        return '#' . ltrim($tag, '#');
     }
 }

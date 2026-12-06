@@ -79,9 +79,7 @@ final class TelegramBot
 
         // Log bot initialization
         $this->logIfEnabled('info', 'TelegramBot initialized', [
-            'token_hash' => $config->getToken()
-                |> md5(...)
-                |> (fn(string $h): string => substr($h, 0, 8)),
+            'token_hash' => substr(md5($config->getToken()), 0, 8),
             'logging_enabled' => $config->isLoggingEnabled(),
             'log_level' => $config->getLogLevel(),
             'timeout' => $config->getTimeout(),
@@ -230,11 +228,7 @@ final class TelegramBot
     public function getWebhookUpdates(): ?array
     {
         $input = file_get_contents($this->inputSource);
-        if ($input === false || $input === '') {
-            return null;
-        }
-
-        if (!json_validate($input)) {
+        if ($input === false || !json_validate($input)) {
             return null;
         }
 
@@ -356,13 +350,7 @@ final class TelegramBot
 
                 // Handle rate limit: honour Telegram's retry_after
                 if ($e instanceof ApiException && $e->getHttpCode() === 429) {
-                    $response = $e->getResponseBody();
-                    $retryAfter = 1;
-
-                    if (isset($response['parameters']['retry_after'])) {
-                        $retryAfter = (int) $response['parameters']['retry_after'];
-                    }
-
+                    $retryAfter = (int) ($e->getResponseBody()['parameters']['retry_after'] ?? 1);
                     $delayMs = $retryAfter * 1000;
 
                     $this->logIfEnabled('info', 'Rate limit detected, waiting', [

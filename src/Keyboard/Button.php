@@ -54,24 +54,15 @@ readonly class Button
      */
     public function toArray(): array
     {
-        $button = ['text' => $this->text];
-
-        if ($this->url !== null) {
-            $button['url'] = $this->url;
-        }
-
-        if ($this->callbackData !== null) {
-            $button['callback_data'] = $this->callbackData;
-        }
-
-        if ($this->switchInlineQuery !== null) {
-            $button['switch_inline_query'] = $this->switchInlineQuery;
-        }
-
-        if ($this->switchInlineQueryCurrentChat !== null) {
-            $button['switch_inline_query_current_chat'] = $this->switchInlineQueryCurrentChat;
-        }
-
-        return [...$button, ...$this->metadata];
+        return [
+            ...array_filter([
+                'text' => $this->text,
+                'url' => $this->url,
+                'callback_data' => $this->callbackData,
+                'switch_inline_query' => $this->switchInlineQuery,
+                'switch_inline_query_current_chat' => $this->switchInlineQueryCurrentChat,
+            ], static fn(?string $value): bool => $value !== null),
+            ...$this->metadata,
+        ];
     }
 }
