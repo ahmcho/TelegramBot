@@ -42,25 +42,27 @@ function handleStart(TelegramBot $bot, int $chatId): void
             Button::callback('❓ Help', 'admin:help')
         );
 
-    // Using formatter - auto-escaped!
-    $text = $bot->formatter()
-        ->bold('👮 Admin Bot')
+    // bold() escapes its own text; the body is plain, so escape() it once.
+    $f = $bot->formatter();
+    $text = $f->bold('👮 Admin Bot')
         . "\n\n"
-        . 'I provide group administration features.'
-        . "\n\n"
-        . "Available commands:\n"
-        . "/ban - Ban a user\n"
-        . "/kick - Kick a user\n"
-        . "/unban - Unban a user\n"
-        . "/restrict - Restrict user permissions\n"
-        . "/promote - Promote to admin\n"
-        . "/demote - Demote from admin\n"
-        . "/mute - Mute user for time\n"
-        . "/info - Get user info\n"
-        . "/stats - Group statistics\n\n"
-        . 'Or use the buttons below:';
+        . $f->escape(
+            'I provide group administration features.'
+            . "\n\n"
+            . "Available commands:\n"
+            . "/ban - Ban a user\n"
+            . "/kick - Kick a user\n"
+            . "/unban - Unban a user\n"
+            . "/restrict - Restrict user permissions\n"
+            . "/promote - Promote to admin\n"
+            . "/demote - Demote from admin\n"
+            . "/mute - Mute user for time\n"
+            . "/info - Get user info\n"
+            . "/stats - Group statistics\n\n"
+            . 'Or use the buttons below:'
+        );
 
-    $bot->messages()->send([
+    $bot->api()->call(ApiMethod::SEND_MESSAGE, [
         'chat_id' => $chatId,
         'text' => $text,
         'parse_mode' => 'MarkdownV2',
@@ -74,29 +76,30 @@ function handleStats(TelegramBot $bot, int $chatId): void
         $memberCount = $bot->api()->call(ApiMethod::GET_CHAT_MEMBER_COUNT, ['chat_id' => $chatId]);
         $chat = $bot->api()->call(ApiMethod::GET_CHAT, ['chat_id' => $chatId]);
 
-        $stats = $bot->formatter()->bold('📊 Group Statistics') . "\n\n";
+        $body = '';
 
         if (isset($chat['title'])) {
-            $stats .= '📛 Name: ' . $chat['title'] . "\n";
+            $body .= '📛 Name: ' . $chat['title'] . "\n";
         }
 
         if (isset($chat['username'])) {
-            $stats .= '🔗 Username: @' . $chat['username'] . "\n";
+            $body .= '🔗 Username: @' . $chat['username'] . "\n";
         }
 
         if (isset($chat['type'])) {
-            $stats .= '📁 Type: ' . ucfirst($chat['type']) . "\n";
+            $body .= '📁 Type: ' . ucfirst($chat['type']) . "\n";
         }
 
-        $stats .= '👥 Members: ' . $memberCount . "\n";
+        $body .= '👥 Members: ' . $memberCount . "\n";
 
         if (isset($chat['description'])) {
-            $stats .= "\n📝 Description:\n" . $chat['description'] . "\n";
+            $body .= "\n📝 Description:\n" . $chat['description'] . "\n";
         }
 
-        $bot->messages()->send([
+        $f = $bot->formatter();
+        $bot->api()->call(ApiMethod::SEND_MESSAGE, [
             'chat_id' => $chatId,
-            'text' => $stats,
+            'text' => $f->bold('📊 Group Statistics') . "\n\n" . $f->escape($body),
             'parse_mode' => 'MarkdownV2'
         ]);
     } catch (\Throwable $e) {
@@ -112,7 +115,7 @@ function handleAdminList(TelegramBot $bot, int $chatId): void
     try {
         $admins = $bot->api()->call(ApiMethod::GET_CHAT_ADMINISTRATORS, ['chat_id' => $chatId]);
 
-        $text = $bot->formatter()->bold('👥 Administrators') . "\n\n";
+        $body = '';
 
         foreach ($admins as $admin) {
             $user = $admin['user'];
@@ -130,16 +133,17 @@ function handleAdminList(TelegramBot $bot, int $chatId): void
                 'administrator' => '👮'
             ];
 
-            $text .= ($statusEmoji[$status] ?? '👤') . ' ' . $name . "\n";
+            $body .= ($statusEmoji[$status] ?? '👤') . ' ' . $name . "\n";
 
             if ($status === 'administrator' && isset($admin['can_be_edited'])) {
-                $text .= '  └ Can be edited: ' . ($admin['can_be_edited'] ? '✅' : '❌') . "\n";
+                $body .= '  └ Can be edited: ' . ($admin['can_be_edited'] ? '✅' : '❌') . "\n";
             }
         }
 
-        $bot->messages()->send([
+        $f = $bot->formatter();
+        $bot->api()->call(ApiMethod::SEND_MESSAGE, [
             'chat_id' => $chatId,
-            'text' => $text,
+            'text' => $f->bold('👥 Administrators') . "\n\n" . $f->escape($body),
             'parse_mode' => 'MarkdownV2'
         ]);
     } catch (\Throwable $e) {
@@ -155,39 +159,39 @@ function handleChatInfo(TelegramBot $bot, int $chatId): void
     try {
         $chat = $bot->api()->call(ApiMethod::GET_CHAT, ['chat_id' => $chatId]);
 
-        $info = $bot->formatter()->bold('ℹ️ Chat Information') . "\n\n";
-        $info .= '🆔 ID: `' . $chat['id'] . "`\n";
-        $info .= '📁 Type: ' . ucfirst($chat['type']) . "\n";
+        $body = '🆔 ID: ' . $chat['id'] . "\n";
+        $body .= '📁 Type: ' . ucfirst($chat['type']) . "\n";
 
         if (isset($chat['title'])) {
-            $info .= '📛 Title: ' . $chat['title'] . "\n";
+            $body .= '📛 Title: ' . $chat['title'] . "\n";
         }
 
         if (isset($chat['username'])) {
-            $info .= '🔗 Username: @' . $chat['username'] . "\n";
+            $body .= '🔗 Username: @' . $chat['username'] . "\n";
         }
 
         if (isset($chat['full_name'])) {
-            $info .= '👤 Name: ' . $chat['full_name'] . "\n";
+            $body .= '👤 Name: ' . $chat['full_name'] . "\n";
         }
 
         if (isset($chat['description'])) {
-            $info .= "\n📝 *Description:*\n" . $chat['description'] . "\n";
+            $body .= "\n📝 Description:\n" . $chat['description'] . "\n";
         }
 
         if (isset($chat['invite_link'])) {
-            $info .= "\n🔗 *Invite Link:* " . $chat['invite_link'] . "\n";
+            $body .= "\n🔗 Invite Link: " . $chat['invite_link'] . "\n";
         }
 
         if (isset($chat['pinned_message'])) {
             $pinned = $chat['pinned_message'];
             $pinnedText = $pinned['text'] ?? '[Media or other content]';
-            $info .= "\n📌 *Pinned Message:*\n" . $pinnedText . "\n";
+            $body .= "\n📌 Pinned Message:\n" . $pinnedText . "\n";
         }
 
-        $bot->messages()->send([
+        $f = $bot->formatter();
+        $bot->api()->call(ApiMethod::SEND_MESSAGE, [
             'chat_id' => $chatId,
-            'text' => $info,
+            'text' => $f->bold('ℹ️ Chat Information') . "\n\n" . $f->escape($body),
             'parse_mode' => 'MarkdownV2'
         ]);
     } catch (\Throwable $e) {
@@ -203,14 +207,14 @@ function handleMemberCount(TelegramBot $bot, int $chatId): void
     try {
         $count = $bot->api()->call(ApiMethod::GET_CHAT_MEMBER_COUNT, ['chat_id' => $chatId]);
 
-        $bot->messages()->send([
+        $f = $bot->formatter();
+        $bot->api()->call(ApiMethod::SEND_MESSAGE, [
             'chat_id' => $chatId,
-            'text' => $bot->formatter()
-                ->bold('👥 Member Count')
+            'text' => $f->bold('👥 Member Count')
                 . "\n\n"
-                . 'This chat has '
-                . $bot->formatter()->bold((string)$count)
-                . ' members.',
+                . $f->escape('This chat has ')
+                . $f->bold((string)$count)
+                . $f->escape(' members.'),
             'parse_mode' => 'MarkdownV2'
         ]);
     } catch (\Throwable $e) {
@@ -235,8 +239,7 @@ function handleUserInfo(TelegramBot $bot, int $chatId, int $userId): void
             $name .= ' ' . $user['last_name'];
         }
 
-        $info = $bot->formatter()->bold('👤 User Information') . "\n\n";
-        $info .= '🆔 ID: `' . $user['id'] . "`\n";
+        $info = '🆔 ID: ' . $user['id'] . "\n";
         $info .= '👤 Name: ' . $name . "\n";
 
         if (isset($user['username'])) {
@@ -277,9 +280,10 @@ function handleUserInfo(TelegramBot $bot, int $chatId, int $userId): void
             $info .= "\n⏰ Restricted until: " . date('Y-m-d H:i:s', $member['until_date']) . "\n";
         }
 
-        $bot->messages()->send([
+        $f = $bot->formatter();
+        $bot->api()->call(ApiMethod::SEND_MESSAGE, [
             'chat_id' => $chatId,
-            'text' => $info,
+            'text' => $f->bold('👤 User Information') . "\n\n" . $f->escape($info),
             'parse_mode' => 'MarkdownV2'
         ]);
     } catch (\Throwable $e) {
@@ -577,24 +581,28 @@ try {
                             handleMemberCount($bot, $chatId);
                             break;
                         case 'help':
-                            $bot->messages()->editText([
+                            // Text is built with the formatter; api() sends it without a second escape.
+                            $f = $bot->formatter();
+                            $bot->api()->call(ApiMethod::EDIT_MESSAGE_TEXT, [
                                 'chat_id' => $chatId,
                                 'message_id' => $messageId,
-                                'text' => '❓ *Admin Commands Help*' . "\n\n"
-                                    . '/ban @user \[time\] - Ban user \(optional: time in seconds\)' . "\n"
-                                    . '/unban @user - Unban user' . "\n"
-                                    . '/kick @user - Kick user' . "\n"
-                                    . '/mute @user \[minutes\] - Mute user \(default: 60 minutes\)' . "\n"
-                                    . '/info @user - Get user info' . "\n"
-                                    . '/promote @user - Promote to admin' . "\n"
-                                    . '/demote @user - Demote from admin' . "\n"
-                                    . '/pin - Pin the replied message' . "\n"
-                                    . '/unpin - Unpin the replied message' . "\n"
-                                    . '/unpinall - Unpin all messages' . "\n"
-                                    . '/title <text> - Change chat title' . "\n"
-                                    . '/desc <text> - Change chat description' . "\n"
-                                    . '/stats - Show group statistics' . "\n"
-                                    . '/admins - List administrators',
+                                'text' => $f->bold('❓ Admin Commands Help') . "\n\n"
+                                    . $f->escape(
+                                        '/ban @user [time] - Ban user (optional: time in seconds)' . "\n"
+                                        . '/unban @user - Unban user' . "\n"
+                                        . '/kick @user - Kick user' . "\n"
+                                        . '/mute @user [minutes] - Mute user (default: 60 minutes)' . "\n"
+                                        . '/info @user - Get user info' . "\n"
+                                        . '/promote @user - Promote to admin' . "\n"
+                                        . '/demote @user - Demote from admin' . "\n"
+                                        . '/pin - Pin the replied message' . "\n"
+                                        . '/unpin - Unpin the replied message' . "\n"
+                                        . '/unpinall - Unpin all messages' . "\n"
+                                        . '/title <text> - Change chat title' . "\n"
+                                        . '/desc <text> - Change chat description' . "\n"
+                                        . '/stats - Show group statistics' . "\n"
+                                        . '/admins - List administrators'
+                                    ),
                                 'parse_mode' => 'MarkdownV2'
                             ]);
                             break;

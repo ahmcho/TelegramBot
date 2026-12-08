@@ -96,7 +96,7 @@ $bot->commands()
         if (empty($userTickets)) {
             $bot->messages()->send([
                 'chat_id' => $chatId,
-                'text' => 'You have no tickets yet.\n\nUse /new to create one.'
+                'text' => "You have no tickets yet.\n\nUse /new to create one."
             ]);
             return;
         }
@@ -127,7 +127,7 @@ $bot->commands()
         if (empty($args)) {
             $bot->messages()->send([
                 'chat_id' => $chatId,
-                'text' => 'Please provide a ticket ID.\n\nUsage: /status <ticket_id>'
+                'text' => "Please provide a ticket ID.\n\nUsage: /status <ticket_id>"
             ]);
             return;
         }
@@ -242,7 +242,7 @@ while (true) {
 
                         $bot->messages()->send([
                             'chat_id' => $chatId,
-                            'text' => '✅ Subject saved.\n\nPlease describe your issue in detail:'
+                            'text' => "✅ Subject saved.\n\nPlease describe your issue in detail:"
                         ]);
                     }
                     elseif ($state['state'] === 'awaiting_description') {

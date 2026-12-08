@@ -57,11 +57,11 @@ class MenuSystem
                 Button::callback('❓ Help', 'menu:help')
             );
 
-        // Using formatter for styled text - auto-escaped!
-        $text = $this->bot->formatter()
-            ->bold('Welcome to the Menu Bot!')
+        // Formatted by hand: bold() escapes its own text, plain parts go through escape().
+        $f = $this->bot->formatter();
+        $text = $f->bold('Welcome to the Menu Bot!')
             . "\n\n"
-            . 'Please select an option from the menu below:';
+            . $f->escape('Please select an option from the menu below:');
 
         $this->sendMessageOrEdit($chatId, $text, $keyboard->build(), $messageId);
     }
@@ -84,11 +84,10 @@ class MenuSystem
                 Button::callback('🔙 Back to Main', 'menu:main')
             );
 
-        // Auto-escaped formatting - no need to manually escape!
-        $text = $this->bot->formatter()
-            ->bold('Products')
+        $f = $this->bot->formatter();
+        $text = $f->bold('Products')
             . "\n\n"
-            . 'Browse our product categories:';
+            . $f->escape('Browse our product categories:');
 
         $this->sendMessageOrEdit($chatId, $text, $keyboard->build(), $messageId);
     }
@@ -111,10 +110,10 @@ class MenuSystem
                 Button::callback('🔙 Back to Main', 'menu:main')
             );
 
-        $text = $this->bot->formatter()
-            ->bold('Services')
+        $f = $this->bot->formatter();
+        $text = $f->bold('Services')
             . "\n\n"
-            . 'Explore our services:';
+            . $f->escape('Explore our services:');
 
         $this->sendMessageOrEdit($chatId, $text, $keyboard->build(), $messageId);
     }
@@ -148,9 +147,10 @@ class MenuSystem
             return;
         }
 
-        $text = "{$product['title']}\n\n";
+        $f = $this->bot->formatter();
+        $text = $f->escape($product['title']) . "\n\n";
         foreach ($product['items'] as $item) {
-            $text .= "• $item\n";
+            $text .= $f->escape("• $item") . "\n";
         }
 
         $keyboard = InlineKeyboardBuilder::create()
@@ -191,11 +191,13 @@ class MenuSystem
             return;
         }
 
-        $text = "{$serviceInfo['title']}\n\n"
+        $text = $this->bot->formatter()->escape(
+            "{$serviceInfo['title']}\n\n"
             . "ℹ️ {$serviceInfo['description']}\n\n"
             . "✅ Professional quality\n"
             . "✅ Fast delivery\n"
-            . "✅ Competitive prices";
+            . "✅ Competitive prices"
+        );
 
         $keyboard = InlineKeyboardBuilder::create()
             ->addRow(
@@ -214,12 +216,15 @@ class MenuSystem
      */
     public function showAbout(int $chatId, ?int $messageId = null): void
     {
-        $text = "ℹ️ *About Us*\n\n"
-            . "We are a leading company providing excellent products and services since 2020.\n\n"
-            . "🎯 Our Mission:\n"
-            . "To provide quality solutions for our customers.\n\n"
-            . "👥 Our Team:\n"
-            . "Experienced professionals dedicated to your success.";
+        $f = $this->bot->formatter();
+        $text = $f->bold('ℹ️ About Us') . "\n\n"
+            . $f->escape(
+                "We are a leading company providing excellent products and services since 2020.\n\n"
+                . "🎯 Our Mission:\n"
+                . "To provide quality solutions for our customers.\n\n"
+                . "👥 Our Team:\n"
+                . "Experienced professionals dedicated to your success."
+            );
 
         $keyboard = InlineKeyboardBuilder::create()
             ->addRow(
@@ -235,13 +240,16 @@ class MenuSystem
      */
     public function showContact(int $chatId, ?int $messageId = null): void
     {
-        $text = "📞 *Contact Information*\n\n"
-            . "📧 Email: contact@example.com\n"
-            . "📱 Phone: +1 234 567 890\n"
-            . "🌐 Website: https://example.com\n"
-            . "📍 Address: 123 Main St, City, Country\n\n"
-            . "🕐 Business Hours:\n"
-            . "Monday - Friday: 9:00 - 18:00";
+        $f = $this->bot->formatter();
+        $text = $f->bold('📞 Contact Information') . "\n\n"
+            . $f->escape(
+                "📧 Email: contact@example.com\n"
+                . "📱 Phone: +1 234 567 890\n"
+                . "🌐 Website: https://example.com\n"
+                . "📍 Address: 123 Main St, City, Country\n\n"
+                . "🕐 Business Hours:\n"
+                . "Monday - Friday: 9:00 - 18:00"
+            );
 
         // Telegram inline URL buttons only accept http(s):// or tg:// schemes,
         // so a mailto: button here would fail with BUTTON_URL_INVALID.
@@ -272,11 +280,10 @@ class MenuSystem
                 Button::callback('🔙 Back to Main', 'menu:main')
             );
 
-        // Using formatter - auto-escaped for MarkdownV2!
-        $text = $this->bot->formatter()
-            ->bold('⚙️ Settings')
+        $f = $this->bot->formatter();
+        $text = $f->bold('⚙️ Settings')
             . "\n\n"
-            . 'Customize your experience:';
+            . $f->escape('Customize your experience:');
 
         $this->sendMessageOrEdit($chatId, $text, $keyboard->build(), $messageId);
     }
@@ -286,18 +293,19 @@ class MenuSystem
      */
     public function showHelp(int $chatId, ?int $messageId = null): void
     {
-        $text = "❓ *Help & FAQ*\n\n"
-            . "*How to use the menu:*\n"
-            . "1. Tap any button to navigate\n"
-            . "2. Use 🔙 to go back\n"
-            . "3. Use 🏠 to return to main menu\n\n"
-            . "*Common Questions:*\n"
-            . "• Q: How do I place an order?\n"
-            . "  A: Browse products and contact us!\n\n"
-            . "• Q: What are your prices?\n"
-            . "  A: Contact us for a quote.\n\n"
-            . "• Q: Do you offer support?\n"
-            . "  A: Yes! Check our Services menu.";
+        $f = $this->bot->formatter();
+        $text = $f->bold('❓ Help & FAQ') . "\n\n"
+            . $f->bold('How to use the menu:') . "\n"
+            . $f->escape("1. Tap any button to navigate\n"
+                . "2. Use 🔙 to go back\n"
+                . "3. Use 🏠 to return to main menu") . "\n\n"
+            . $f->bold('Common Questions:') . "\n"
+            . $f->escape("• Q: How do I place an order?\n"
+                . "  A: Browse products and contact us!\n\n"
+                . "• Q: What are your prices?\n"
+                . "  A: Contact us for a quote.\n\n"
+                . "• Q: Do you offer support?\n"
+                . "  A: Yes! Check our Services menu.");
 
         $keyboard = InlineKeyboardBuilder::create()
             ->addRow(
@@ -359,22 +367,25 @@ class MenuSystem
     }
 
     /**
-     * Send message or edit existing message
+     * Send or edit a message whose text is already MarkdownV2-formatted.
+     *
+     * messages()->send()/editText() escape their text, which would print the
+     * formatter's markers as literal asterisks. api() never escapes.
      */
     private function sendMessageOrEdit(int $chatId, string $text, string $keyboard, ?int $messageId = null): void
     {
         $params = [
             'chat_id' => $chatId,
             'text' => $text,
-            'parse_mode' => 'MarkdownV2',  // Auto-escaping enabled!
+            'parse_mode' => 'MarkdownV2',
             'reply_markup' => $keyboard
         ];
 
         if ($messageId !== null) {
             $params['message_id'] = $messageId;
-            $this->bot->messages()->editText($params);
+            $this->bot->api()->call(ApiMethod::EDIT_MESSAGE_TEXT, $params);
         } else {
-            $this->bot->messages()->send($params);
+            $this->bot->api()->call(ApiMethod::SEND_MESSAGE, $params);
         }
     }
 }

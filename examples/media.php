@@ -57,29 +57,31 @@ function handleStart(TelegramBot $bot, int $chatId): void
             Button::callback('❓ Help', 'media:help')
         );
 
-    // Using formatter for styled text - auto-escaped!
-    $text = $bot->formatter()
-        ->bold('🎬 Media Bot')
+    // bold() escapes its own text; the body is plain, so escape() it once.
+    $f = $bot->formatter();
+    $text = $f->bold('🎬 Media Bot')
         . "\n\n"
-        . 'I demonstrate how to send various types of media files.'
-        . "\n\n"
-        . "Commands:\n"
-        . "/photo - Send a photo\n"
-        . "/video - Send a video\n"
-        . "/audio - Send audio\n"
-        . "/voice - Send a voice message\n"
-        . "/document - Send a document\n"
-        . "/animation - Send a GIF\n"
-        . "/sticker - Send a sticker\n"
-        . "/location - Send a location\n"
-        . "/venue - Send a venue\n"
-        . "/contact - Send a contact\n"
-        . "/poll - Create a poll\n"
-        . "/dice - Roll a dice\n"
-        . "/action - Show typing action\n\n"
-        . 'Or use the buttons below:';
+        . $f->escape(
+            'I demonstrate how to send various types of media files.'
+            . "\n\n"
+            . "Commands:\n"
+            . "/photo - Send a photo\n"
+            . "/video - Send a video\n"
+            . "/audio - Send audio\n"
+            . "/voice - Send a voice message\n"
+            . "/document - Send a document\n"
+            . "/animation - Send a GIF\n"
+            . "/sticker - Send a sticker\n"
+            . "/location - Send a location\n"
+            . "/venue - Send a venue\n"
+            . "/contact - Send a contact\n"
+            . "/poll - Create a poll\n"
+            . "/dice - Roll a dice\n"
+            . "/action - Show typing action\n\n"
+            . 'Or use the buttons below:'
+        );
 
-    $bot->messages()->send([
+    $bot->api()->call(ApiMethod::SEND_MESSAGE, [
         'chat_id' => $chatId,
         'text' => $text,
         'parse_mode' => 'MarkdownV2',

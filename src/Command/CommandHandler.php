@@ -197,7 +197,7 @@ class CommandHandler
             return "No commands registered.";
         }
 
-        $lines = ["📖 *Available Commands*\n"];
+        $lines = ["📖 Available Commands\n"];
 
         foreach ($this->descriptions as $command => $description) {
             $lines[] = "/{$command} - {$description}";

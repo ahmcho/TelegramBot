@@ -342,6 +342,37 @@ class CommandHandlerTest extends TestCase
         $this->assertStringNotContainsString('token=', $sentText);
     }
 
+    /**
+     * Regression: generateHelp() is plain text. sendHelp() sends it with
+     * MarkdownV2 parse mode, which auto-escapes it, so any literal `*` marker
+     * here would render as a visible asterisk in Telegram.
+     */
+    public function test_generateHelp_contains_no_markdown_markers(): void
+    {
+        $this->commandHandler->register('ping', fn() => null, 'Check bot response time');
+
+        $help = $this->commandHandler->generateHelp();
+
+        $this->assertStringNotContainsString('*', $help);
+        $this->assertStringContainsString('Available Commands', $help);
+    }
+
+    public function test_sendHelp_header_is_not_rendered_with_literal_asterisks(): void
+    {
+        $mockClient = new MockHttpClient();
+        $bot = new TelegramBot(null, new BotConfig('test_token'), $mockClient);
+        $handler = new CommandHandler($bot);
+        $handler->register('ping', fn() => null, 'Check bot response time');
+        $mockClient->setResponse(['message_id' => 1]);
+
+        $handler->sendHelp(123);
+
+        $sent = $mockClient->getLastRequest()['params']['text'];
+        $this->assertStringNotContainsString('\\*', $sent);
+        $this->assertStringContainsString('Available Commands', $sent);
+        $this->assertStringContainsString('\\- Check bot response time', $sent);
+    }
+
     private function createMockBot(): TelegramBot
     {
         $mockClient = new MockHttpClient();

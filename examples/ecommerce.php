@@ -74,7 +74,7 @@ $bot->commands()
         if (empty($cart)) {
             $bot->messages()->send([
                 'chat_id' => $chatId,
-                'text' => '🛒 Your cart is empty.\n\nUse /catalog to browse products.'
+                'text' => "🛒 Your cart is empty.\n\nUse /catalog to browse products."
             ]);
             return;
         }

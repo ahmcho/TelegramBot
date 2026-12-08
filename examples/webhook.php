@@ -184,16 +184,20 @@ function processWebhook(): void
         $chatId = $message['chat']['id'];
 
         // Using formatter - auto-escaped!
-        $help = $bot->formatter()
-            ->bold('📖 Available Commands')
+        // bold() escapes its own text; the body is plain, so escape() it once.
+        $f = $bot->formatter();
+        $help = $f->bold('📖 Available Commands')
             . "\n\n"
-            . "/start - Start the bot\n"
-            . "/help - Show this help\n"
-            . "/ping - Check bot response time\n"
-            . "/echo <text> - Echo back the text\n"
-            . "/info - Get chat information";
+            . $f->escape(
+                "/start - Start the bot\n"
+                . "/help - Show this help\n"
+                . "/ping - Check bot response time\n"
+                . "/echo <text> - Echo back the text\n"
+                . "/info - Get chat information"
+            );
 
-        $bot->messages()->send([
+        // api() sends the pre-formatted text without a second escape.
+        $bot->api()->call(ApiMethod::SEND_MESSAGE, [
             'chat_id' => $chatId,
             'text' => $help,
             'parse_mode' => 'MarkdownV2'
@@ -242,25 +246,25 @@ function processWebhook(): void
         $chatId = $message['chat']['id'];
         $chat = $bot->api()->call(ApiMethod::GET_CHAT, ['chat_id' => $chatId]);
 
-        $info = $bot->formatter()->bold('📊 Chat Information') . "\n\n";
-        $info .= "ID: `{$chat['id']}`\n";
-        $info .= "Type: {$chat['type']}\n";
+        $body = "ID: {$chat['id']}\n";
+        $body .= "Type: {$chat['type']}\n";
 
         if ($chat['type'] === 'private') {
-            $info .= "First Name: {$chat['first_name']}\n";
+            $body .= "First Name: {$chat['first_name']}\n";
             if (isset($chat['username'])) {
-                $info .= "Username: @{$chat['username']}\n";
+                $body .= "Username: @{$chat['username']}\n";
             }
         } elseif ($chat['type'] === 'group' || $chat['type'] === 'supergroup') {
-            $info .= "Title: {$chat['title']}\n";
+            $body .= "Title: {$chat['title']}\n";
             if (isset($chat['username'])) {
-                $info .= "Username: @{$chat['username']}\n";
+                $body .= "Username: @{$chat['username']}\n";
             }
         }
 
-        $bot->messages()->send([
+        $f = $bot->formatter();
+        $bot->api()->call(ApiMethod::SEND_MESSAGE, [
             'chat_id' => $chatId,
-            'text' => $info,
+            'text' => $f->bold('📊 Chat Information') . "\n\n" . $f->escape($body),
             'parse_mode' => 'MarkdownV2'
         ]);
     });
@@ -269,16 +273,18 @@ function processWebhook(): void
     $router->command('cb_help', function ($bot, $callbackQuery) {
         $chatId = $callbackQuery['message']['chat']['id'];
 
-        $help = $bot->formatter()
-            ->bold('📖 Available Commands')
+        $f = $bot->formatter();
+        $help = $f->bold('📖 Available Commands')
             . "\n\n"
-            . "/start - Start the bot\n"
-            . "/help - Show this help\n"
-            . "/ping - Check bot response time\n"
-            . "/echo <text> - Echo back the text\n"
-            . "/info - Get chat information";
+            . $f->escape(
+                "/start - Start the bot\n"
+                . "/help - Show this help\n"
+                . "/ping - Check bot response time\n"
+                . "/echo <text> - Echo back the text\n"
+                . "/info - Get chat information"
+            );
 
-        $bot->messages()->editText([
+        $bot->api()->call(ApiMethod::EDIT_MESSAGE_TEXT, [
             'chat_id' => $chatId,
             'message_id' => $callbackQuery['message']['message_id'],
             'text' => $help,
@@ -289,15 +295,17 @@ function processWebhook(): void
     $router->command('stats', function ($bot, $callbackQuery) {
         $chatId = $callbackQuery['message']['chat']['id'];
 
-        $bot->messages()->editText([
+        $f = $bot->formatter();
+        $bot->api()->call(ApiMethod::EDIT_MESSAGE_TEXT, [
             'chat_id' => $chatId,
             'message_id' => $callbackQuery['message']['message_id'],
-            'text' => $bot->formatter()
-                ->bold('📊 Bot Statistics')
+            'text' => $f->bold('📊 Bot Statistics')
                 . "\n\n"
-                . "✅ Status: Online\n"
-                . "⚡ Mode: Webhook\n"
-                . "🕐 Uptime: " . date('H:i:s'),
+                . $f->escape(
+                    "✅ Status: Online\n"
+                    . "⚡ Mode: Webhook\n"
+                    . "🕐 Uptime: " . date('H:i:s')
+                ),
             'parse_mode' => 'MarkdownV2'
         ]);
     });
@@ -314,13 +322,13 @@ function processWebhook(): void
                 Button::callback('🔙 Back', 'start')
             );
 
-        $bot->messages()->editText([
+        $f = $bot->formatter();
+        $bot->api()->call(ApiMethod::EDIT_MESSAGE_TEXT, [
             'chat_id' => $chatId,
             'message_id' => $callbackQuery['message']['message_id'],
-            'text' => $bot->formatter()
-                ->bold('⚙️ Settings')
+            'text' => $f->bold('⚙️ Settings')
                 . "\n\n"
-                . 'Choose an option:',
+                . $f->escape('Choose an option:'),
             'parse_mode' => 'MarkdownV2',
             'reply_markup' => $keyboard
         ]);
@@ -329,17 +337,19 @@ function processWebhook(): void
     $router->command('about', function ($bot, $callbackQuery) {
         $chatId = $callbackQuery['message']['chat']['id'];
 
-        $bot->messages()->editText([
+        $f = $bot->formatter();
+        $bot->api()->call(ApiMethod::EDIT_MESSAGE_TEXT, [
             'chat_id' => $chatId,
             'message_id' => $callbackQuery['message']['message_id'],
-            'text' => $bot->formatter()
-                ->bold('🎮 About This Bot')
+            'text' => $f->bold('🎮 About This Bot')
                 . "\n\n"
-                . 'This is a webhook-based Telegram bot built with pure PHP.'
-                . "\n\n"
-                . "📦 No dependencies\n"
-                . "⚡ Fast webhook response\n"
-                . "🔧 Easy to customize\n",
+                . $f->escape(
+                    'This is a webhook-based Telegram bot built with pure PHP.'
+                    . "\n\n"
+                    . "📦 No dependencies\n"
+                    . "⚡ Fast webhook response\n"
+                    . "🔧 Easy to customize\n"
+                ),
             'parse_mode' => 'MarkdownV2'
         ]);
     });
