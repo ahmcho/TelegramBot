@@ -33,6 +33,25 @@ function getFileId(array $result, string $mediaType): ?string
     return $result[$mediaType]['file_id'] ?? null;
 }
 
+/**
+ * Reply with a file ID in a code span. The text is pre-formatted, so it goes
+ * through api(): messages()->send() would escape the backticks and print them.
+ */
+function sendFileIdReply(TelegramBot $bot, int $chatId, string $label, string $fileId, string $note = ''): void
+{
+    $f = $bot->formatter();
+    $text = $f->escape($label) . $f->code($fileId);
+    if ($note !== '') {
+        $text .= $f->escape("\n\n" . $note);
+    }
+
+    $bot->api()->call(ApiMethod::SEND_MESSAGE, [
+        'chat_id' => $chatId,
+        'text' => $text,
+        'parse_mode' => 'MarkdownV2'
+    ]);
+}
+
 // Command handlers
 function handleStart(TelegramBot $bot, int $chatId): void
 {
@@ -110,12 +129,13 @@ function handlePhoto(TelegramBot $bot, int $chatId, bool $fromUrl = true): void
             // Save file ID for demonstration
             $fileId = $result['photo'][0]['file_id'] ?? null;
             if ($fileId !== null) {
-                $bot->messages()->send([
-                    'chat_id' => $chatId,
-                    'text' => '💾 File ID saved: `' . $fileId . '`' . "\n\n"
-                        . 'You can use this file ID to send this photo again without re-uploading.',
-                    'parse_mode' => 'MarkdownV2'
-                ]);
+                sendFileIdReply(
+                    $bot,
+                    $chatId,
+                    '💾 File ID saved: ',
+                    $fileId,
+                    'You can use this file ID to send this photo again without re-uploading.'
+                );
             }
         }
     } catch (\Throwable $e) {
@@ -145,11 +165,7 @@ function handleVideo(TelegramBot $bot, int $chatId): void
 
         $fileId = getFileId($result, 'video');
         if ($fileId !== null) {
-            $bot->messages()->send([
-                'chat_id' => $chatId,
-                'text' => '💾 File ID: `' . $fileId . '`',
-                'parse_mode' => 'MarkdownV2'
-            ]);
+            sendFileIdReply($bot, $chatId, '💾 File ID: ', $fileId);
         }
     } catch (\Throwable $e) {
         $bot->messages()->send([
@@ -175,11 +191,7 @@ function handleAudio(TelegramBot $bot, int $chatId): void
 
         $fileId = getFileId($result, 'audio');
         if ($fileId !== null) {
-            $bot->messages()->send([
-                'chat_id' => $chatId,
-                'text' => '💾 File ID: `' . $fileId . '`',
-                'parse_mode' => 'MarkdownV2'
-            ]);
+            sendFileIdReply($bot, $chatId, '💾 File ID: ', $fileId);
         }
     } catch (\Throwable $e) {
         $bot->messages()->send([
@@ -203,11 +215,7 @@ function handleVoice(TelegramBot $bot, int $chatId): void
 
         $fileId = getFileId($result, 'voice');
         if ($fileId !== null) {
-            $bot->messages()->send([
-                'chat_id' => $chatId,
-                'text' => '💾 File ID: `' . $fileId . '`',
-                'parse_mode' => 'MarkdownV2'
-            ]);
+            sendFileIdReply($bot, $chatId, '💾 File ID: ', $fileId);
         }
     } catch (\Throwable $e) {
         $bot->messages()->send([
@@ -240,11 +248,7 @@ function handleDocument(TelegramBot $bot, int $chatId): void
 
         $fileId = getFileId($result, 'document');
         if ($fileId !== null) {
-            $bot->messages()->send([
-                'chat_id' => $chatId,
-                'text' => '💾 File ID: `' . $fileId . "`\n\nDocument sent successfully!",
-                'parse_mode' => 'MarkdownV2'
-            ]);
+            sendFileIdReply($bot, $chatId, '💾 File ID: ', $fileId, 'Document sent successfully!');
         }
     } catch (\Throwable $e) {
         $bot->messages()->send([
@@ -262,7 +266,8 @@ function handleAnimation(TelegramBot $bot, int $chatId): void
         // Send GIF from URL - caption auto-escaped!
         $result = $bot->media()->sendAnimation([
             'chat_id' => $chatId,
-            'animation' => 'https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjEx/giphy.gif', // Sample GIF URL
+            // Sample GIF URL (Wikimedia Commons, public domain). The earlier Giphy URL returns 403.
+            'animation' => 'https://upload.wikimedia.org/wikipedia/commons/2/2c/Rotating_earth_%28large%29.gif',
             'caption' => '🎮 Animation/GIF example',
             'width' => 400,
             'height' => 400
@@ -270,11 +275,7 @@ function handleAnimation(TelegramBot $bot, int $chatId): void
 
         $fileId = getFileId($result, 'animation');
         if ($fileId !== null) {
-            $bot->messages()->send([
-                'chat_id' => $chatId,
-                'text' => '💾 File ID: `' . $fileId . "`\n\nAnimation sent successfully!",
-                'parse_mode' => 'MarkdownV2'
-            ]);
+            sendFileIdReply($bot, $chatId, '💾 File ID: ', $fileId, 'Animation sent successfully!');
         }
     } catch (\Throwable $e) {
         // Fallback if GIF URL doesn't work
@@ -290,12 +291,18 @@ function handleSticker(TelegramBot $bot, int $chatId): void
     try {
         // Send a sticker using a known sticker file ID
         // Note: You would typically get file IDs from previous sticker uploads
-        $bot->messages()->send([
-            'chat_id' => $chatId,
-            'text' => 'ℹ️ To send stickers, you need a sticker file ID.' . "\n\n"
+        $f = $bot->formatter();
+        $text = $f->escape(
+                'ℹ️ To send stickers, you need a sticker file ID.' . "\n\n"
                 . 'Stickers must be uploaded through the official Telegram app or using @Stickers bot.' . "\n\n"
                 . 'Once you have a sticker file ID, you can send it with:' . "\n"
-                . '`$bot->api()->call(ApiMethod::SEND_STICKER, [\'chat_id\' => $chatId, \'sticker\' => \'FILE_ID\']);`',
+            )
+            . $f->code("\$bot->api()->call(ApiMethod::SEND_STICKER, ['chat_id' => \$chatId, 'sticker' => 'FILE_ID']);");
+
+        // Pre-formatted, so api() (no second escape).
+        $bot->api()->call(ApiMethod::SEND_MESSAGE, [
+            'chat_id' => $chatId,
+            'text' => $text,
             'parse_mode' => 'MarkdownV2'
         ]);
     } catch (\Throwable $e) {

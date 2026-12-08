@@ -68,6 +68,12 @@ $bot->api()->call(ApiMethod::SEND_MESSAGE, ['text' => $text, 'parse_mode' => 'Ma
 $bot->messages()->send(['text' => 'plain', 'parse_mode' => 'MarkdownV2']);
 PHP;
 
+        $handTypedCode = <<<'PHP'
+<?php
+$bot->messages()->send(['text' => 'ID: `abc`', 'parse_mode' => 'MarkdownV2']);
+PHP;
+
+        $this->assertSame([2], self::findOffenders($handTypedCode));
         $this->assertSame([2], self::findOffenders($direct));
         $this->assertSame([4], self::findOffenders($viaVariable));
         $this->assertSame([], self::findOffenders($fixed));
@@ -113,7 +119,10 @@ PHP;
             }
 
             $args = self::argumentTokens($tokens, $argsOpen);
-            $formatted = self::usesFormatter($args) || self::usesVariable($args, $tainted);
+            // Raw backticks in a MarkdownV2 call are markup typed by hand: escaping prints them.
+            $formatted = self::usesFormatter($args)
+                || self::usesVariable($args, $tainted)
+                || self::hasBacktick($args);
             if ($formatted && self::usesMarkdownV2($args)) {
                 $lines[] = $method[2];
             }
@@ -214,6 +223,23 @@ PHP;
     {
         foreach ($args as $token) {
             if (is_array($token) && $token[0] === T_STRING && in_array($token[1], self::FORMATTER_METHODS, true)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * @param list<array{0:int,1:string,2:int}|string> $args
+     */
+    private static function hasBacktick(array $args): bool
+    {
+        foreach ($args as $token) {
+            if (is_array($token)
+                && in_array($token[0], [T_CONSTANT_ENCAPSED_STRING, T_ENCAPSED_AND_WHITESPACE], true)
+                && str_contains($token[1], '`')
+            ) {
                 return true;
             }
         }
