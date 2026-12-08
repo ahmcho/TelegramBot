@@ -7,19 +7,22 @@ namespace AhmCho\Telegram\Bot;
 use AhmCho\Telegram\Api\ApiService;
 use AhmCho\Telegram\Api\Methods\InlineService;
 use AhmCho\Telegram\Api\Methods\MediaService;
-use AhmCho\Telegram\Api\Methods\MessageService;
+use AhmCho\Telegram\Bot\Traits\SendsMedia;
+use AhmCho\Telegram\Bot\Traits\SendsMessages;
 use AhmCho\Telegram\Bulk\BulkOperationManager;
 use AhmCho\Telegram\Client\CurlHttpClient;
 use AhmCho\Telegram\Client\HttpClientInterface;
 use AhmCho\Telegram\Command\CommandHandler;
 use AhmCho\Telegram\Config\BotConfig;
 use AhmCho\Telegram\Config\EnvLoader;
+use AhmCho\Telegram\Enums\ApiMethod;
 use AhmCho\Telegram\Exception\ApiException;
 use AhmCho\Telegram\Exception\HttpClientException;
 use AhmCho\Telegram\Formatting\MarkdownV2Formatter;
 use AhmCho\Telegram\Formatting\TextFormatterInterface;
 use AhmCho\Telegram\Logging\LoggerFactory;
 use AhmCho\Telegram\Logging\LoggerInterface;
+use AhmCho\Telegram\Traits\MarkdownV2EscapeTrait;
 use RuntimeException;
 use SensitiveParameter;
 use Throwable;
@@ -27,14 +30,20 @@ use Throwable;
 /**
  * Telegram Bot facade: the one object applications construct.
  *
- * Accessors: api() for every Telegram method, messages() / media() for
- * auto-escaping sends and bulk fan-out, inline() for inline result builders,
- * commands() for command routing, and the webhook helpers.
+ * Typed methods for the common Telegram methods (sendMessage, sendPhoto,
+ * editMessageText, ...) route through api()->call(). Send methods escape
+ * MarkdownV2 text and captions. api() reaches every other Telegram method,
+ * media() holds download URL helpers, inline() builds inline results,
+ * commands() routes commands, and the webhook helpers read updates.
  */
 final class TelegramBot
 {
+    use MarkdownV2EscapeTrait;
+    use SendsMessages;
+    use SendsMedia;
+
     private ApiService $apiService;
-    private MessageService $messages;
+    private BulkOperationManager $bulk;
     private MediaService $media;
     private InlineService $inline;
     private MarkdownV2Formatter $formatter;
@@ -71,7 +80,7 @@ final class TelegramBot
         $bulk = new BulkOperationManager($httpClient, $config, $this->logger);
 
         $this->apiService = new ApiService($httpClient, $config, $this->logger);
-        $this->messages = new MessageService($this->apiService, $bulk);
+        $this->bulk = $bulk;
         $this->media = new MediaService($this->apiService);
         $this->inline = new InlineService();
         $this->formatter = new MarkdownV2Formatter();
@@ -81,11 +90,6 @@ final class TelegramBot
     public function api(): ApiService
     {
         return $this->apiService;
-    }
-
-    public function messages(): MessageService
-    {
-        return $this->messages;
     }
 
     public function media(): MediaService
@@ -106,6 +110,105 @@ final class TelegramBot
     public function commands(): CommandHandler
     {
         return $this->commands;
+    }
+
+    /**
+     * Edit the text of a message. `text` is MarkdownV2-escaped when parse_mode is MarkdownV2.
+     *
+     * @param array<string, mixed> $options Other editMessageText parameters (parse_mode, reply_markup, ...)
+     * @return array<string, mixed>|bool The edited message, or true for inline messages
+     */
+    public function editMessageText(int|string $chatId, int $messageId, string $text, array $options = []): array|bool
+    {
+        return $this->apiService->call(
+            ApiMethod::EditMessageText,
+            $this->escapeForMarkdownV2([
+                ...$options,
+                'chat_id' => $chatId,
+                'message_id' => $messageId,
+                'text' => $text,
+            ]),
+        );
+    }
+
+    /**
+     * Edit the caption of a message. `caption` in $options is MarkdownV2-escaped when parse_mode is MarkdownV2.
+     *
+     * @param array<string, mixed> $options Other editMessageCaption parameters (caption, parse_mode, reply_markup, ...)
+     * @return array<string, mixed>|bool The edited message, or true for inline messages
+     */
+    public function editMessageCaption(int|string $chatId, int $messageId, array $options = []): array|bool
+    {
+        return $this->apiService->call(
+            ApiMethod::EditMessageCaption,
+            $this->escapeForMarkdownV2([...$options, 'chat_id' => $chatId, 'message_id' => $messageId]),
+        );
+    }
+
+    public function deleteMessage(int|string $chatId, int $messageId): bool
+    {
+        return $this->apiService->call(ApiMethod::DeleteMessage, ['chat_id' => $chatId, 'message_id' => $messageId]);
+    }
+
+    /**
+     * @param array<string, mixed> $options Other forwardMessage parameters (disable_notification, ...)
+     * @return array<string, mixed>
+     */
+    public function forwardMessage(
+        int|string $chatId,
+        int|string $fromChatId,
+        int $messageId,
+        array $options = [],
+    ): array {
+        return $this->apiService->call(ApiMethod::ForwardMessage, [
+            ...$options,
+            'chat_id' => $chatId,
+            'from_chat_id' => $fromChatId,
+            'message_id' => $messageId,
+        ]);
+    }
+
+    /**
+     * Copy a message without the "Forwarded from" header. Returns a MessageId object.
+     *
+     * @param array<string, mixed> $options Other copyMessage parameters (caption, parse_mode, ...)
+     * @return array<string, mixed>
+     */
+    public function copyMessage(int|string $chatId, int|string $fromChatId, int $messageId, array $options = []): array
+    {
+        return $this->apiService->call(ApiMethod::CopyMessage, [
+            ...$options,
+            'chat_id' => $chatId,
+            'from_chat_id' => $fromChatId,
+            'message_id' => $messageId,
+        ]);
+    }
+
+    /**
+     * @param array<string, mixed> $options Other answerCallbackQuery parameters (text, show_alert, ...)
+     */
+    public function answerCallbackQuery(string $callbackQueryId, array $options = []): bool
+    {
+        return $this->apiService->call(
+            ApiMethod::AnswerCallbackQuery,
+            [...$options, 'callback_query_id' => $callbackQueryId],
+        );
+    }
+
+    /**
+     * @return array<string, mixed> The bot's User object
+     */
+    public function getMe(): array
+    {
+        return $this->apiService->call(ApiMethod::GetMe);
+    }
+
+    /**
+     * @return array<string, mixed> The File object; pass its file_path to media()->getFileDownloadUrl()
+     */
+    public function getFile(string $fileId): array
+    {
+        return $this->apiService->call(ApiMethod::GetFile, ['file_id' => $fileId]);
     }
 
     /**
@@ -164,7 +267,7 @@ final class TelegramBot
      *   - on_retry: callable(int $attempt, Throwable $e, int $delayMs): void
      *
      * Example:
-     *   $bot->executeWithRetry(fn() => $bot->messages()->send($params));
+     *   $bot->executeWithRetry(fn() => $bot->sendMessage($chatId, $text));
      *
      * @param callable(): mixed $callback
      * @param array<string, mixed> $options

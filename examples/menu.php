@@ -9,7 +9,7 @@ declare(strict_types=1);
  * with multi-level navigation and dynamic menu generation.
  *
  * Modern features showcased:
- * - Service-oriented API ($bot->messages(), $bot->formatter())
+ * - Typed facade API ($bot->sendMessage(), $bot->formatter())
  * - Auto-escaping for MarkdownV2 with special characters
  * - Formatter for styled text (bold, italic, etc.)
  * - PHP 8.4+ features (strict types, proper typing)
@@ -369,7 +369,7 @@ class MenuSystem
     /**
      * Send or edit a message whose text is already MarkdownV2-formatted.
      *
-     * messages()->send()/editText() escape their text, which would print the
+     * sendMessage()/editMessageText() escape their text, which would print the
      * formatter's markers as literal asterisks. api() never escapes.
      */
     private function sendMessageOrEdit(int $chatId, string $text, string $keyboard, ?int $messageId = null): void
@@ -446,15 +446,17 @@ try {
                     } elseif ($text === '/help') {
                         $menu->showHelp($chatId);
                     } else {
-                        $bot->messages()->send([
-                            'chat_id' => $chatId,
-                            'text' => "Welcome! Use the buttons below to navigate or type /menu to show the main menu.",
-                            'reply_markup' => InlineKeyboardBuilder::create()
-                                ->addRow(
-                                    Button::callback('🏠 Show Menu', 'menu:main')
-                                )
-                                ->build()
-                        ]);
+                        $bot->sendMessage(
+                            $chatId,
+                            "Welcome! Use the buttons below to navigate or type /menu to show the main menu.",
+                            [
+                                'reply_markup' => InlineKeyboardBuilder::create()
+                                    ->addRow(
+                                        Button::callback('🏠 Show Menu', 'menu:main')
+                                    )
+                                    ->build(),
+                            ]
+                        );
                     }
                 }
             }

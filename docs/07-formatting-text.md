@@ -106,15 +106,14 @@ There are two ways to get correctly-escaped MarkdownV2 text into a
 message, and it's important to know which one you're using:
 
 1. **Auto-escaping** (covered in [Sending Messages](06-sending-messages.md)):
-   set `parse_mode => 'MarkdownV2'` and call `send()` — the entire `text`
+   set `parse_mode => 'MarkdownV2'` and call `sendMessage()` — the entire `text`
    field is escaped for you, meaning **none of it will be interpreted as
    Markdown syntax**. This is correct for plain user text but wrong if you
    wanted some of it bold.
 
    ```php
-   $bot->messages()->send([
-       'chat_id' => $chatId,
-       'text' => "Hello *world*", // the * characters get escaped too — sent literally as "Hello \*world\*"
+   // The * characters get escaped too, sent literally as "Hello \*world\*"
+   $bot->sendMessage($chatId, "Hello *world*", [
        'parse_mode' => 'MarkdownV2',
    ]);
    ```
@@ -135,7 +134,7 @@ message, and it's important to know which one you're using:
    // Correctly bold "Hello", with $userSuppliedWord escaped but not bolded.
    ```
 
-Mixing these up is the single most common formatting bug: calling `send()`
+Mixing these up is the single most common formatting bug: calling `sendMessage()`
 (auto-escaping) with text that already contains formatting markers you
 built yourself corrupts the markers, and calling `api()->call(ApiMethod::SendMessage)`
 with unescaped user text risks a 400 error from Telegram (or, worse, lets a
@@ -163,11 +162,13 @@ are made, so if you're writing code that needs to check this yourself
 ```php
 use AhmCho\Telegram\Enums\ParseMode;
 
-$bot->messages()->send([
-    'chat_id' => $chatId,
-    'text' => $text,
-    'parse_mode' => ParseMode::MarkdownV2->value,
-]);
+$bot->sendMessage(
+    $chatId,
+    $text,
+    [
+        'parse_mode' => ParseMode::MarkdownV2->value,
+    ]
+);
 ```
 
 **A note on legacy `Markdown`:** it uses different (and more limited)

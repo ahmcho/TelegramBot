@@ -65,7 +65,10 @@ $bot = new TelegramBot();
 $bot->processWebhook(function (array $update) use ($bot): void {
     if (isset($update['message']['text'])) {
         $chatId = $update['message']['chat']['id'];
-        $bot->messages()->send(['chat_id' => $chatId, 'text' => 'Got it!']);
+        $bot->sendMessage(
+            $chatId,
+            'Got it!'
+        );
     }
 });
 ```

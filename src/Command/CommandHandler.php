@@ -157,10 +157,10 @@ class CommandHandler
                 ($this->commands[$command])($this->bot, $chatId, $args);
                 return true;
             } catch (Throwable $e) {
-                $this->bot->messages()->send([
-                    'chat_id' => $chatId,
-                    'text' => 'An error occurred. Please try again.'
-                ]);
+                $this->bot->sendMessage(
+                    $chatId,
+                    'An error occurred. Please try again.'
+                );
                 $this->bot->getLogger()->log('error', sprintf(
                     "Command '%s' threw %s: %s in %s:%d",
                     $command,
@@ -213,11 +213,13 @@ class CommandHandler
      */
     public function sendHelp(int $chatId): void
     {
-        $this->bot->messages()->send([
-            'chat_id' => $chatId,
-            'text' => $this->generateHelp(),
-            'parse_mode' => ParseMode::MarkdownV2->value
-        ]);
+        $this->bot->sendMessage(
+            $chatId,
+            $this->generateHelp(),
+            [
+                'parse_mode' => ParseMode::MarkdownV2->value,
+            ]
+        );
     }
 
     /**

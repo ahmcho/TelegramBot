@@ -32,10 +32,10 @@ while (true) {
             $chatId = $update['message']['chat']['id'];
             $text = $update['message']['text'];
 
-            $bot->messages()->send([
-                'chat_id' => $chatId,
-                'text' => "You said: {$text}",
-            ]);
+            $bot->sendMessage(
+                $chatId,
+                "You said: {$text}"
+            );
         }
     }
 }
@@ -71,10 +71,10 @@ $bot->processWebhook(function (array $update) use ($bot): void {
         $chatId = $update['message']['chat']['id'];
         $text = $update['message']['text'];
 
-        $bot->messages()->send([
-            'chat_id' => $chatId,
-            'text' => "You said: {$text}",
-        ]);
+        $bot->sendMessage(
+            $chatId,
+            "You said: {$text}"
+        );
     }
 });
 ```
@@ -109,11 +109,13 @@ $keyboard = InlineKeyboardBuilder::create()
     )
     ->build();
 
-$bot->messages()->send([
-    'chat_id' => $chatId,
-    'text' => 'What do you think?',
-    'reply_markup' => $keyboard,
-]);
+$bot->sendMessage(
+    $chatId,
+    'What do you think?',
+    [
+        'reply_markup' => $keyboard,
+    ]
+);
 ```
 
 See [Keyboards](08-keyboards.md) for the full builder API, including reply
@@ -128,7 +130,10 @@ reach for the built-in `CommandHandler` instead of writing
 ```php
 $bot->commands()
     ->register('start', function (TelegramBot $bot, int $chatId, array $args) {
-        $bot->messages()->send(['chat_id' => $chatId, 'text' => 'Welcome!']);
+        $bot->sendMessage(
+            $chatId,
+            'Welcome!'
+        );
     }, 'Start the bot')
     ->register('help', function (TelegramBot $bot, int $chatId, array $args) {
         $bot->commands()->sendHelp($chatId); // auto-generates a formatted list
@@ -146,12 +151,12 @@ Full detail, including middleware and unknown-command fallbacks, in
 
 You now have a working bot. From here:
 
-- [The Bot Facade](05-the-bot-facade.md) explains what `$bot->messages()`,
-  `$bot->media()`, etc. actually are, and how they're wired together.
+- [The Bot Facade](05-the-bot-facade.md) explains the typed send methods
+  (`$bot->sendMessage()`, `$bot->sendPhoto()`, ...) and how they're wired together.
 - [Sending Messages](06-sending-messages.md) covers every message
   operation (editing, deleting, forwarding, bulk sending).
 - [Error Handling](18-error-handling.md) explains what happens when
-  `send()` fails and how to react to it correctly.
+  `sendMessage()` fails and how to react to it correctly.
 
 ---
 

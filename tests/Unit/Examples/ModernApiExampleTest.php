@@ -15,8 +15,8 @@ use AhmCho\Telegram\Tests\Helpers\MockHttpClient;
 
 /**
  * Tests for the modern service-oriented API patterns used across the examples:
- * - Sending messages via $bot->messages()->send()
- * - Sending photos via $bot->media()->sendPhoto()
+ * - Sending messages via $bot->sendMessage()
+ * - Sending photos via $bot->sendPhoto()
  * - Using formatters for text styling
  * - Building inline keyboards with Button helpers
  * - MarkdownV2 auto-escaping in action
@@ -39,10 +39,10 @@ final class ModernApiExampleTest extends TestCase
     {
         $this->mockClient->setResponse(['message_id' => 1, 'chat' => ['id' => 123]]);
 
-        $result = $this->bot->messages()->send([
-            'chat_id' => 123,
-            'text' => 'Hello World!',
-        ]);
+        $result = $this->bot->sendMessage(
+            123,
+            'Hello World!'
+        );
 
         $this->assertSame(1, $result['message_id']);
         $this->assertSame(1, $this->mockClient->getRequestCount());
@@ -52,11 +52,13 @@ final class ModernApiExampleTest extends TestCase
     {
         $this->mockClient->setResponse(['message_id' => 2, 'chat' => ['id' => 123]]);
 
-        $this->bot->messages()->send([
-            'chat_id' => 123,
-            'text' => 'Price is 9.99 (special!) and note.',
-            'parse_mode' => 'MarkdownV2',
-        ]);
+        $this->bot->sendMessage(
+            123,
+            'Price is 9.99 (special!) and note.',
+            [
+                'parse_mode' => 'MarkdownV2',
+            ]
+        );
 
         $request = $this->mockClient->getLastRequest();
         $sentText = $request['params']['text'];
@@ -71,11 +73,13 @@ final class ModernApiExampleTest extends TestCase
     {
         $this->mockClient->setResponse(['message_id' => 3, 'photo' => [['file_id' => 'photo123']]]);
 
-        $result = $this->bot->media()->sendPhoto([
-            'chat_id' => 123,
-            'photo' => 'https://example.com/image.jpg',
-            'caption' => 'My photo',
-        ]);
+        $result = $this->bot->sendPhoto(
+            123,
+            'https://example.com/image.jpg',
+            [
+                'caption' => 'My photo',
+            ]
+        );
 
         $this->assertArrayHasKey('message_id', $result);
         $request = $this->mockClient->getLastRequest();
@@ -101,11 +105,13 @@ final class ModernApiExampleTest extends TestCase
         $text = $this->bot->formatter()->bold('Welcome!')
             . "\n\nPlain text follows.";
 
-        $this->bot->messages()->send([
-            'chat_id' => 123,
-            'text' => $text,
-            'parse_mode' => 'MarkdownV2',
-        ]);
+        $this->bot->sendMessage(
+            123,
+            $text,
+            [
+                'parse_mode' => 'MarkdownV2',
+            ]
+        );
 
         $request = $this->mockClient->getLastRequest();
         $this->assertStringContainsString('Welcome', $request['params']['text']);
@@ -124,11 +130,13 @@ final class ModernApiExampleTest extends TestCase
                 Button::url('Visit Website', 'https://example.com')
             );
 
-        $this->bot->messages()->send([
-            'chat_id' => 123,
-            'text' => 'Choose an option:',
-            'reply_markup' => $builder->build(),
-        ]);
+        $this->bot->sendMessage(
+            123,
+            'Choose an option:',
+            [
+                'reply_markup' => $builder->build(),
+            ]
+        );
 
         $markup = $builder->toArray();
 
@@ -181,11 +189,13 @@ final class ModernApiExampleTest extends TestCase
         $rawText = '100% done!';
 
         $this->mockClient->setResponse(['message_id' => 7]);
-        $this->bot->messages()->send([
-            'chat_id' => 123,
-            'text' => $rawText,
-            'parse_mode' => 'MarkdownV2',
-        ]);
+        $this->bot->sendMessage(
+            123,
+            $rawText,
+            [
+                'parse_mode' => 'MarkdownV2',
+            ]
+        );
         $sentText = $this->mockClient->getLastRequest()['params']['text'];
 
         $this->mockClient->setResponse(['message_id' => 8]);
@@ -228,10 +238,10 @@ final class ModernApiExampleTest extends TestCase
 
         $chatIds = [111, 222, 333];
         foreach ($chatIds as $chatId) {
-            $this->bot->messages()->send([
-                'chat_id' => $chatId,
-                'text' => "Hello chat {$chatId}!",
-            ]);
+            $this->bot->sendMessage(
+                $chatId,
+                "Hello chat {$chatId}!"
+            );
         }
 
         $this->assertSame(3, $this->mockClient->getRequestCount());

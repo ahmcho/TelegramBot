@@ -6,21 +6,22 @@
 
 **API Layer** (`ApiService`): the one route to Telegram. `call(ApiMethod, array)` sends the request, logs it, and returns Telegram's `result`. No domain logic lives here.
 
-**Service Layer** (`src/Api/Methods/`): only where a method needs behavior beyond forwarding parameters.
+**Typed methods** (`src/Bot/Traits/SendsMessages.php`, `SendsMedia.php`, and `TelegramBot.php`): the common Telegram methods, such as `sendMessage()`, `sendPhoto()`, `editMessageText()`, `sendMediaGroup()`. Each one takes required parameters as positional arguments, takes optional ones as `$options`, and calls `$this->apiService->call()`. Send methods escape MarkdownV2 `text` and `caption` when `parse_mode` is `MarkdownV2`. Bulk fan-out (`sendBulk`, `broadcast`) goes through `BulkOperationManager`.
 
-- `MessageService`: MarkdownV2 auto-escaping for `text` and edits, bulk fan-out (`sendBulk`, `broadcast`)
-- `MediaService`: caption auto-escaping, album uploads (`CURLFile` hoisting), download URLs
+**Service Layer** (`src/Api/Methods/`): helpers that are not Telegram methods.
+
+- `MediaService`: `getFileDownloadUrl()`
 - `InlineService`: builders for inline query results (pure arrays, no HTTP)
 
-A method with no such behavior does not get a service class. Callers use `api()->call(ApiMethod::X, $params)`.
+A Telegram method with no escaping, upload, or fan-out logic gets no typed method. Callers use `api()->call(ApiMethod::X, $params)`.
 
-**Facade Layer** (`TelegramBot`): the entry point. It exposes `api()`, the service accessors, `formatter()`, `commands()`, `getLogger()`, the webhook helpers, and `executeWithRetry()`.
+**Facade Layer** (`TelegramBot`): the entry point. It exposes `api()`, `media()`, `inline()`, `formatter()`, `commands()`, `getLogger()`, the typed methods, the webhook helpers, and `executeWithRetry()`.
 
 ## What to Avoid
 
 - Creating a service class that only forwards to `ApiService::call()`. Add the enum case and call it through `api()`.
-- Instantiating services directly. Use the `TelegramBot` accessors.
-- Calling `api()->call()` to send text that should be escaped, when `messages()` or `media()` does the escaping. The raw route never escapes.
+- Instantiating services directly. Use the `TelegramBot` accessors and typed methods.
+- Calling `api()->call()` to send text that should be escaped, when `sendMessage()` or `sendPhoto()` does the escaping. The raw route never escapes.
 - Hardcoding tokens or configuration.
 - Mixing HTTP concerns into service classes. Services talk to `ApiService`, never to the HTTP client.
 - Adding a null check around the logger. `getLogger()` and the injected logger are never null.
@@ -34,29 +35,9 @@ A method with no such behavior does not get a service class. Callers use `api()-
 3. Add a test that routes it through `ApiService` with a `MockHttpClient`. See [../../docs/21-testing.md](../../docs/21-testing.md).
 4. Document the case in the matching `docs/NN-*.md` page, in the same commit.
 
-**Adding behavior to a method (only when needed):**
+**Adding a typed method (only when escaping, uploads, or fan-out are needed):**
 
-Create a service only when the method needs logic (escaping, fan-out, file handling, result building). Extend `BaseService`, which owns the `ApiService` dependency and provides `call()`, so the new service needs no constructor of its own:
-
-```php
-<?php
-declare(strict_types=1);
-
-namespace AhmCho\Telegram\Api\Methods;
-
-use AhmCho\Telegram\Enums\ApiMethod;
-
-final class PollService extends BaseService
-{
-    public function sendEscapedPoll(array $params): array
-    {
-        // ... the logic that justifies a service ...
-        return $this->call(ApiMethod::SendPoll, $params);
-    }
-}
-```
-
-Then wire it into `TelegramBot`: add a private property, build it in the constructor from `$this->apiService`, and add a `public function` accessor. Add tests for the logic, and keep the facade tests in step.
+Add it to the matching trait (`SendsMessages.php` or `SendsMedia.php`), or to `TelegramBot.php` for a single method. Use the same shape as `sendPhoto()`: required parameters positional, `$options` merged first, then the positional fields set last so `$options` cannot override them. Call `$this->apiService->call(ApiMethod::X, $params)`. Escaping, if any, goes through `$this->escapeForMarkdownV2()`. Add a unit test in `tests/Unit/Bot/SendMethodsTest.php` that checks the endpoint, required params, option merging, and escaping, and a docs page entry in the matching `docs/NN-*.md` file.
 
 **Using a custom HTTP client:**
 

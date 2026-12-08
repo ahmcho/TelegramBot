@@ -49,7 +49,10 @@ public function test_sends_welcome_message(): void
         'text' => 'Welcome!',
     ]);
 
-    $result = $this->bot->messages()->send(['chat_id' => 123, 'text' => 'Welcome!']);
+    $result = $this->bot->sendMessage(
+        123,
+        'Welcome!'
+    );
 
     $this->assertSame(42, $result['message_id']);
 }
@@ -76,7 +79,10 @@ $this->mockClient->setException(
 );
 
 $this->expectException(ApiException::class);
-$this->bot->messages()->send(['chat_id' => 999999, 'text' => 'x']);
+$this->bot->sendMessage(
+    999999,
+    'x'
+);
 ```
 
 Any `\Exception` works here, including `HttpClientException` if you want
@@ -95,7 +101,7 @@ public function test_broadcast_sends_to_every_chat_id(): void
     $this->mockClient->setResponse(['message_id' => 1]);
     $this->mockClient->setResponse(['message_id' => 2]);
 
-    $this->bot->messages()->broadcast([111, 222], 'Announcement');
+    $this->bot->broadcast([111, 222], 'Announcement');
 
     $this->assertSame(2, $this->mockClient->getRequestCount());
 
@@ -160,7 +166,10 @@ test command routing without any webhook machinery at all:
 public function test_start_command_sends_welcome(): void
 {
     $this->bot->commands()->register('start', function ($bot, $chatId, $args) {
-        $bot->messages()->send(['chat_id' => $chatId, 'text' => 'Welcome!']);
+        $bot->sendMessage(
+            $chatId,
+            'Welcome!'
+        );
     });
 
     $this->mockClient->setResponse(['message_id' => 1]);

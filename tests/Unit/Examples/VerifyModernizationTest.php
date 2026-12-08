@@ -9,7 +9,6 @@ use AhmCho\Telegram\Bot\TelegramBot;
 use AhmCho\Telegram\Config\BotConfig;
 use AhmCho\Telegram\Config\EnvLoader;
 use AhmCho\Telegram\Api\ApiService;
-use AhmCho\Telegram\Api\Methods\MessageService;
 use AhmCho\Telegram\Api\Methods\MediaService;
 use AhmCho\Telegram\Api\Methods\InlineService;
 use AhmCho\Telegram\Bulk\BulkOperationManager;
@@ -47,7 +46,6 @@ final class VerifyModernizationTest extends TestCase
             BotConfig::class,
             EnvLoader::class,
             ApiService::class,
-            MessageService::class,
             MediaService::class,
             InlineService::class,
             BulkOperationManager::class,
@@ -149,7 +147,8 @@ final class VerifyModernizationTest extends TestCase
         $config = new BotConfig(token: 'test_token', loggingEnabled: false);
         $bot = new TelegramBot(null, $config, $mockClient);
 
-        $this->assertInstanceOf(MessageService::class, $bot->messages());
+        $this->assertFalse(method_exists($bot, 'messages'));
+        $this->assertTrue(method_exists($bot, 'sendMessage'));
         $this->assertInstanceOf(MediaService::class, $bot->media());
         $this->assertInstanceOf(InlineService::class, $bot->inline());
         $this->assertInstanceOf(CommandHandler::class, $bot->commands());

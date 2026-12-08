@@ -2,15 +2,14 @@
 
 [← Back to CLAUDE.md](../../CLAUDE.md)
 
-Everything goes through `TelegramBot` (`src/Bot/TelegramBot.php`), a `final class` facade. Don't instantiate services directly. Every Telegram method is reached through `api()->call(ApiMethod::X, $params)`. Services exist only for behavior beyond forwarding (escaping, fan-out, file hoisting, result building).
+Everything goes through `TelegramBot` (`src/Bot/TelegramBot.php`), a `final class` facade. Don't instantiate services directly. Every Telegram method is reached through `api()->call(ApiMethod::X, $params)`. Typed methods on the facade cover the common Telegram methods. They escape MarkdownV2 and route through `api()->call()`. `MediaService` and `InlineService` exist for helpers and result building.
 
 ## TelegramBot (`src/Bot/TelegramBot.php`)
 
 **Accessors:**
 
 - `api()` → `ApiService`: `call(ApiMethod $method, array $params = []): mixed`
-- `messages()` → `MessageService` (auto-escaping sends, edits, bulk fan-out)
-- `media()` → `MediaService` (captioned media, albums, download URLs)
+- `media()` → `MediaService` (`getFileDownloadUrl()` only)
 - `inline()` → `InlineService` (inline result builders, no HTTP)
 - `commands()` → `CommandHandler`
 - `formatter()` → `TextFormatterInterface` (default: `MarkdownV2Formatter`)
@@ -32,35 +31,46 @@ Options: `max_retries` (default 3), `initial_delay_ms` (default 1000), `max_dela
 
 Behavior: 4xx errors other than 429 are rethrown immediately. A 429 waits for Telegram's `retry_after`. Other failures back off exponentially. The last exception is rethrown when retries are exhausted.
 
-Compose it with a send: `$bot->executeWithRetry(fn() => $bot->messages()->send($params), $opts)`.
+Compose it with a send: `$bot->executeWithRetry(fn() => $bot->sendMessage($chatId, $text, $options), $opts)`.
 
-## MessageService (`src/Api/Methods/MessageService.php`)
+## Typed methods on TelegramBot (`src/Bot/Traits/`)
 
-Auto-escapes MarkdownV2 when `parse_mode => 'MarkdownV2'` is set.
+Required Telegram parameters are positional. Optional ones go in `$options`, which is merged into the params. `chat_id` and the media or text field are set by the method and cannot be overridden from `$options`. Each method calls `$this->apiService->call()`.
 
-- `send(array $params): array`: escapes `text`
-- `editText(array $params): array`: escapes `text`
-- `editCaption(array $params): array`: escapes `caption`
-- `sendBulk(array $messages, array $options = []): BulkResult`: escapes each message
+Defined in `SendsMessages.php` and `SendsMedia.php`, plus the methods listed here directly on `TelegramBot`:
+
+- `sendMessage(int|string $chatId, string $text, array $options = []): array`: escapes `text`
+- `editMessageText(int|string $chatId, int $messageId, string $text, array $options = []): array|bool`: escapes `text`
+- `editMessageCaption(int|string $chatId, int $messageId, array $options = []): array|bool`: escapes `caption` in `$options`
+- `deleteMessage(int|string $chatId, int $messageId): bool`
+- `forwardMessage(int|string $chatId, int|string $fromChatId, int $messageId, array $options = []): array`
+- `copyMessage(int|string $chatId, int|string $fromChatId, int $messageId, array $options = []): array`
+- `sendPhoto(int|string $chatId, string|\CURLFile $photo, array $options = []): array`: escapes `caption`
+- `sendDocument`, `sendVideo`, `sendAudio`, `sendVoice`, `sendAnimation`: same shape as `sendPhoto` with their own media field, escape `caption`
+- `sendSticker(int|string $chatId, string|\CURLFile $sticker, array $options = []): array`: no escaping
+- `sendMediaGroup(int|string $chatId, array $media, array $options = []): array`: no escaping. Returns one Message per item
+- `sendLocation(int|string $chatId, float $latitude, float $longitude, array $options = []): array`
+- `sendVenue(int|string $chatId, float $latitude, float $longitude, string $title, string $address, array $options = []): array`
+- `sendContact(int|string $chatId, string $phoneNumber, string $firstName, array $options = []): array`
+- `sendPoll(int|string $chatId, string $question, array $pollOptions, array $options = []): array`
+- `sendDice(int|string $chatId, array $options = []): array`
+- `answerCallbackQuery(string $callbackQueryId, array $options = []): bool`
+- `getMe(): array`
+- `getFile(string $fileId): array`
+- `sendBulk(array $messages, array $options = []): BulkResult`: escapes each message's `text` and `caption` (per message)
 - `sendBulkRaw(array $messages, array $options = []): BulkResult`: no escaping
 - `broadcast(array $chatIds, string $text, array $commonParams = [], array $options = []): BulkResult`: escapes the shared text once
 - `broadcastRaw(...)`: no escaping
 
-Other message operations (`deleteMessage`, `forwardMessage`, `copyMessage`, and the raw single-message sends) go through `api()->call(ApiMethod::…)`.
+`sendMediaGroup()` moves each `CURLFile` in an item's `media` or `thumbnail` to a top-level multipart field `media_attach_N`. The item is rewritten to `attach://media_attach_N`, and the `media` array is JSON-encoded. `CurlHttpClient` then sends those fields as multipart file parts. Telegram accepts 2 to 10 items per album.
+
+Not typed (use `api()->call(ApiMethod::X, ...)`): every Telegram method without a typed method above, including `sendChatAction` (no service method existed for it, so none was added). Inline-message edits (by `inline_message_id`) also go through `api()->call()`, because `editMessageText()` requires `chat_id` and `message_id`.
 
 ## MediaService (`src/Api/Methods/MediaService.php`)
 
-Auto-escapes `caption` for `sendPhoto`, `sendDocument`, `sendVideo`, `sendAudio`, `sendVoice`, `sendAnimation` when `parse_mode => 'MarkdownV2'`.
+`final readonly class`. Helper only, not a Telegram method.
 
-- `sendPhoto()`, `sendDocument()`, `sendVideo()`, `sendAudio()`, `sendVoice()`, `sendAnimation()`
-- `sendMediaGroup(array $params): array`: returns one Message per item
 - `getFileDownloadUrl(string $filePath): string`: built from the configured `apiUrl`
-
-Input types: file ID (string), URL (string), `CURLFile` (local upload).
-
-**`sendMediaGroup()` local uploads:** a `CURLFile` in an item's `media` or `thumbnail` is moved to a top-level multipart field `media_attach_N`. The item is rewritten to `attach://media_attach_N`, and the `media` array is JSON-encoded. `CurlHttpClient` then sends those fields as multipart file parts.
-
-Telegram accepts 2 to 10 items per album.
 
 ## InlineService (`src/Api/Methods/InlineService.php`)
 
@@ -101,7 +111,7 @@ See [webhooks-and-bulk.md](webhooks-and-bulk.md) for a full example.
 
 ## Bulk Operations (`src/Bulk/`)
 
-`BulkOperationManager` (`final readonly`, created by `TelegramBot` and used by `MessageService`) sends requests in parallel through `HttpClientInterface::requestMulti()`. `CurlHttpClient` implements that with `curl_multi`. Usage examples are in [webhooks-and-bulk.md](webhooks-and-bulk.md).
+`BulkOperationManager` (`final readonly`, created by `TelegramBot`, used by its `sendBulk()` / `broadcast()` methods) sends requests in parallel through `HttpClientInterface::requestMulti()`. `CurlHttpClient` implements that with `curl_multi`. Usage examples are in [webhooks-and-bulk.md](webhooks-and-bulk.md).
 
 **Options** (second argument of `sendBulk` and `broadcast`):
 
@@ -182,7 +192,10 @@ TelegramException (abstract)
 
 ```php
 try {
-    $bot->messages()->send(['chat_id' => $chatId, 'text' => 'Hello']);
+    $bot->sendMessage(
+        $chatId,
+        'Hello'
+    );
 } catch (ApiException $e) {
     // $e->getHttpCode(), $e->getErrorCode(), $e->getResponseBody()
 } catch (HttpClientException $e) {

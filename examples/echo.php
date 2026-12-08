@@ -9,7 +9,7 @@ declare(strict_types=1);
  * This example demonstrates long polling with the modern API.
  *
  * Modern features showcased:
- * - Service-oriented API with $bot->messages()
+ * - Typed facade API with $bot->sendMessage()
  * - api()->call(ApiMethod::SendMessage) to preserve Markdown formatting from user input
  * - PHP 8.4+ features (strict types, proper typing)
  */
@@ -58,11 +58,13 @@ try {
 
                     // Echo the message back raw (no auto-escaping) to preserve formatting!
                     // Use the raw api()->call() when you want to preserve Markdown formatting from user input
-                    $bot->messages()->send([
-                        'chat_id' => $chatId,
-                        'text' => "You said: $text",
-                        'parse_mode' => 'MarkdownV2'
-                    ]);
+                    $bot->sendMessage(
+                        $chatId,
+                        "You said: $text",
+                        [
+                            'parse_mode' => 'MarkdownV2',
+                        ]
+                    );
                 }
 
                 // Handle edited messages

@@ -72,10 +72,10 @@ while (true) {
         $offset = $update['update_id'] + 1;
 
         if (isset($update['message'])) {
-            $bot->messages()->send([
-                'chat_id' => $update['message']['chat']['id'],
-                'text' => 'You said: ' . ($update['message']['text'] ?? ''),
-            ]);
+            $bot->sendMessage(
+                $update['message']['chat']['id'],
+                'You said: ' . ($update['message']['text'] ?? '')
+            );
         }
     }
 }

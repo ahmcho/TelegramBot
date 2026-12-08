@@ -9,7 +9,7 @@ declare(strict_types=1);
  * using the modern service-oriented API.
  *
  * Modern features showcased:
- * - Service-oriented API ($bot->messages())
+ * - Typed facade API ($bot->sendBulk())
  * - New bulk operations with auto-escaping for MarkdownV2
  * - BulkResult object for detailed results
  * - PHP 8.4+ features (strict types, proper typing)
@@ -33,7 +33,7 @@ echo "=== Bulk Messaging Test ===\n\n";
 // Test 1: Basic bulk send with different messages
 echo "Test 1: Sending different messages to the same chat...\n";
 try {
-    $results = $bot->messages()->sendBulk([
+    $results = $bot->sendBulk([
         ['chat_id' => getenv('TEST_CHAT_ID') ?: '162592443', 'text' => 'Bulk Test Message 1'],
         ['chat_id' => getenv('TEST_CHAT_ID') ?: '162592443', 'text' => 'Bulk Test Message 2'],
         ['chat_id' => getenv('TEST_CHAT_ID') ?: '162592443', 'text' => 'Bulk Test Message 3'],
@@ -57,7 +57,7 @@ $chatIds = [
 ];
 
 try {
-    $results = $bot->messages()->broadcast(
+    $results = $bot->broadcast(
         $chatIds,
         'This is a broadcast test message!',
         ['parse_mode' => 'MarkdownV2']  // Auto-escaping enabled!
@@ -81,7 +81,7 @@ echo "\n";
 echo "Test 3: Testing error handling with invalid chat_id...\n";
 try {
     // Bulk operations handle errors gracefully via BulkResult object
-    $results = $bot->messages()->sendBulk([
+    $results = $bot->sendBulk([
         ['chat_id' => getenv('TEST_CHAT_ID') ?: '162592443', 'text' => 'Valid message'],
         ['chat_id' => '999999999', 'text' => 'Invalid chat (will fail)'],
     ]);
@@ -103,7 +103,7 @@ echo "\n";
 // Test 4: Rate limiting with delay
 echo "Test 4: Testing with rate limiting (delay between batches)...\n";
 try {
-    $results = $bot->messages()->sendBulk(
+    $results = $bot->sendBulk(
         [
             ['chat_id' => getenv('TEST_CHAT_ID') ?: '162592443', 'text' => 'Rate limited message 1'],
             ['chat_id' => getenv('TEST_CHAT_ID') ?: '162592443', 'text' => 'Rate limited message 2'],
@@ -124,7 +124,7 @@ echo "\n";
 // Test 5: Bulk with MarkdownV2 auto-escaping
 echo "Test 5: Testing bulk with MarkdownV2 auto-escaping...\n";
 try {
-    $results = $bot->messages()->sendBulk([
+    $results = $bot->sendBulk([
         ['chat_id' => getenv('TEST_CHAT_ID') ?: '162592443',
                 'text' => 'Message with *bold* and _italic_!',  // Special chars auto-escaped!
                 'parse_mode' => 'MarkdownV2'
@@ -145,7 +145,7 @@ echo "\n";
 // Test 6: Empty array handling
 echo "Test 6: Testing empty array...\n";
 try {
-    $results = $bot->messages()->sendBulk([]);
+    $results = $bot->sendBulk([]);
     echo "Empty result: " . json_encode($results) . "\n";
 } catch (AhmCho\Telegram\Bulk\BulkSendException $e) {
     echo "❌ Bulk operation exception: {$e->getMessage()}\n";
@@ -155,7 +155,7 @@ echo "\n";
 
 echo "=== All Tests Complete ===\n";
 echo "\nKey Modern Features Demonstrated:\n";
-echo "- Service-oriented API with \$bot->messages()->sendBulk()\n";
+echo "- Service-oriented API with \$bot->sendBulk()\n";
 echo "- Auto-escaping for MarkdownV2 in bulk operations\n";
 echo "- Detailed BulkResult object with success/failure tracking\n";
 echo "- Rate limiting support with max_concurrent and delay_ms\n";

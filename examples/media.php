@@ -9,7 +9,7 @@ declare(strict_types=1);
  * sending photos, videos, audio, documents, and editing captions.
  *
  * Modern features showcased:
- * - Service-oriented API ($bot->media(), $bot->messages())
+ * - Typed facade API ($bot->sendPhoto(), $bot->sendMessage())
  * - Auto-escaping for captions with MarkdownV2
  * - PHP 8.4+ features (strict types, proper typing)
  */
@@ -35,7 +35,7 @@ function getFileId(array $result, string $mediaType): ?string
 
 /**
  * Reply with a file ID in a code span. The text is pre-formatted, so it goes
- * through api(): messages()->send() would escape the backticks and print them.
+ * through api(): sendMessage() would escape the backticks and print them.
  */
 function sendFileIdReply(TelegramBot $bot, int $chatId, string $label, string $fileId, string $note = ''): void
 {
@@ -115,15 +115,19 @@ function handlePhoto(TelegramBot $bot, int $chatId, bool $fromUrl = true): void
 
         if ($fromUrl) {
             // Send photo from URL - caption auto-escaped!
-            $result = $bot->media()->sendPhoto([
-                'chat_id' => $chatId,
-                'photo' => 'https://picsum.photos/800/600',
-                'caption' => '📷 Beautiful photo from Lorem Picsum' . "\n\n"
-                    . 'You can send photos using:' . "\n"
-                    . '• URL (like this example)' . "\n"
-                    . '• File ID (from previous uploads)' . "\n"
+            // Auto-escaping enabled via parse_mode
+            $result = $bot->sendPhoto($chatId, 'https://picsum.photos/800/600', [
+                'caption' => '📷 Beautiful photo from Lorem Picsum' . "
+
+"
+                    . 'You can send photos using:' . "
+"
+                    . '• URL (like this example)' . "
+"
+                    . '• File ID (from previous uploads)' . "
+"
                     . '• Local file path (using CURLFile)',
-                'parse_mode' => 'MarkdownV2'  // Auto-escaping enabled!
+                'parse_mode' => 'MarkdownV2',
             ]);
 
             // Save file ID for demonstration
@@ -139,10 +143,10 @@ function handlePhoto(TelegramBot $bot, int $chatId, bool $fromUrl = true): void
             }
         }
     } catch (\Throwable $e) {
-        $bot->messages()->send([
-            'chat_id' => $chatId,
-            'text' => '❌ Error sending photo: ' . $e->getMessage()
-        ]);
+        $bot->sendMessage(
+            $chatId,
+            '❌ Error sending photo: ' . $e->getMessage()
+        );
     }
 }
 
@@ -152,26 +156,28 @@ function handleVideo(TelegramBot $bot, int $chatId): void
         $bot->api()->call(ApiMethod::SendChatAction, ['chat_id' => $chatId, 'action' => 'upload_video']);
 
         // Send video from URL - caption auto-escaped!
-        $result = $bot->media()->sendVideo([
-            'chat_id' => $chatId,
-            'video' => 'https://www.w3schools.com/html/mov_bbb.mp4',
-            'caption' => '🎥 Sample video' . "\n\nThis is a short video clip.",
-            'parse_mode' => 'MarkdownV2',
-            'supports_streaming' => true,
-            'width' => 400,
-            'height' => 300,
-            'duration' => 10
-        ]);
+        $result = $bot->sendVideo(
+            $chatId,
+            'https://www.w3schools.com/html/mov_bbb.mp4',
+            [
+                'caption' => '🎥 Sample video' . "\n\nThis is a short video clip.",
+                'parse_mode' => 'MarkdownV2',
+                'supports_streaming' => true,
+                'width' => 400,
+                'height' => 300,
+                'duration' => 10,
+            ]
+        );
 
         $fileId = getFileId($result, 'video');
         if ($fileId !== null) {
             sendFileIdReply($bot, $chatId, '💾 File ID: ', $fileId);
         }
     } catch (\Throwable $e) {
-        $bot->messages()->send([
-            'chat_id' => $chatId,
-            'text' => '❌ Error sending video: ' . $e->getMessage()
-        ]);
+        $bot->sendMessage(
+            $chatId,
+            '❌ Error sending video: ' . $e->getMessage()
+        );
     }
 }
 
@@ -181,23 +187,25 @@ function handleAudio(TelegramBot $bot, int $chatId): void
         $bot->api()->call(ApiMethod::SendChatAction, ['chat_id' => $chatId, 'action' => 'upload_audio']);
 
         // Send audio from URL - caption auto-escaped!
-        $result = $bot->media()->sendAudio([
-            'chat_id' => $chatId,
-            'audio' => 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3',
-            'caption' => '🎵 Sample audio file',
-            'performer' => 'Unknown Artist',
-            'title' => 'Sample Song'
-        ]);
+        $result = $bot->sendAudio(
+            $chatId,
+            'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3',
+            [
+                'caption' => '🎵 Sample audio file',
+                'performer' => 'Unknown Artist',
+                'title' => 'Sample Song',
+            ]
+        );
 
         $fileId = getFileId($result, 'audio');
         if ($fileId !== null) {
             sendFileIdReply($bot, $chatId, '💾 File ID: ', $fileId);
         }
     } catch (\Throwable $e) {
-        $bot->messages()->send([
-            'chat_id' => $chatId,
-            'text' => '❌ Error sending audio: ' . $e->getMessage()
-        ]);
+        $bot->sendMessage(
+            $chatId,
+            '❌ Error sending audio: ' . $e->getMessage()
+        );
     }
 }
 
@@ -207,10 +215,9 @@ function handleVoice(TelegramBot $bot, int $chatId): void
         $bot->api()->call(ApiMethod::SendChatAction, ['chat_id' => $chatId, 'action' => 'upload_voice']);
 
         // Send voice from URL (using an audio file as voice)
-        $result = $bot->media()->sendVoice([
-            'chat_id' => $chatId,
-            'voice' => 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3',
-            'caption' => '🎤 Voice message example'  // Auto-escaped!
+        // Caption auto-escaped
+        $result = $bot->sendVoice($chatId, 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3', [
+            'caption' => '🎤 Voice message example',
         ]);
 
         $fileId = getFileId($result, 'voice');
@@ -218,10 +225,10 @@ function handleVoice(TelegramBot $bot, int $chatId): void
             sendFileIdReply($bot, $chatId, '💾 File ID: ', $fileId);
         }
     } catch (\Throwable $e) {
-        $bot->messages()->send([
-            'chat_id' => $chatId,
-            'text' => '❌ Error sending voice: ' . $e->getMessage()
-        ]);
+        $bot->sendMessage(
+            $chatId,
+            '❌ Error sending voice: ' . $e->getMessage()
+        );
     }
 }
 
@@ -236,12 +243,14 @@ function handleDocument(TelegramBot $bot, int $chatId): void
         file_put_contents($tempFile, $content);
 
         // Send document - caption auto-escaped!
-        $result = $bot->media()->sendDocument([
-            'chat_id' => $chatId,
-            'document' => new CURLFile($tempFile),
-            'caption' => '📄 Sample document file' . "\n\nYou can send any type of file as a document.",
-            'parse_mode' => 'MarkdownV2'
-        ]);
+        $result = $bot->sendDocument(
+            $chatId,
+            new CURLFile($tempFile),
+            [
+                'caption' => '📄 Sample document file' . "\n\nYou can send any type of file as a document.",
+                'parse_mode' => 'MarkdownV2',
+            ]
+        );
 
         // Clean up
         unlink($tempFile);
@@ -251,10 +260,10 @@ function handleDocument(TelegramBot $bot, int $chatId): void
             sendFileIdReply($bot, $chatId, '💾 File ID: ', $fileId, 'Document sent successfully!');
         }
     } catch (\Throwable $e) {
-        $bot->messages()->send([
-            'chat_id' => $chatId,
-            'text' => '❌ Error sending document: ' . $e->getMessage()
-        ]);
+        $bot->sendMessage(
+            $chatId,
+            '❌ Error sending document: ' . $e->getMessage()
+        );
     }
 }
 
@@ -264,14 +273,16 @@ function handleAnimation(TelegramBot $bot, int $chatId): void
         $bot->api()->call(ApiMethod::SendChatAction, ['chat_id' => $chatId, 'action' => 'upload_video']);
 
         // Send GIF from URL - caption auto-escaped!
-        $result = $bot->media()->sendAnimation([
-            'chat_id' => $chatId,
-            // Sample GIF URL (Wikimedia Commons, public domain). The earlier Giphy URL returns 403.
-            'animation' => 'https://upload.wikimedia.org/wikipedia/commons/2/2c/Rotating_earth_%28large%29.gif',
-            'caption' => '🎮 Animation/GIF example',
-            'width' => 400,
-            'height' => 400
-        ]);
+        // Sample GIF URL (Wikimedia Commons, public domain). The earlier Giphy URL returns 403.
+        $result = $bot->sendAnimation(
+            $chatId,
+            'https://upload.wikimedia.org/wikipedia/commons/2/2c/Rotating_earth_%28large%29.gif',
+            [
+                'caption' => '🎮 Animation/GIF example',
+                'width' => 400,
+                'height' => 400,
+            ],
+        );
 
         $fileId = getFileId($result, 'animation');
         if ($fileId !== null) {
@@ -279,10 +290,10 @@ function handleAnimation(TelegramBot $bot, int $chatId): void
         }
     } catch (\Throwable $e) {
         // Fallback if GIF URL doesn't work
-        $bot->messages()->send([
-            'chat_id' => $chatId,
-            'text' => 'ℹ️ Animation/GIF URLs require valid sources. Try using a direct GIF URL.'
-        ]);
+        $bot->sendMessage(
+            $chatId,
+            'ℹ️ Animation/GIF URLs require valid sources. Try using a direct GIF URL.'
+        );
     }
 }
 
@@ -306,10 +317,10 @@ function handleSticker(TelegramBot $bot, int $chatId): void
             'parse_mode' => 'MarkdownV2'
         ]);
     } catch (\Throwable $e) {
-        $bot->messages()->send([
-            'chat_id' => $chatId,
-            'text' => '❌ Error: ' . $e->getMessage()
-        ]);
+        $bot->sendMessage(
+            $chatId,
+            '❌ Error: ' . $e->getMessage()
+        );
     }
 }
 
@@ -324,15 +335,15 @@ function handleLocation(TelegramBot $bot, int $chatId): void
             'horizontal_accuracy' => 10.0
         ]);
 
-        $bot->messages()->send([
-            'chat_id' => $chatId,
-            'text' => '📍 Location sent!' . "\n\nThis is the location of the Eiffel Tower in Paris."
-        ]);
+        $bot->sendMessage(
+            $chatId,
+            '📍 Location sent!' . "\n\nThis is the location of the Eiffel Tower in Paris."
+        );
     } catch (\Throwable $e) {
-        $bot->messages()->send([
-            'chat_id' => $chatId,
-            'text' => '❌ Error sending location: ' . $e->getMessage()
-        ]);
+        $bot->sendMessage(
+            $chatId,
+            '❌ Error sending location: ' . $e->getMessage()
+        );
     }
 }
 
@@ -348,15 +359,15 @@ function handleVenue(TelegramBot $bot, int $chatId): void
             'address' => 'Champ de Mars, 5 Avenue Anatole France, 75007 Paris, France'
         ]);
 
-        $bot->messages()->send([
-            'chat_id' => $chatId,
-            'text' => '🏛️ Venue sent!' . "\n\nA venue includes location, title, and address."
-        ]);
+        $bot->sendMessage(
+            $chatId,
+            '🏛️ Venue sent!' . "\n\nA venue includes location, title, and address."
+        );
     } catch (\Throwable $e) {
-        $bot->messages()->send([
-            'chat_id' => $chatId,
-            'text' => '❌ Error sending venue: ' . $e->getMessage()
-        ]);
+        $bot->sendMessage(
+            $chatId,
+            '❌ Error sending venue: ' . $e->getMessage()
+        );
     }
 }
 
@@ -371,15 +382,15 @@ function handleContact(TelegramBot $bot, int $chatId): void
             'last_name' => 'Doe'
         ]);
 
-        $bot->messages()->send([
-            'chat_id' => $chatId,
-            'text' => '👤 Contact sent!' . "\n\nUsers can save this contact to their phone."
-        ]);
+        $bot->sendMessage(
+            $chatId,
+            '👤 Contact sent!' . "\n\nUsers can save this contact to their phone."
+        );
     } catch (\Throwable $e) {
-        $bot->messages()->send([
-            'chat_id' => $chatId,
-            'text' => '❌ Error sending contact: ' . $e->getMessage()
-        ]);
+        $bot->sendMessage(
+            $chatId,
+            '❌ Error sending contact: ' . $e->getMessage()
+        );
     }
 }
 
@@ -395,10 +406,10 @@ function handlePoll(TelegramBot $bot, int $chatId): void
             'allows_multiple_answers' => false
         ]);
     } catch (\Throwable $e) {
-        $bot->messages()->send([
-            'chat_id' => $chatId,
-            'text' => '❌ Error creating poll: ' . $e->getMessage()
-        ]);
+        $bot->sendMessage(
+            $chatId,
+            '❌ Error creating poll: ' . $e->getMessage()
+        );
     }
 }
 
@@ -409,10 +420,10 @@ function handleDice(TelegramBot $bot, int $chatId): void
             'chat_id' => $chatId
         ]);
     } catch (\Throwable $e) {
-        $bot->messages()->send([
-            'chat_id' => $chatId,
-            'text' => '❌ Error sending dice: ' . $e->getMessage()
-        ]);
+        $bot->sendMessage(
+            $chatId,
+            '❌ Error sending dice: ' . $e->getMessage()
+        );
     }
 }
 
@@ -435,40 +446,40 @@ function handleChatAction(TelegramBot $bot, int $chatId): void
         try {
             $bot->api()->call(ApiMethod::SendChatAction, ['chat_id' => $chatId, 'action' => $action]);
 
-            $bot->messages()->send([
-                'chat_id' => $chatId,
-                'text' => $message
-            ]);
+            $bot->sendMessage(
+                $chatId,
+                $message
+            );
 
             sleep(1);
         } catch (\Throwable $e) {
-            $bot->messages()->send([
-                'chat_id' => $chatId,
-                'text' => '❌ Error with action \'' . $action . '\': ' . $e->getMessage()
-            ]);
+            $bot->sendMessage(
+                $chatId,
+                '❌ Error with action \'' . $action . '\': ' . $e->getMessage()
+            );
         }
     }
 
-    $bot->messages()->send([
-        'chat_id' => $chatId,
-        'text' => '✅ All chat actions demonstrated!'
-    ]);
+    $bot->sendMessage(
+        $chatId,
+        '✅ All chat actions demonstrated!'
+    );
 }
 
 function handleMediaGroup(TelegramBot $bot, int $chatId): void
 {
     try {
-        $bot->messages()->send([
-            'chat_id' => $chatId,
-            'text' => 'ℹ️ Media groups allow sending multiple photos/videos as an album.' . "\n\n"
+        $bot->sendMessage(
+            $chatId,
+            'ℹ️ Media groups allow sending multiple photos/videos as an album.' . "\n\n"
                 . 'However, this requires an array of media objects with proper attachment IDs.' . "\n\n"
                 . 'For simplicity, check the Telegram Bot API documentation for sendMediaGroup.'
-        ]);
+        );
     } catch (\Throwable $e) {
-        $bot->messages()->send([
-            'chat_id' => $chatId,
-            'text' => '❌ Error: ' . $e->getMessage()
-        ]);
+        $bot->sendMessage(
+            $chatId,
+            '❌ Error: ' . $e->getMessage()
+        );
     }
 }
 
@@ -476,10 +487,9 @@ function handleEditCaption(TelegramBot $bot, int $chatId): void
 {
     try {
         // Send a photo first
-        $result = $bot->media()->sendPhoto([
-            'chat_id' => $chatId,
-            'photo' => 'https://picsum.photos/800/600',
-            'caption' => 'Original caption'  // Auto-escaped!
+        // Caption auto-escaped
+        $result = $bot->sendPhoto($chatId, 'https://picsum.photos/800/600', [
+            'caption' => 'Original caption',
         ]);
 
         $messageId = $result['message_id'];
@@ -488,16 +498,18 @@ function handleEditCaption(TelegramBot $bot, int $chatId): void
         sleep(1);
 
         // Edit the caption - auto-escaped!
-        $bot->messages()->editCaption([
-            'chat_id' => $chatId,
-            'message_id' => $messageId,
-            'caption' => '✏️ Edited caption!' . "\n\nYou can edit captions of photos, videos, documents, etc."
-        ]);
+        $bot->editMessageCaption(
+            $chatId,
+            $messageId,
+            [
+                'caption' => '✏️ Edited caption!' . "\n\nYou can edit captions of photos, videos, documents, etc.",
+            ]
+        );
     } catch (\Throwable $e) {
-        $bot->messages()->send([
-            'chat_id' => $chatId,
-            'text' => '❌ Error editing caption: ' . $e->getMessage()
-        ]);
+        $bot->sendMessage(
+            $chatId,
+            '❌ Error editing caption: ' . $e->getMessage()
+        );
     }
 }
 
@@ -558,9 +570,9 @@ try {
                             handlePoll($bot, $chatId);
                             break;
                         case 'help':
-                            $bot->messages()->send([
-                                'chat_id' => $chatId,
-                                'text' => '❓ *Media Bot Help*' . "\n\n"
+                            $bot->sendMessage(
+                                $chatId,
+                                '❓ *Media Bot Help*' . "\n\n"
                                     . 'This bot demonstrates sending various media types:' . "\n\n"
                                     . '• Photos (from URL, file ID, or local file)' . "\n"
                                     . '• Videos with captions' . "\n"
@@ -575,8 +587,10 @@ try {
                                     . '• Dice' . "\n"
                                     . '• Chat actions' . "\n\n"
                                     . 'All with captions and formatting!',
-                                'parse_mode' => 'MarkdownV2'
-                            ]);
+                                [
+                                    'parse_mode' => 'MarkdownV2',
+                                ]
+                            );
                             break;
                     }
 
@@ -659,9 +673,9 @@ try {
                                 break;
 
                             case '/help':
-                                $bot->messages()->send([
-                                    'chat_id' => $chatId,
-                                    'text' => '❓ *Available Commands*' . "\n\n"
+                                $bot->sendMessage(
+                                    $chatId,
+                                    '❓ *Available Commands*' . "\n\n"
                                         . '/photo - Send a photo' . "\n"
                                         . '/video - Send a video' . "\n"
                                         . '/audio - Send audio' . "\n"
@@ -678,15 +692,17 @@ try {
                                         . '/edit - Edit caption demo' . "\n"
                                         . '/group - Media group info' . "\n"
                                         . '/start - Show main menu',
-                                    'parse_mode' => 'MarkdownV2'
-                                ]);
+                                    [
+                                        'parse_mode' => 'MarkdownV2',
+                                    ]
+                                );
                                 break;
 
                             default:
-                                $bot->messages()->send([
-                                    'chat_id' => $chatId,
-                                    'text' => 'Unknown command: ' . $command . "\nType /help to see available commands."
-                                ]);
+                                $bot->sendMessage(
+                                    $chatId,
+                                    'Unknown command: ' . $command . "\nType /help to see available commands."
+                                );
                         }
                     }
                 }

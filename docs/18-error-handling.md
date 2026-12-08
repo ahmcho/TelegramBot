@@ -23,7 +23,10 @@ use AhmCho\Telegram\Exception\HttpClientException;
 use AhmCho\Telegram\Bulk\BulkSendException;
 
 try {
-    $result = $bot->messages()->send(['chat_id' => $chatId, 'text' => 'Hello']);
+    $result = $bot->sendMessage(
+        $chatId,
+        'Hello'
+    );
 } catch (ApiException $e) {
     // Telegram rejected the request — inspect why
     echo $e->getErrorCode();      // ?int — Telegram's error_code, e.g. 400
@@ -53,7 +56,10 @@ gives you structured access to it rather than a bare string:
 
 ```php
 try {
-    $bot->messages()->send(['chat_id' => $blockedUserId, 'text' => 'Hi']);
+    $bot->sendMessage(
+        $blockedUserId,
+        'Hi'
+    );
 } catch (ApiException $e) {
     if ($e->getErrorCode() === 403) {
         // User has blocked the bot — mark them inactive in your own database
@@ -97,7 +103,7 @@ $config = new BotConfig(token: $token, throwExceptions: false);
 total bulk failure (`src/Bulk/BulkOperationManager.php`). It does not
 change how `ApiException` or `HttpClientException` propagate from
 individual (non-bulk) API calls — those are always thrown, since there is
-no sensible non-exception "return value" for a failed `send()` call that
+no sensible non-exception "return value" for a failed `sendMessage()` call that
 was supposed to return a `Message` object. If you need non-throwing
 single-call error handling, wrap the call in your own `try/catch` rather
 than relying on this flag.

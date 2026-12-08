@@ -23,29 +23,42 @@ $bot->api()->call(ApiMethod::PinChatMessage, ['chat_id' => $chatId, 'message_id'
 supported Telegram method. Your IDE autocompletes it, and a typo in a method
 name fails at compile time. The parameters are the array Telegram documents.
 
-A few areas have real logic beyond a plain call, so they keep their own
-accessors: MarkdownV2 auto-escaping, media-group uploads, bulk fan-out, and
-inline result builders.
+The common methods have typed facade methods such as `sendMessage()`,
+`sendPhoto()`, and `editMessageText()`. Their required parameters are
+positional PHP arguments, and optional parameters go in an `$options` array.
+They escape MarkdownV2 text and captions, and they call `api()->call()`
+underneath. Accessors remain for the parts that are not Telegram methods.
 
 ## The accessors
 
 ```php
 $bot->api()          // ApiService: call(ApiMethod, array): mixed. Every Telegram method.
-$bot->messages()     // MessageService: send, editText, editCaption (auto-escaped), sendBulk, broadcast
-$bot->media()        // MediaService: sendPhoto, sendDocument, sendVideo, sendAudio, sendVoice,
-                     //               sendAnimation (captions auto-escaped), sendMediaGroup, getFileDownloadUrl
+$bot->media()        // MediaService: getFileDownloadUrl(string $filePath): string (not a Telegram method)
 $bot->inline()       // InlineService: builders for inline query results (createArticle, createPhoto, ...)
 $bot->commands()     // CommandHandler: command routing (see Commands)
 $bot->formatter()    // TextFormatterInterface: MarkdownV2Formatter by default
 $bot->getLogger()    // LoggerInterface: NullLogger when logging is disabled, never null
 ```
 
-Plus three helpers that are not accessors:
+Typed methods on the facade (see [Sending Messages](06-sending-messages.md) and
+[Media & Files](09-media-and-files.md) for the full list):
+
+```php
+$bot->sendMessage(int|string $chatId, string $text, array $options = []): array
+$bot->sendPhoto(int|string $chatId, string|\CURLFile $photo, array $options = []): array
+$bot->editMessageText(int|string $chatId, int $messageId, string $text, array $options = []): array|bool
+$bot->deleteMessage(int|string $chatId, int $messageId): bool
+$bot->getMe(): array
+```
+
+Plus helpers that are not accessors:
 
 ```php
 $bot->getWebhookUpdates(): ?array
 $bot->processWebhook(callable $handler): void
 $bot->executeWithRetry(callable $callback, array $options = []): mixed
+$bot->sendBulk(array $messages, array $options = []): BulkResult
+$bot->broadcast(array $chatIds, string $text, array $commonParams = [], array $options = []): BulkResult
 ```
 
 ## What happens when you construct a `TelegramBot`
@@ -63,8 +76,7 @@ All three arguments are optional. The constructor:
    `NullLogger` when logging is disabled.
 3. Uses `$httpClient` if you passed one, otherwise creates a
    `CurlHttpClient`. See [HTTP Clients](20-http-clients.md).
-4. Builds `BulkOperationManager`, then `ApiService`, then the services
-   `MessageService` (which receives the bulk manager), `MediaService`, and
+4. Builds `BulkOperationManager`, then `ApiService`, then `MediaService` and
    `InlineService`, plus the `MarkdownV2Formatter` and the `CommandHandler`.
 
 One `TelegramBot` holds one HTTP client, one logger, and one config. Create
@@ -76,9 +88,9 @@ long-polling mode.
 ```
 Your code
     ↓
-TelegramBot (facade)        — accessors, webhook helpers, executeWithRetry()
+TelegramBot (facade)        — typed send methods (auto-escape), bulk fan-out, webhook helpers, executeWithRetry()
     ↓
-MessageService / MediaService   auto-escape text & captions, bulk fan-out, media groups
+MediaService                    getFileDownloadUrl()
 InlineService                   pure builders for inline results (no HTTP)
     ↓
 ApiService                  — the one route to Telegram: call(ApiMethod, params)
@@ -88,8 +100,9 @@ HttpClientInterface (CurlHttpClient by default)
 Telegram Bot API
 ```
 
-Only `MessageService` and `MediaService` extend `BaseService`. `ApiService`
-holds the HTTP client, the config, and the logger, and it sends every request.
+`ApiService` holds the HTTP client, the config, and the logger, and it sends
+every request. The facade's typed methods are defined in the traits
+`src/Bot/Traits/SendsMessages.php` and `src/Bot/Traits/SendsMedia.php`.
 
 ## Calling any Telegram method
 
@@ -107,8 +120,8 @@ is thrown on `ok: false`. See [Error Handling](18-error-handling.md).
 
 The method pages list each operation with its `ApiMethod` case:
 
-- [Sending Messages](06-sending-messages.md): `messages()` plus the message methods
-- [Media & Files](09-media-and-files.md): `media()` plus the other media methods
+- [Sending Messages](06-sending-messages.md): `sendMessage()` plus the message methods
+- [Media & Files](09-media-and-files.md): `sendPhoto()` and the other media methods
 - [Chats & Administration](12-chats-and-administration.md)
 - [Webhooks](11-webhooks.md)
 - [Polls, Inline Mode & Topics](13-polls-inline-topics.md)
@@ -129,7 +142,10 @@ Full detail in [Webhooks](11-webhooks.md).
 
 ```php
 $result = $bot->executeWithRetry(
-    fn() => $bot->messages()->send(['chat_id' => $chatId, 'text' => 'Hi']),
+    fn() => $bot->sendMessage(
+        $chatId,
+        'Hi'
+    ),
     ['max_retries' => 3]
 );
 ```

@@ -43,11 +43,13 @@ try {
     // Example 1: Simple retry with default settings
     echo "1. Simple message with retry (3 attempts, exponential backoff):\n";
     try {
-        $result = $bot->executeWithRetry(fn() => $bot->messages()->send([
-            'chat_id' => $chatId,
-            'text' => 'Test message with automatic retry',
-            'parse_mode' => 'MarkdownV2'
-        ]));
+        $result = $bot->executeWithRetry(fn() => $bot->sendMessage(
+            $chatId,
+            'Test message with automatic retry',
+            [
+                'parse_mode' => 'MarkdownV2',
+            ]
+        ));
         echo "✓ Message sent successfully!\n";
         echo "  Message ID: {$result['message_id']}\n\n";
     } catch (\Exception $e) {
@@ -58,11 +60,13 @@ try {
     echo "2. Retry with progress callback:\n";
     try {
         $result = $bot->executeWithRetry(
-            fn() => $bot->messages()->send([
-                'chat_id' => $chatId,
-                'text' => 'Test with retry callback',
-                'parse_mode' => 'MarkdownV2'
-            ]),
+            fn() => $bot->sendMessage(
+                $chatId,
+                'Test with retry callback',
+                [
+                    'parse_mode' => 'MarkdownV2',
+                ]
+            ),
             [
                 'max_retries' => 3,
                 'initial_delay_ms' => 500,
@@ -81,7 +85,7 @@ try {
     echo "3. Bulk send with retry:\n";
     try {
         $results = $bot->executeWithRetry(
-            fn() => $bot->messages()->sendBulk(
+            fn() => $bot->sendBulk(
                 [
                     ['chat_id' => $chatId, 'text' => 'Bulk message 1'],
                     ['chat_id' => $chatId, 'text' => 'Bulk message 2'],
@@ -100,10 +104,10 @@ try {
     echo "4. Custom retry configuration:\n";
     try {
         $result = $bot->executeWithRetry(
-            fn() => $bot->messages()->send([
-                'chat_id' => $chatId,
-                'text' => 'Custom retry test'
-            ]),
+            fn() => $bot->sendMessage(
+                $chatId,
+                'Custom retry test'
+            ),
             [
                 'max_retries' => 5,           // More retries
                 'initial_delay_ms' => 2000,   // Start with 2 second delay

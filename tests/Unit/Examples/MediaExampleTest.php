@@ -45,11 +45,13 @@ final class MediaExampleTest extends TestCase
             'photo' => [['file_id' => 'generated_id']],
         ]);
 
-        $result = $this->bot->media()->sendPhoto([
-            'chat_id' => 100,
-            'photo' => 'https://via.placeholder.com/300x300.png',
-            'caption' => 'A sample photo',
-        ]);
+        $result = $this->bot->sendPhoto(
+            100,
+            'https://via.placeholder.com/300x300.png',
+            [
+                'caption' => 'A sample photo',
+            ]
+        );
 
         $this->assertArrayHasKey('message_id', $result);
         $request = $this->mockClient->getLastRequest();
@@ -61,10 +63,10 @@ final class MediaExampleTest extends TestCase
     {
         $this->mockClient->setResponse(['message_id' => 2, 'photo' => [['file_id' => 'existing_id']]]);
 
-        $this->bot->media()->sendPhoto([
-            'chat_id' => 100,
-            'photo' => 'existing_file_id_123',
-        ]);
+        $this->bot->sendPhoto(
+            100,
+            'existing_file_id_123'
+        );
 
         $request = $this->mockClient->getLastRequest();
         $this->assertSame('existing_file_id_123', $request['params']['photo']);
@@ -74,13 +76,15 @@ final class MediaExampleTest extends TestCase
     {
         $this->mockClient->setResponse(['message_id' => 3]);
 
-        $this->bot->media()->sendVideo([
-            'chat_id' => 100,
-            'video' => 'https://example.com/video.mp4',
-            'caption' => 'Sample video',
-            'width' => 1280,
-            'height' => 720,
-        ]);
+        $this->bot->sendVideo(
+            100,
+            'https://example.com/video.mp4',
+            [
+                'caption' => 'Sample video',
+                'width' => 1280,
+                'height' => 720,
+            ]
+        );
 
         $request = $this->mockClient->getLastRequest();
         $this->assertSame('https://example.com/video.mp4', $request['params']['video']);
@@ -92,13 +96,15 @@ final class MediaExampleTest extends TestCase
     {
         $this->mockClient->setResponse(['message_id' => 4]);
 
-        $this->bot->media()->sendAudio([
-            'chat_id' => 100,
-            'audio' => 'audio_file_id_abc',
-            'caption' => 'Some music',
-            'title' => 'My Track',
-            'performer' => 'Artist Name',
-        ]);
+        $this->bot->sendAudio(
+            100,
+            'audio_file_id_abc',
+            [
+                'caption' => 'Some music',
+                'title' => 'My Track',
+                'performer' => 'Artist Name',
+            ]
+        );
 
         $request = $this->mockClient->getLastRequest();
         $this->assertSame('audio_file_id_abc', $request['params']['audio']);
@@ -109,11 +115,13 @@ final class MediaExampleTest extends TestCase
     {
         $this->mockClient->setResponse(['message_id' => 5]);
 
-        $this->bot->media()->sendVoice([
-            'chat_id' => 100,
-            'voice' => 'voice_file_id_xyz',
-            'duration' => 30,
-        ]);
+        $this->bot->sendVoice(
+            100,
+            'voice_file_id_xyz',
+            [
+                'duration' => 30,
+            ]
+        );
 
         $request = $this->mockClient->getLastRequest();
         $this->assertSame('voice_file_id_xyz', $request['params']['voice']);
@@ -124,11 +132,13 @@ final class MediaExampleTest extends TestCase
     {
         $this->mockClient->setResponse(['message_id' => 6]);
 
-        $this->bot->media()->sendDocument([
-            'chat_id' => 100,
-            'document' => 'https://example.com/report.pdf',
-            'caption' => 'Monthly report',
-        ]);
+        $this->bot->sendDocument(
+            100,
+            'https://example.com/report.pdf',
+            [
+                'caption' => 'Monthly report',
+            ]
+        );
 
         $request = $this->mockClient->getLastRequest();
         $this->assertSame('https://example.com/report.pdf', $request['params']['document']);
@@ -138,11 +148,13 @@ final class MediaExampleTest extends TestCase
     {
         $this->mockClient->setResponse(['message_id' => 7]);
 
-        $this->bot->media()->sendAnimation([
-            'chat_id' => 100,
-            'animation' => 'animation_file_id',
-            'caption' => 'Funny GIF',
-        ]);
+        $this->bot->sendAnimation(
+            100,
+            'animation_file_id',
+            [
+                'caption' => 'Funny GIF',
+            ]
+        );
 
         $request = $this->mockClient->getLastRequest();
         $this->assertSame('animation_file_id', $request['params']['animation']);
@@ -241,12 +253,14 @@ final class MediaExampleTest extends TestCase
     {
         $this->mockClient->setResponse(['message_id' => 14]);
 
-        $this->bot->messages()->editCaption([
-            'chat_id' => 100,
-            'message_id' => 14,
-            'caption' => 'Updated caption! Great deal.',
-            'parse_mode' => 'MarkdownV2',
-        ]);
+        $this->bot->editMessageCaption(
+            100,
+            14,
+            [
+                'caption' => 'Updated caption! Great deal.',
+                'parse_mode' => 'MarkdownV2',
+            ]
+        );
 
         $request = $this->mockClient->getLastRequest();
         $caption = $request['params']['caption'];

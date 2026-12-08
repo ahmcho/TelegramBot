@@ -9,13 +9,14 @@ Application Layer (User Code)
          ↓
 Facade Layer (TelegramBot, final)
   - api()                  → ApiService (every Telegram method)
-  - messages/media/inline  → the only services with logic
+  - typed send/edit methods (sendMessage, sendPhoto, ...): escape text and captions,
+    call api()->call(); defined in src/Bot/Traits/SendsMessages.php and SendsMedia.php
+  - bulk fan-out (sendBulk, broadcast, *Raw twins) via BulkOperationManager
   - Webhook helpers
   - executeWithRetry()
          ↓
 Service Layer (only where logic exists)
-  - MessageService   auto-escapes text, bulk fan-out (sendBulk, broadcast, *Raw twins)
-  - MediaService     auto-escapes captions, sendMediaGroup (CURLFile hoisting), getFileDownloadUrl
+  - MediaService     getFileDownloadUrl()
   - InlineService    pure builders for inline query results, no HTTP
          ↓
 API Layer (ApiService, final readonly)
@@ -35,8 +36,9 @@ Infrastructure
 
 Telegram methods without logic have no service class. `ApiMethod` lists them
 all, and callers reach them with `$bot->api()->call(ApiMethod::X, $params)`.
-Add a service only when a method needs behavior that goes beyond
-forwarding parameters (escaping, fan-out, file hoisting, result building).
+Add a typed facade method only when a Telegram method needs behavior beyond
+forwarding parameters (escaping, fan-out, file hoisting). Add a service only
+for helpers that are not Telegram methods (URL building, result building).
 
 ## Design Patterns
 
@@ -61,12 +63,13 @@ tg-bots/
 │   ├── Api/
 │   │   ├── ApiService.php       # call(ApiMethod, array): mixed
 │   │   └── Methods/
-│   │       ├── BaseService.php  # holds ApiService, call() helper
-│   │       ├── MessageService.php
-│   │       ├── MediaService.php
+│   │       ├── MediaService.php # getFileDownloadUrl()
 │   │       └── InlineService.php
 │   ├── Bot/
-│   │   └── TelegramBot.php      # facade
+│   │   ├── TelegramBot.php      # facade (typed methods, webhook helpers, retry)
+│   │   └── Traits/
+│   │       ├── SendsMessages.php  # sendMessage, location/venue/contact/poll/dice, bulk
+│   │       └── SendsMedia.php     # sendPhoto ... sendMediaGroup, sendSticker
 │   ├── Bulk/
 │   │   ├── BulkOperationManager.php
 │   │   ├── BulkResult.php
@@ -124,8 +127,9 @@ tg-bots/
 | `src/Api/ApiService.php`               | The single route to Telegram           |
 | `src/Config/BotConfig.php`             | Immutable configuration                |
 | `src/Config/EnvLoader.php`             | .env loader                            |
-| `src/Api/Methods/MessageService.php`   | Message ops + auto-escape + bulk       |
-| `src/Api/Methods/MediaService.php`     | Caption auto-escape, media groups      |
+| `src/Bot/Traits/SendsMessages.php`     | Typed text sends, auto-escape, bulk    |
+| `src/Bot/Traits/SendsMedia.php`        | Typed media sends, caption escape, media groups |
+| `src/Api/Methods/MediaService.php`     | getFileDownloadUrl()                   |
 | `src/Api/Methods/InlineService.php`    | Inline result builders                 |
 | `src/Bulk/BulkOperationManager.php`    | Parallel requests via curl_multi       |
 | `src/Bulk/BulkResult.php`              | Typed bulk result value object         |

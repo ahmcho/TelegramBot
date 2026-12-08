@@ -11,7 +11,7 @@ declare(strict_types=1);
  * NOTE: Add this bot to a group as an administrator to test these features.
  *
  * Modern features showcased:
- * - Unified API ($bot->api()->call(), $bot->messages())
+ * - Unified API ($bot->api()->call(), $bot->sendMessage())
  * - Auto-escaping for MarkdownV2 with special characters
  * - PHP 8.4+ features (strict types, proper typing)
  */
@@ -103,10 +103,10 @@ function handleStats(TelegramBot $bot, int $chatId): void
             'parse_mode' => 'MarkdownV2'
         ]);
     } catch (\Throwable $e) {
-        $bot->messages()->send([
-            'chat_id' => $chatId,
-            'text' => '❌ Error getting stats: ' . $e->getMessage()
-        ]);
+        $bot->sendMessage(
+            $chatId,
+            '❌ Error getting stats: ' . $e->getMessage()
+        );
     }
 }
 
@@ -147,10 +147,10 @@ function handleAdminList(TelegramBot $bot, int $chatId): void
             'parse_mode' => 'MarkdownV2'
         ]);
     } catch (\Throwable $e) {
-        $bot->messages()->send([
-            'chat_id' => $chatId,
-            'text' => '❌ Error getting admin list: ' . $e->getMessage()
-        ]);
+        $bot->sendMessage(
+            $chatId,
+            '❌ Error getting admin list: ' . $e->getMessage()
+        );
     }
 }
 
@@ -195,10 +195,10 @@ function handleChatInfo(TelegramBot $bot, int $chatId): void
             'parse_mode' => 'MarkdownV2'
         ]);
     } catch (\Throwable $e) {
-        $bot->messages()->send([
-            'chat_id' => $chatId,
-            'text' => '❌ Error getting chat info: ' . $e->getMessage()
-        ]);
+        $bot->sendMessage(
+            $chatId,
+            '❌ Error getting chat info: ' . $e->getMessage()
+        );
     }
 }
 
@@ -218,10 +218,10 @@ function handleMemberCount(TelegramBot $bot, int $chatId): void
             'parse_mode' => 'MarkdownV2'
         ]);
     } catch (\Throwable $e) {
-        $bot->messages()->send([
-            'chat_id' => $chatId,
-            'text' => '❌ Error getting member count: ' . $e->getMessage()
-        ]);
+        $bot->sendMessage(
+            $chatId,
+            '❌ Error getting member count: ' . $e->getMessage()
+        );
     }
 }
 
@@ -287,10 +287,10 @@ function handleUserInfo(TelegramBot $bot, int $chatId, int $userId): void
             'parse_mode' => 'MarkdownV2'
         ]);
     } catch (\Throwable $e) {
-        $bot->messages()->send([
-            'chat_id' => $chatId,
-            'text' => '❌ Error getting user info: ' . $e->getMessage()
-        ]);
+        $bot->sendMessage(
+            $chatId,
+            '❌ Error getting user info: ' . $e->getMessage()
+        );
     }
 }
 
@@ -313,15 +313,15 @@ function handleBan(TelegramBot $bot, int $chatId, int $userId, ?int $untilDate =
             $text .= "\n\n⏰ Until: " . date('Y-m-d H:i:s', $untilDate);
         }
 
-        $bot->messages()->send([
-            'chat_id' => $chatId,
-            'text' => $text
-        ]);
+        $bot->sendMessage(
+            $chatId,
+            $text
+        );
     } catch (\Throwable $e) {
-        $bot->messages()->send([
-            'chat_id' => $chatId,
-            'text' => '❌ Error banning user: ' . $e->getMessage()
-        ]);
+        $bot->sendMessage(
+            $chatId,
+            '❌ Error banning user: ' . $e->getMessage()
+        );
     }
 }
 
@@ -334,15 +334,15 @@ function handleUnban(TelegramBot $bot, int $chatId, int $userId): void
             'only_if_banned' => true
         ]);
 
-        $bot->messages()->send([
-            'chat_id' => $chatId,
-            'text' => '✅ User unbanned successfully!'
-        ]);
+        $bot->sendMessage(
+            $chatId,
+            '✅ User unbanned successfully!'
+        );
     } catch (\Throwable $e) {
-        $bot->messages()->send([
-            'chat_id' => $chatId,
-            'text' => '❌ Error unbanning user: ' . $e->getMessage()
-        ]);
+        $bot->sendMessage(
+            $chatId,
+            '❌ Error unbanning user: ' . $e->getMessage()
+        );
     }
 }
 
@@ -355,15 +355,15 @@ function handleRestrict(TelegramBot $bot, int $chatId, int $userId, array $permi
             'permissions' => $permissions
         ]);
 
-        $bot->messages()->send([
-            'chat_id' => $chatId,
-            'text' => '⛔ User restricted successfully!'
-        ]);
+        $bot->sendMessage(
+            $chatId,
+            '⛔ User restricted successfully!'
+        );
     } catch (\Throwable $e) {
-        $bot->messages()->send([
-            'chat_id' => $chatId,
-            'text' => '❌ Error restricting user: ' . $e->getMessage()
-        ]);
+        $bot->sendMessage(
+            $chatId,
+            '❌ Error restricting user: ' . $e->getMessage()
+        );
     }
 }
 
@@ -375,15 +375,15 @@ function handlePromote(TelegramBot $bot, int $chatId, int $userId, array $rights
             'user_id' => $userId
         ], $rights));
 
-        $bot->messages()->send([
-            'chat_id' => $chatId,
-            'text' => '⬆️ User promoted to administrator!'
-        ]);
+        $bot->sendMessage(
+            $chatId,
+            '⬆️ User promoted to administrator!'
+        );
     } catch (\Throwable $e) {
-        $bot->messages()->send([
-            'chat_id' => $chatId,
-            'text' => '❌ Error promoting user: ' . $e->getMessage()
-        ]);
+        $bot->sendMessage(
+            $chatId,
+            '❌ Error promoting user: ' . $e->getMessage()
+        );
     }
 }
 
@@ -395,15 +395,15 @@ function handleKick(TelegramBot $bot, int $chatId, int $userId): void
             'user_id' => $userId
         ]);
 
-        $bot->messages()->send([
-            'chat_id' => $chatId,
-            'text' => '👢 User kicked from the chat!'
-        ]);
+        $bot->sendMessage(
+            $chatId,
+            '👢 User kicked from the chat!'
+        );
     } catch (\Throwable $e) {
-        $bot->messages()->send([
-            'chat_id' => $chatId,
-            'text' => '❌ Error kicking user: ' . $e->getMessage()
-        ]);
+        $bot->sendMessage(
+            $chatId,
+            '❌ Error kicking user: ' . $e->getMessage()
+        );
     }
 }
 
@@ -435,15 +435,15 @@ function handleMute(TelegramBot $bot, int $chatId, int $userId, int $duration): 
             ? round($duration / 3600) . ' hours'
             : round($duration / 60) . ' minutes';
 
-        $bot->messages()->send([
-            'chat_id' => $chatId,
-            'text' => '🔇 User muted for ' . $durationText . '!'
-        ]);
+        $bot->sendMessage(
+            $chatId,
+            '🔇 User muted for ' . $durationText . '!'
+        );
     } catch (\Throwable $e) {
-        $bot->messages()->send([
-            'chat_id' => $chatId,
-            'text' => '❌ Error muting user: ' . $e->getMessage()
-        ]);
+        $bot->sendMessage(
+            $chatId,
+            '❌ Error muting user: ' . $e->getMessage()
+        );
     }
 }
 
@@ -456,15 +456,15 @@ function handlePinMessage(TelegramBot $bot, int $chatId, int $messageId, bool $d
             'disable_notification' => $disableNotification
         ]);
 
-        $bot->messages()->send([
-            'chat_id' => $chatId,
-            'text' => '📌 Message pinned successfully!'
-        ]);
+        $bot->sendMessage(
+            $chatId,
+            '📌 Message pinned successfully!'
+        );
     } catch (\Throwable $e) {
-        $bot->messages()->send([
-            'chat_id' => $chatId,
-            'text' => '❌ Error pinning message: ' . $e->getMessage()
-        ]);
+        $bot->sendMessage(
+            $chatId,
+            '❌ Error pinning message: ' . $e->getMessage()
+        );
     }
 }
 
@@ -482,15 +482,15 @@ function handleUnpinMessage(TelegramBot $bot, int $chatId, ?int $messageId = nul
             $text = '📍 All messages unpinned successfully!';
         }
 
-        $bot->messages()->send([
-            'chat_id' => $chatId,
-            'text' => $text
-        ]);
+        $bot->sendMessage(
+            $chatId,
+            $text
+        );
     } catch (\Throwable $e) {
-        $bot->messages()->send([
-            'chat_id' => $chatId,
-            'text' => '❌ Error unpinning: ' . $e->getMessage()
-        ]);
+        $bot->sendMessage(
+            $chatId,
+            '❌ Error unpinning: ' . $e->getMessage()
+        );
     }
 }
 
@@ -502,15 +502,15 @@ function handleSetChatTitle(TelegramBot $bot, int $chatId, string $title): void
             'title' => $title
         ]);
 
-        $bot->messages()->send([
-            'chat_id' => $chatId,
-            'text' => '✅ Chat title changed to: ' . $title
-        ]);
+        $bot->sendMessage(
+            $chatId,
+            '✅ Chat title changed to: ' . $title
+        );
     } catch (\Throwable $e) {
-        $bot->messages()->send([
-            'chat_id' => $chatId,
-            'text' => '❌ Error changing title: ' . $e->getMessage()
-        ]);
+        $bot->sendMessage(
+            $chatId,
+            '❌ Error changing title: ' . $e->getMessage()
+        );
     }
 }
 
@@ -522,15 +522,15 @@ function handleSetChatDescription(TelegramBot $bot, int $chatId, string $descrip
             'description' => $description
         ]);
 
-        $bot->messages()->send([
-            'chat_id' => $chatId,
-            'text' => '✅ Chat description updated!'
-        ]);
+        $bot->sendMessage(
+            $chatId,
+            '✅ Chat description updated!'
+        );
     } catch (\Throwable $e) {
-        $bot->messages()->send([
-            'chat_id' => $chatId,
-            'text' => '❌ Error updating description: ' . $e->getMessage()
-        ]);
+        $bot->sendMessage(
+            $chatId,
+            '❌ Error updating description: ' . $e->getMessage()
+        );
     }
 }
 
@@ -642,10 +642,10 @@ try {
                                     $userId = $message['reply_to_message']['from']['id'];
                                     handleUserInfo($bot, $chatId, $userId);
                                 } elseif (!empty($args[0]) && strpos($args[0], '@') === 0) {
-                                    $bot->messages()->send([
-                                        'chat_id' => $chatId,
-                                        'text' => '⚠️ Please reply to a user\'s message to get their info.'
-                                    ]);
+                                    $bot->sendMessage(
+                                        $chatId,
+                                        '⚠️ Please reply to a user\'s message to get their info.'
+                                    );
                                 } else {
                                     handleChatInfo($bot, $chatId);
                                 }
@@ -661,10 +661,10 @@ try {
                                         handleBan($bot, $chatId, $userId);
                                     }
                                 } else {
-                                    $bot->messages()->send([
-                                        'chat_id' => $chatId,
-                                        'text' => '⚠️ Please reply to a user\'s message to ban them.'
-                                    ]);
+                                    $bot->sendMessage(
+                                        $chatId,
+                                        '⚠️ Please reply to a user\'s message to ban them.'
+                                    );
                                 }
                                 break;
 
@@ -673,10 +673,10 @@ try {
                                     $userId = $message['reply_to_message']['from']['id'];
                                     handleUnban($bot, $chatId, $userId);
                                 } else {
-                                    $bot->messages()->send([
-                                        'chat_id' => $chatId,
-                                        'text' => '⚠️ Please reply to a user\'s message to unban them.'
-                                    ]);
+                                    $bot->sendMessage(
+                                        $chatId,
+                                        '⚠️ Please reply to a user\'s message to unban them.'
+                                    );
                                 }
                                 break;
 
@@ -685,10 +685,10 @@ try {
                                     $userId = $message['reply_to_message']['from']['id'];
                                     handleKick($bot, $chatId, $userId);
                                 } else {
-                                    $bot->messages()->send([
-                                        'chat_id' => $chatId,
-                                        'text' => '⚠️ Please reply to a user\'s message to kick them.'
-                                    ]);
+                                    $bot->sendMessage(
+                                        $chatId,
+                                        '⚠️ Please reply to a user\'s message to kick them.'
+                                    );
                                 }
                                 break;
 
@@ -698,10 +698,10 @@ try {
                                     $duration = isset($args[0]) ? (int)$args[0] * 60 : 3600; // Default 1 hour
                                     handleMute($bot, $chatId, $userId, $duration);
                                 } else {
-                                    $bot->messages()->send([
-                                        'chat_id' => $chatId,
-                                        'text' => '⚠️ Please reply to a user\'s message to mute them.'
-                                    ]);
+                                    $bot->sendMessage(
+                                        $chatId,
+                                        '⚠️ Please reply to a user\'s message to mute them.'
+                                    );
                                 }
                                 break;
 
@@ -717,10 +717,10 @@ try {
                                         'can_promote_members' => false
                                     ]);
                                 } else {
-                                    $bot->messages()->send([
-                                        'chat_id' => $chatId,
-                                        'text' => '⚠️ Please reply to a user\'s message to promote them.'
-                                    ]);
+                                    $bot->sendMessage(
+                                        $chatId,
+                                        '⚠️ Please reply to a user\'s message to promote them.'
+                                    );
                                 }
                                 break;
 
@@ -735,10 +735,10 @@ try {
                                         'can_pin_messages' => false
                                     ]);
                                 } else {
-                                    $bot->messages()->send([
-                                        'chat_id' => $chatId,
-                                        'text' => '⚠️ Please reply to a user\'s message to demote them.'
-                                    ]);
+                                    $bot->sendMessage(
+                                        $chatId,
+                                        '⚠️ Please reply to a user\'s message to demote them.'
+                                    );
                                 }
                                 break;
 
@@ -747,10 +747,10 @@ try {
                                     $messageId = $replyToMessage['message_id'];
                                     handlePinMessage($bot, $chatId, $messageId, false);
                                 } else {
-                                    $bot->messages()->send([
-                                        'chat_id' => $chatId,
-                                        'text' => '⚠️ Please reply to a message to pin it.'
-                                    ]);
+                                    $bot->sendMessage(
+                                        $chatId,
+                                        '⚠️ Please reply to a message to pin it.'
+                                    );
                                 }
                                 break;
 
@@ -759,10 +759,10 @@ try {
                                     $messageId = $replyToMessage['message_id'];
                                     handleUnpinMessage($bot, $chatId, $messageId);
                                 } else {
-                                    $bot->messages()->send([
-                                        'chat_id' => $chatId,
-                                        'text' => '⚠️ Please reply to a message to unpin it, or use /unpinall to unpin all.'
-                                    ]);
+                                    $bot->sendMessage(
+                                        $chatId,
+                                        '⚠️ Please reply to a message to unpin it, or use /unpinall to unpin all.'
+                                    );
                                 }
                                 break;
 
@@ -775,10 +775,10 @@ try {
                                 if (!empty($title)) {
                                     handleSetChatTitle($bot, $chatId, $title);
                                 } else {
-                                    $bot->messages()->send([
-                                        'chat_id' => $chatId,
-                                        'text' => '⚠️ Please provide a title. Usage: /title <new title>'
-                                    ]);
+                                    $bot->sendMessage(
+                                        $chatId,
+                                        '⚠️ Please provide a title. Usage: /title <new title>'
+                                    );
                                 }
                                 break;
 
@@ -787,18 +787,18 @@ try {
                                 if (!empty($description)) {
                                     handleSetChatDescription($bot, $chatId, $description);
                                 } else {
-                                    $bot->messages()->send([
-                                        'chat_id' => $chatId,
-                                        'text' => '⚠️ Please provide a description. Usage: /desc <new description>'
-                                    ]);
+                                    $bot->sendMessage(
+                                        $chatId,
+                                        '⚠️ Please provide a description. Usage: /desc <new description>'
+                                    );
                                 }
                                 break;
 
                             default:
-                                $bot->messages()->send([
-                                    'chat_id' => $chatId,
-                                    'text' => 'Unknown command: ' . $command . "\nType /help to see available commands."
-                                ]);
+                                $bot->sendMessage(
+                                    $chatId,
+                                    'Unknown command: ' . $command . "\nType /help to see available commands."
+                                );
                         }
                     }
                 }

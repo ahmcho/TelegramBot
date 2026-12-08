@@ -72,10 +72,10 @@ class TelegramBotE2eTest extends TestCase
     {
         $testText = 'E2E Test Message ' . time();
 
-        $result = $this->bot->messages()->send([
-            'chat_id' => $this->testChatId,
-            'text' => $testText
-        ]);
+        $result = $this->bot->sendMessage(
+            $this->testChatId,
+            $testText
+        );
 
         $this->assertArrayHasKey('message_id', $result);
     }
@@ -85,11 +85,13 @@ class TelegramBotE2eTest extends TestCase
      */
     public function testSendMessageWithMarkdownV2Formatting(): void
     {
-        $result = $this->bot->messages()->send([
-            'chat_id' => $this->testChatId,
-            'text' => '*Bold* and _italic_ text',
-            'parse_mode' => 'MarkdownV2'
-        ]);
+        $result = $this->bot->sendMessage(
+            $this->testChatId,
+            '*Bold* and _italic_ text',
+            [
+                'parse_mode' => 'MarkdownV2',
+            ]
+        );
 
         $this->assertArrayHasKey('message_id', $result);
     }
@@ -99,11 +101,13 @@ class TelegramBotE2eTest extends TestCase
      */
     public function testSendMessageWithHTMLFormatting(): void
     {
-        $result = $this->bot->messages()->send([
-            'chat_id' => $this->testChatId,
-            'text' => '<b>Bold</b> and <i>italic</i> text',
-            'parse_mode' => 'HTML'
-        ]);
+        $result = $this->bot->sendMessage(
+            $this->testChatId,
+            '<b>Bold</b> and <i>italic</i> text',
+            [
+                'parse_mode' => 'HTML',
+            ]
+        );
 
         $this->assertArrayHasKey('message_id', $result);
     }
@@ -113,18 +117,18 @@ class TelegramBotE2eTest extends TestCase
      */
     public function testEditMessageSucceeds(): void
     {
-        $sent = $this->bot->messages()->send([
-            'chat_id' => $this->testChatId,
-            'text' => 'Original message'
-        ]);
+        $sent = $this->bot->sendMessage(
+            $this->testChatId,
+            'Original message'
+        );
 
         sleep(1);
 
-        $edited = $this->bot->messages()->editText([
-            'chat_id' => $this->testChatId,
-            'message_id' => $sent['message_id'],
-            'text' => 'Edited message'
-        ]);
+        $edited = $this->bot->editMessageText(
+            $this->testChatId,
+            $sent['message_id'],
+            'Edited message'
+        );
 
         $this->assertSame($sent['message_id'], $edited['message_id']);
     }
@@ -134,10 +138,10 @@ class TelegramBotE2eTest extends TestCase
      */
     public function testDeleteMessageSucceeds(): void
     {
-        $sent = $this->bot->messages()->send([
-            'chat_id' => $this->testChatId,
-            'text' => 'Message to delete'
-        ]);
+        $sent = $this->bot->sendMessage(
+            $this->testChatId,
+            'Message to delete'
+        );
 
         sleep(1);
 
@@ -161,11 +165,13 @@ class TelegramBotE2eTest extends TestCase
             )
             ->build();
 
-        $result = $this->bot->messages()->send([
-            'chat_id' => $this->testChatId,
-            'text' => 'Message with inline keyboard',
-            'reply_markup' => $keyboard
-        ]);
+        $result = $this->bot->sendMessage(
+            $this->testChatId,
+            'Message with inline keyboard',
+            [
+                'reply_markup' => $keyboard,
+            ]
+        );
 
         $this->assertArrayHasKey('message_id', $result);
     }
@@ -180,11 +186,13 @@ class TelegramBotE2eTest extends TestCase
             ->addRow(Button::text('Option 1'), Button::text('Option 2'))
             ->build();
 
-        $result = $this->bot->messages()->send([
-            'chat_id' => $this->testChatId,
-            'text' => 'Message with reply keyboard',
-            'reply_markup' => $keyboard
-        ]);
+        $result = $this->bot->sendMessage(
+            $this->testChatId,
+            'Message with reply keyboard',
+            [
+                'reply_markup' => $keyboard,
+            ]
+        );
 
         $this->assertArrayHasKey('message_id', $result);
     }
@@ -209,10 +217,10 @@ class TelegramBotE2eTest extends TestCase
     {
         $this->expectException(\AhmCho\Telegram\Exception\ApiException::class);
 
-        $this->bot->messages()->send([
-            'chat_id' => 'invalid_chat_id',
-            'text' => 'Test'
-        ]);
+        $this->bot->sendMessage(
+            'invalid_chat_id',
+            'Test'
+        );
     }
 
     /**
@@ -226,10 +234,10 @@ class TelegramBotE2eTest extends TestCase
         $this->bot->commands()
             ->register('test', function () use (&$executed, $chatId) {
                 $executed = true;
-                $this->bot->messages()->send([
-                    'chat_id' => $chatId,
-                    'text' => 'Test command executed'
-                ]);
+                $this->bot->sendMessage(
+                    $chatId,
+                    'Test command executed'
+                );
             });
 
         $handled = $this->bot->commands()->handleUpdate([
@@ -253,10 +261,10 @@ class TelegramBotE2eTest extends TestCase
         $this->expectException(\AhmCho\Telegram\Exception\ApiException::class);
 
         $this->bot->executeWithRetry(
-            fn() => $this->bot->messages()->send([
-                'chat_id' => 999999999,
-                'text' => 'Test'
-            ]),
+            fn() => $this->bot->sendMessage(
+                999999999,
+                'Test'
+            ),
             ['max_retries' => 1]
         );
     }
@@ -287,7 +295,6 @@ class TelegramBotE2eTest extends TestCase
      */
     public function testServiceAccessorsReturnCorrectTypes(): void
     {
-        $this->assertInstanceOf(\AhmCho\Telegram\Api\Methods\MessageService::class, $this->bot->messages());
         $this->assertInstanceOf(\AhmCho\Telegram\Api\Methods\MediaService::class, $this->bot->media());
         $this->assertInstanceOf(\AhmCho\Telegram\Api\ApiService::class, $this->bot->api());
         $this->assertInstanceOf(\AhmCho\Telegram\Api\Methods\InlineService::class, $this->bot->inline());

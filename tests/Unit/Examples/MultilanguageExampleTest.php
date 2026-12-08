@@ -302,11 +302,13 @@ final class MultilanguageExampleTest extends TestCase
             )
             ->addRow(Button::text($this->translator->get('menu_about')));
 
-        $this->bot->messages()->send([
-            'chat_id' => 123,
-            'text' => $this->translator->get('welcome'),
-            'reply_markup' => $builder->build(),
-        ]);
+        $this->bot->sendMessage(
+            123,
+            $this->translator->get('welcome'),
+            [
+                'reply_markup' => $builder->build(),
+            ]
+        );
 
         $markup = $builder->toArray();
 
@@ -357,10 +359,10 @@ final class MultilanguageExampleTest extends TestCase
 
         $this->translator->setLanguage('de');
 
-        $this->bot->messages()->send([
-            'chat_id' => 123,
-            'text' => $this->translator->get('language_changed'),
-        ]);
+        $this->bot->sendMessage(
+            123,
+            $this->translator->get('language_changed')
+        );
 
         $this->bot->api()->call(ApiMethod::AnswerCallbackQuery, ['callback_query_id' => 'cq_de']);
 
@@ -390,10 +392,10 @@ final class MultilanguageExampleTest extends TestCase
 
         $languages = $this->translator->getLanguages();
 
-        $this->bot->messages()->send([
-            'chat_id' => 200,
-            'text' => $this->translator->get('language_set') . ($languages[$detected] ?? ''),
-        ]);
+        $this->bot->sendMessage(
+            200,
+            $this->translator->get('language_set') . ($languages[$detected] ?? '')
+        );
 
         $request = $this->mockClient->getLastRequest();
         $this->assertStringContainsString('Español', $request['params']['text']);

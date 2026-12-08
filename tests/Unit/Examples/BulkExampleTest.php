@@ -48,7 +48,7 @@ final class BulkExampleTest extends TestCase
         $this->mockClient->setResponse(['message_id' => 2]);
         $this->mockClient->setResponse(['message_id' => 3]);
 
-        $result = $this->bot->messages()->sendBulk([
+        $result = $this->bot->sendBulk([
             ['chat_id' => 111, 'text' => 'Message 1'],
             ['chat_id' => 222, 'text' => 'Message 2'],
             ['chat_id' => 333, 'text' => 'Message 3'],
@@ -68,7 +68,7 @@ final class BulkExampleTest extends TestCase
         $this->mockClient->setResponse(['message_id' => 3]);
 
         // Use botNoThrow so BulkSendException is not thrown on partial failure
-        $result = $this->botNoThrow->messages()->sendBulk([
+        $result = $this->botNoThrow->sendBulk([
             ['chat_id' => 111, 'text' => 'OK message'],
             ['chat_id' => -999, 'text' => 'Bad chat'],
             ['chat_id' => 333, 'text' => 'Another OK'],
@@ -85,7 +85,7 @@ final class BulkExampleTest extends TestCase
         $this->mockClient->setResponse(['message_id' => 10]);
         $this->mockClient->setResponse(['message_id' => 11]);
 
-        $result = $this->bot->messages()->sendBulk([
+        $result = $this->bot->sendBulk([
             ['chat_id' => 100, 'text' => 'Hi 100'],
             ['chat_id' => 200, 'text' => 'Hi 200'],
         ]);
@@ -105,7 +105,7 @@ final class BulkExampleTest extends TestCase
         $this->mockClient->setResponse(['message_id' => 22]);
 
         $chatIds = [111, 222, 333];
-        $result = $this->bot->messages()->broadcast($chatIds, 'Announcement!');
+        $result = $this->bot->broadcast($chatIds, 'Announcement!');
 
         $this->assertInstanceOf(BulkResult::class, $result);
         $this->assertSame(3, $result->total);
@@ -117,7 +117,7 @@ final class BulkExampleTest extends TestCase
         $this->mockClient->setResponse(['message_id' => 30]);
         $this->mockClient->setResponse(['message_id' => 31]);
 
-        $this->bot->messages()->broadcast(
+        $this->bot->broadcast(
             [100, 200],
             'Important! Great deal.',
             ['parse_mode' => 'MarkdownV2']
@@ -136,7 +136,7 @@ final class BulkExampleTest extends TestCase
         $this->mockClient->setResponse(['message_id' => 40]);
         $this->mockClient->setResponse(['message_id' => 41]);
 
-        $result = $this->bot->messages()->sendBulk([
+        $result = $this->bot->sendBulk([
             ['chat_id' => 1, 'text' => 'msg1'],
             ['chat_id' => 2, 'text' => 'msg2'],
         ]);
@@ -146,7 +146,7 @@ final class BulkExampleTest extends TestCase
 
     public function test_sendBulk_empty_array_returns_empty_result(): void
     {
-        $result = $this->bot->messages()->sendBulk([]);
+        $result = $this->bot->sendBulk([]);
 
         $this->assertSame(0, $result->total);
         $this->assertSame(0, $result->successful);
@@ -156,7 +156,7 @@ final class BulkExampleTest extends TestCase
 
     public function test_broadcast_empty_chat_list_returns_empty_result(): void
     {
-        $result = $this->bot->messages()->broadcast([], 'Nobody receives this');
+        $result = $this->bot->broadcast([], 'Nobody receives this');
 
         $this->assertSame(0, $result->total);
     }
@@ -168,7 +168,7 @@ final class BulkExampleTest extends TestCase
 
         $formattedText = '*Bold announcement* — already formatted!';
 
-        $this->bot->messages()->sendBulkRaw([
+        $this->bot->sendBulkRaw([
             ['chat_id' => 100, 'text' => $formattedText, 'parse_mode' => 'MarkdownV2'],
             ['chat_id' => 200, 'text' => $formattedText, 'parse_mode' => 'MarkdownV2'],
         ]);
@@ -185,7 +185,7 @@ final class BulkExampleTest extends TestCase
         $this->mockClient->setException(new HttpClientException('Chat not found'));
 
         // Use botNoThrow so BulkSendException is not thrown
-        $result = $this->botNoThrow->messages()->sendBulk([
+        $result = $this->botNoThrow->sendBulk([
             ['chat_id' => -1, 'text' => 'bad1'],
             ['chat_id' => -2, 'text' => 'bad2'],
         ]);
@@ -205,7 +205,7 @@ final class BulkExampleTest extends TestCase
             ['chat_id' => 888, 'text' => 'msg to 888'],
         ];
 
-        $result = $this->bot->messages()->sendBulk($messages);
+        $result = $this->bot->sendBulk($messages);
 
         $this->assertSame(777, $result->results[0]['chat_id']);
         $this->assertSame(888, $result->results[1]['chat_id']);

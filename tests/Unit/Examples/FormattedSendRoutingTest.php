@@ -7,7 +7,7 @@ namespace AhmCho\Telegram\Tests\Unit\Examples;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Regression: messages()->send() and messages()->editText() escape their text
+ * Regression: $bot->sendMessage() and $bot->editMessageText() escape their text
  * when parse_mode is MarkdownV2. Text built with formatter()->bold() already
  * carries MarkdownV2 markers, so passing it through those methods prints the
  * markers as literal asterisks (seen live in menu.php, admin.php and
@@ -27,7 +27,7 @@ final class FormattedSendRoutingTest extends TestCase
         'code', 'pre', 'link', 'mention', 'hashtag',
     ];
 
-    public function test_formatted_text_is_never_sent_through_auto_escaping_messages(): void
+    public function test_formatted_text_is_never_sent_through_auto_escaping_sends(): void
     {
         $root = dirname(__DIR__, 3);
         $offenders = [];
@@ -41,7 +41,7 @@ final class FormattedSendRoutingTest extends TestCase
         $this->assertSame(
             [],
             $offenders,
-            'Formatted MarkdownV2 text must use api()->call(), not messages()->send/editText'
+            'Formatted MarkdownV2 text must use api()->call(), not sendMessage/editMessageText'
         );
     }
 
@@ -49,8 +49,7 @@ final class FormattedSendRoutingTest extends TestCase
     {
         $direct = <<<'PHP'
 <?php
-$bot->messages()->send([
-    'text' => $bot->formatter()->bold('x'),
+$bot->sendMessage(1, $bot->formatter()->bold('x'), [
     'parse_mode' => 'MarkdownV2',
 ]);
 PHP;
@@ -58,19 +57,19 @@ PHP;
 <?php
 $f = $bot->formatter();
 $text = $f->bold('x') . "\n\n" . $f->escape('y');
-$bot->messages()->editText(['text' => $text, 'parse_mode' => 'MarkdownV2']);
+$bot->editMessageText(1, 2, $text, ['parse_mode' => 'MarkdownV2']);
 PHP;
         $fixed = <<<'PHP'
 <?php
 $f = $bot->formatter();
 $text = $f->bold('x') . "\n\n" . $f->escape('y');
 $bot->api()->call(ApiMethod::SendMessage, ['text' => $text, 'parse_mode' => 'MarkdownV2']);
-$bot->messages()->send(['text' => 'plain', 'parse_mode' => 'MarkdownV2']);
+$bot->sendMessage(1, 'plain', ['parse_mode' => 'MarkdownV2']);
 PHP;
 
         $handTypedCode = <<<'PHP'
 <?php
-$bot->messages()->send(['text' => 'ID: `abc`', 'parse_mode' => 'MarkdownV2']);
+$bot->sendMessage(1, 'ID: `abc`', ['parse_mode' => 'MarkdownV2']);
 PHP;
 
         $this->assertSame([2], self::findOffenders($handTypedCode));
@@ -80,7 +79,7 @@ PHP;
     }
 
     /**
-     * Returns the line numbers of messages()->send(...) / editText(...) calls
+     * Returns the line numbers of sendMessage(...) / editMessageText(...) calls
      * whose arguments contain both MarkdownV2 and formatter output.
      *
      * @return list<int>
@@ -94,19 +93,13 @@ PHP;
 
         for ($i = 0; $i < $count; $i++) {
             $method = $tokens[$i];
-            if (!is_array($method) || $method[0] !== T_STRING || !in_array($method[1], ['send', 'editText'], true)) {
+            if (!is_array($method) || $method[0] !== T_STRING || !in_array($method[1], ['sendMessage', 'editMessageText'], true)) {
                 continue;
             }
 
-            // Pattern: messages ( ) -> send (
+            // Pattern: $bot -> sendMessage (
             $arrow = self::previousSignificant($tokens, $i);
             if ($arrow === null || !self::is($tokens[$arrow], T_OBJECT_OPERATOR)) {
-                continue;
-            }
-            $close = self::previousSignificant($tokens, $arrow);
-            $open = $close === null ? null : self::previousSignificant($tokens, $close);
-            $name = $open === null ? null : self::previousSignificant($tokens, $open);
-            if ($name === null || !self::is($tokens[$name], T_STRING, 'messages')) {
                 continue;
             }
 

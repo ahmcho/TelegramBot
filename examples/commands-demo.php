@@ -38,11 +38,13 @@ try {
     // Register commands using the command handler
     $bot->commands()
         ->register('start', function ($bot, $chatId, $args) {
-            $bot->messages()->send([
-                'chat_id' => $chatId,
-                'text' => '👋 Welcome! Use /help to see available commands.',
-                'parse_mode' => 'MarkdownV2'
-            ]);
+            $bot->sendMessage(
+                $chatId,
+                '👋 Welcome! Use /help to see available commands.',
+                [
+                    'parse_mode' => 'MarkdownV2',
+                ]
+            );
         }, 'Start the bot and see this message')
 
         ->register('help', function ($bot, $chatId, $args) {
@@ -51,54 +53,58 @@ try {
 
         ->register('ping', function ($bot, $chatId, $args) {
             $start = microtime(true);
-            $bot->messages()->send([
-                'chat_id' => $chatId,
-                'text' => '🏓 Pong! Took ' . number_format((microtime(true) - $start) * 1000, 2) . 'ms'
-            ]);
+            $bot->sendMessage(
+                $chatId,
+                '🏓 Pong! Took ' . number_format((microtime(true) - $start) * 1000, 2) . 'ms'
+            );
         }, 'Check bot response time')
 
         ->register('echo', function ($bot, $chatId, $args) {
             $text = implode(' ', $args);
             if (empty($text)) {
-                $bot->messages()->send([
-                    'chat_id' => $chatId,
-                    'text' => 'Usage: /echo <text to echo>'
-                ]);
+                $bot->sendMessage(
+                    $chatId,
+                    'Usage: /echo <text to echo>'
+                );
                 return;
             }
-            $bot->messages()->send([
-                'chat_id' => $chatId,
-                'text' => "🔊 You said: $text",
-                'parse_mode' => 'MarkdownV2'
-            ]);
+            $bot->sendMessage(
+                $chatId,
+                "🔊 You said: $text",
+                [
+                    'parse_mode' => 'MarkdownV2',
+                ]
+            );
         }, 'Echo back your message')
 
         ->register('info', function ($bot, $chatId, $args) {
             $me = $bot->api()->call(ApiMethod::GetMe);
-            $bot->messages()->send([
-                'chat_id' => $chatId,
-                'text' => "ℹ️ *Bot Information*\n\n"
+            $bot->sendMessage(
+                $chatId,
+                "ℹ️ *Bot Information*\n\n"
                     . "Name: {$me['first_name']}\n"
                     . "Username: @{$me['username']}\n"
                     . "Can join groups: " . ($me['can_join_groups'] ? 'Yes' : 'No') . "\n"
                     . "Can read all group messages: " . ($me['can_read_all_group_messages'] ? 'Yes' : 'No'),
-                'parse_mode' => 'MarkdownV2'
-            ]);
+                [
+                    'parse_mode' => 'MarkdownV2',
+                ]
+            );
         }, 'Get bot information')
 
         ->register('time', function ($bot, $chatId, $args) {
             $timezone = $args[0] ?? 'UTC';
             try {
                 $date = new \DateTime('now', new \DateTimeZone($timezone));
-                $bot->messages()->send([
-                    'chat_id' => $chatId,
-                    'text' => "🕐 Current time in $timezone:\n" . $date->format('Y-m-d H:i:s')
-                ]);
+                $bot->sendMessage(
+                    $chatId,
+                    "🕐 Current time in $timezone:\n" . $date->format('Y-m-d H:i:s')
+                );
             } catch (\Exception $e) {
-                $bot->messages()->send([
-                    'chat_id' => $chatId,
-                    'text' => "⚠️ Invalid timezone: $timezone"
-                ]);
+                $bot->sendMessage(
+                    $chatId,
+                    "⚠️ Invalid timezone: $timezone"
+                );
             }
         }, 'Get current time (usage: /time [timezone])')
 
@@ -110,10 +116,10 @@ try {
 
         // Set default handler for unknown commands
         ->setDefault(function ($bot, $chatId, $command, $args) {
-            $bot->messages()->send([
-                'chat_id' => $chatId,
-                'text' => "❓ Unknown command: /$command\n\nType /help to see available commands."
-            ]);
+            $bot->sendMessage(
+                $chatId,
+                "❓ Unknown command: /$command\n\nType /help to see available commands."
+            );
         });
 
     echo "Registered commands:\n";
@@ -148,10 +154,10 @@ try {
 
                     if (!empty($text)) {
                         echo "[{$chatId}] Message: $text\n";
-                        $bot->messages()->send([
-                            'chat_id' => $chatId,
-                            'text' => 'Send /help to see available commands.'
-                        ]);
+                        $bot->sendMessage(
+                            $chatId,
+                            'Send /help to see available commands.'
+                        );
                     }
                 }
             }

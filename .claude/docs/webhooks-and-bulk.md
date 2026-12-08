@@ -23,7 +23,10 @@ $update = $bot->getWebhookUpdates();
 if ($update && isset($update['message'])) {
     $chatId = $update['message']['chat']['id'];
     $text = $update['message']['text'] ?? '';
-    $bot->messages()->send(['chat_id' => $chatId, 'text' => "You said: $text"]);
+    $bot->sendMessage(
+        $chatId,
+        "You said: $text"
+    );
 }
 ```
 
@@ -32,7 +35,10 @@ if ($update && isset($update['message'])) {
 ```php
 $bot->commands()
     ->register('start', function(TelegramBot $bot, int $chatId, array $args) {
-        $bot->messages()->send(['chat_id' => $chatId, 'text' => 'Welcome!']);
+        $bot->sendMessage(
+            $chatId,
+            'Welcome!'
+        );
     }, 'Start the bot')
     ->register('help', function(TelegramBot $bot, int $chatId, array $args) {
         $bot->commands()->sendHelp($chatId);
@@ -57,7 +63,7 @@ $messages = [
     ['chat_id' => 456, 'text' => 'Hello 2'],
 ];
 
-$result = $bot->messages()->sendBulk($messages);
+$result = $bot->sendBulk($messages);
 echo $result->getSuccessRate() . '%';
 ```
 
@@ -65,7 +71,7 @@ echo $result->getSuccessRate() . '%';
 
 ```php
 $chatIds = [123, 456, 789];
-$result = $bot->messages()->broadcast($chatIds, 'Announcement!');
+$result = $bot->broadcast($chatIds, 'Announcement!');
 ```
 
 ## Testing

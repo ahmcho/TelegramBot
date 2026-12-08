@@ -6,7 +6,7 @@ Modern, dependency-free PHP 8.5+ Telegram Bot Framework with a clean, single-rou
 
 Namespace root: `AhmCho\Telegram`
 
-Everything goes through the `TelegramBot` facade (`src/Bot/TelegramBot.php`). Every Telegram method is reached through `api()->call(ApiMethod::X, $params)`. The facade also exposes accessors for the areas with real logic: `messages()`, `media()`, `inline()`, plus `commands()`, `formatter()`, and `getLogger()`. Don't instantiate service classes directly.
+Everything goes through the `TelegramBot` facade (`src/Bot/TelegramBot.php`). Every Telegram method is reached through `api()->call(ApiMethod::X, $params)`. The common ones also have typed facade methods (`sendMessage()`, `sendPhoto()`, `editMessageText()`, ...) that escape MarkdownV2 and call `api()->call()` underneath. The facade also exposes `media()`, `inline()`, `commands()`, `formatter()`, and `getLogger()`. Don't instantiate service classes directly.
 
 ## Reference Docs
 
@@ -15,7 +15,7 @@ This file stays short on purpose. Detailed reference material lives in `.claude/
 | Doc | Covers |
 | --- | --- |
 | [.claude/docs/architecture.md](.claude/docs/architecture.md) | Layer diagram, design patterns, full directory tree, critical-files table |
-| [.claude/docs/api-reference.md](.claude/docs/api-reference.md) | Facade accessors and retry, the three service classes (Message, Media, Inline), CommandHandler, ApiService, Bulk, Configuration, Logging, Exceptions |
+| [.claude/docs/api-reference.md](.claude/docs/api-reference.md) | Facade typed methods and accessors, retry, MediaService, InlineService, CommandHandler, ApiService, Bulk, Configuration, Logging, Exceptions |
 | [.claude/docs/formatting-and-keyboards.md](.claude/docs/formatting-and-keyboards.md) | `TextFormatterInterface`, MarkdownV2Formatter, HtmlFormatter, InlineKeyboardBuilder, ReplyKeyboardBuilder |
 | [.claude/docs/webhooks-and-bulk.md](.claude/docs/webhooks-and-bulk.md) | Webhook setup/handling, CommandHandler usage, sendBulk/broadcast examples, running tests |
 | [.claude/docs/extending.md](.claude/docs/extending.md) | Where logic belongs, what to avoid, how to add API methods/services safely, code conventions |
@@ -49,8 +49,9 @@ See [.claude/docs/architecture.md](.claude/docs/architecture.md) for the full tr
 
 ## Golden Rules
 
-- Use `TelegramBot` accessors, and never instantiate `Api/Methods/*` classes directly. Call Telegram methods through `$bot->api()->call(ApiMethod::X, ...)`. Don't add a service class that only forwards parameters.
-- `MessageService` and `MediaService` auto-escape `text`/`caption` when `parse_mode => 'MarkdownV2'`. For text that is already MarkdownV2-formatted, use `api()->call()`, which never escapes. Bulk raw twins (`sendBulkRaw`, `broadcastRaw`) exist for fan-out.
+- Use the `TelegramBot` typed methods and accessors. Never instantiate `Api/Methods/*` classes directly. Call Telegram methods without a typed method through `$bot->api()->call(ApiMethod::X, ...)`. Don't add a service class that only forwards parameters; add a typed facade method only when it needs escaping, uploads, or fan-out.
+- Typed send methods take required parameters positionally and optional ones in `$options`. `chat_id` and the media or text field always come from the positional arguments, never from `$options`.
+- Send methods auto-escape `text` (`sendMessage`, `editMessageText`, bulk) and `caption` (media sends, `editMessageCaption`) when `parse_mode => 'MarkdownV2'`. `sendMediaGroup()` does not escape. For text that is already MarkdownV2-formatted, use `api()->call()`, which never escapes. Raw bulk twins (`sendBulkRaw`, `broadcastRaw`) exist for fan-out.
 - The logger is never null. `getLogger()` and the injected logger are `NullLogger` when logging is off.
 - `declare(strict_types=1);` at the top of every file; one class per file; namespace mirrors directory structure under `AhmCho\Telegram`.
 - Changing public behavior means updating both this doc set (if internals moved) and the matching `docs/NN-*.md` page (if user-facing behavior changed).

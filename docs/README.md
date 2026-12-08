@@ -28,7 +28,7 @@ new to Telegram bots in general, start at the beginning.
 ### Core Concepts
 
 5. [The Bot Facade](05-the-bot-facade.md) — `TelegramBot`, `api()`, and the service accessors
-6. [Sending Messages](06-sending-messages.md) — `MessageService` in depth
+6. [Sending Messages](06-sending-messages.md) — the typed send and edit methods in depth
 7. [Formatting Text](07-formatting-text.md) — MarkdownV2 / HTML, auto-escaping, `ParseMode`
 8. [Keyboards](08-keyboards.md) — inline keyboards, reply keyboards, buttons
 

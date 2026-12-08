@@ -3,10 +3,11 @@
 # Upgrading to 2.0
 
 Version 2.0 removes the per-domain service classes that only forwarded
-parameters to Telegram. Every Telegram method is now reached through one
-route, `$bot->api()->call(ApiMethod::X, $params)`. Calls that need real
-logic keep their accessors. This page lists every removed call and its
-replacement.
+parameters to Telegram. Every Telegram method is reached through one
+route, `$bot->api()->call(ApiMethod::X, $params)`. The common methods that
+need real logic (MarkdownV2 escaping, media-group uploads, bulk fan-out) are
+typed methods on the facade, such as `$bot->sendMessage()`. This page lists
+every removed call and its replacement.
 
 Parameters and return values are unchanged. Only the call site moves. The
 `api()->call()` route never escapes text, so the `Raw` single-message methods
@@ -17,15 +18,18 @@ map to the same `ApiMethod` case as before, with no escaping step.
 | Accessor | Still provides |
 |---|---|
 | `$bot->api()` | `call(ApiMethod, array): mixed`, the route to every Telegram method |
-| `$bot->messages()` | `send`, `editText`, `editCaption` (MarkdownV2 auto-escaping), `sendBulk`, `broadcast`, `sendBulkRaw`, `broadcastRaw` |
-| `$bot->media()` | `sendPhoto`, `sendDocument`, `sendVideo`, `sendAudio`, `sendVoice`, `sendAnimation` (caption escaping), `sendMediaGroup`, `getFileDownloadUrl` |
+| `$bot->sendMessage()`, `editMessageText()`, `editMessageCaption()` | MarkdownV2 auto-escaping of `text` and `caption` (see [Send methods on the facade](#send-methods-on-the-facade)) |
+| `$bot->sendBulk()`, `broadcast()`, `sendBulkRaw()`, `broadcastRaw()` | Bulk fan-out (formerly on `$bot->messages()`) |
+| `$bot->sendPhoto()`, `sendDocument()`, `sendVideo()`, `sendAudio()`, `sendVoice()`, `sendAnimation()`, `sendMediaGroup()` | Media sends with caption escaping and local `CURLFile` uploads |
+| `$bot->media()` | `getFileDownloadUrl` only |
 | `$bot->inline()` | Result builders: `createArticle`, `createPhoto`, `createVideo`, `createAudio`, `createDocument`, `createLocation`, `createVenue`, `createContact`, `createGame` |
 | `$bot->commands()`, `$bot->formatter()`, `$bot->getLogger()` | Unchanged. `getLogger()` now never returns `null`. |
 
 ## Removed calls and their replacements
 
-Add `use AhmCho\Telegram\Enums\ApiMethod;` where you use these. The
-parameter array passes through unchanged.
+Add `use AhmCho\Telegram\Enums\ApiMethod;` where you use these. For
+`api()->call()` replacements, the parameter array passes through unchanged.
+For the typed facade methods, see [Send methods on the facade](#send-methods-on-the-facade).
 
 | Before (1.x) | After (2.0) |
 |---|---|
@@ -82,14 +86,14 @@ parameter array passes through unchanged.
 | `$bot->games()->setGameScore()` | `$bot->api()->call(ApiMethod::SetGameScore, ...)` |
 | `$bot->games()->getGameHighScores()` | `$bot->api()->call(ApiMethod::GetGameHighScores, ...)` |
 | `$bot->payments()->sendInvoice()` | `$bot->api()->call(ApiMethod::SendInvoice, ...)` |
-| `$bot->media()->sendSticker()` | `$bot->api()->call(ApiMethod::SendSticker, ...)` |
-| `$bot->media()->sendLocation()` | `$bot->api()->call(ApiMethod::SendLocation, ...)` |
-| `$bot->media()->sendVenue()` | `$bot->api()->call(ApiMethod::SendVenue, ...)` |
-| `$bot->media()->sendContact()` | `$bot->api()->call(ApiMethod::SendContact, ...)` |
-| `$bot->media()->sendPoll()` | `$bot->api()->call(ApiMethod::SendPoll, ...)` |
-| `$bot->media()->sendDice()` | `$bot->api()->call(ApiMethod::SendDice, ...)` |
+| `$bot->media()->sendSticker()` | `$bot->sendSticker($chatId, $sticker, $options)` |
+| `$bot->media()->sendLocation()` | `$bot->sendLocation($chatId, $latitude, $longitude, $options)` |
+| `$bot->media()->sendVenue()` | `$bot->sendVenue($chatId, $latitude, $longitude, $title, $address, $options)` |
+| `$bot->media()->sendContact()` | `$bot->sendContact($chatId, $phoneNumber, $firstName, $options)` |
+| `$bot->media()->sendPoll()` | `$bot->sendPoll($chatId, $question, $pollOptions, $options)` |
+| `$bot->media()->sendDice()` | `$bot->sendDice($chatId, $options)` |
 | `$bot->media()->getCustomEmojiStickers()` | `$bot->api()->call(ApiMethod::GetCustomEmojiStickers, ...)` |
-| `$bot->media()->getFile()` | `$bot->api()->call(ApiMethod::GetFile, ...)` |
+| `$bot->media()->getFile()` | `$bot->getFile($fileId)` |
 | `$bot->messages()->sendRaw()` | `$bot->api()->call(ApiMethod::SendMessage, ...)` |
 | `$bot->messages()->editTextRaw()` | `$bot->api()->call(ApiMethod::EditMessageText, ...)` |
 | `$bot->messages()->editCaptionRaw()` | `$bot->api()->call(ApiMethod::EditMessageCaption, ...)` |
@@ -97,18 +101,61 @@ parameter array passes through unchanged.
 | `$bot->messages()->forward()` | `$bot->api()->call(ApiMethod::ForwardMessage, ...)` |
 | `$bot->messages()->copy()` | `$bot->api()->call(ApiMethod::CopyMessage, ...)` |
 | `$bot->inline()->answer()` | `$bot->api()->call(ApiMethod::AnswerInlineQuery, ...)` |
-| `$bot->sendMessage($p)` | `$bot->messages()->send($p)` |
-| `$bot->sendPhoto($p)` | `$bot->media()->sendPhoto($p)` |
+| `$bot->sendMessage($p)` (1.x array form) | `$bot->sendMessage($chatId, $text, $options)` |
+| `$bot->sendPhoto($p)` (1.x array form) | `$bot->sendPhoto($chatId, $photo, $options)` |
 | `$bot->getMe()` | `$bot->api()->call(ApiMethod::GetMe)` |
 | `$bot->getUpdates($p)` | `$bot->api()->call(ApiMethod::GetUpdates, $p)` |
-| `$bot->sendMessageWithRetry($p, $o)` | `$bot->executeWithRetry(fn() => $bot->messages()->send($p), $o)` |
-| `$bot->sendBulkWithRetry($m, $bo, $ro)` | `$bot->executeWithRetry(fn() => $bot->messages()->sendBulk($m, $bo), $ro)` |
+| `$bot->sendMessageWithRetry($p, $o)` | `$bot->executeWithRetry(fn() => $bot->sendMessage($chatId, $text, $options), $o)` |
+| `$bot->sendBulkWithRetry($m, $bo, $ro)` | `$bot->executeWithRetry(fn() => $bot->sendBulk($m, $bo), $ro)` |
 | `BotFactory::create*()` | `new TelegramBot(...)` |
 | `StreamHttpClient`, `HttpClientFactory` | `CurlHttpClient` (the default). The stream fallback is gone. |
 | `LoggerFactory::createDefault()`, `LoggerFactory::createNull()` | `LoggerFactory::create()`, or `new NullLogger()` |
 | `$logger->info(...)`, `->error(...)` and the other PSR level methods | `$logger->log('info', ...)` |
 | `$bot->getLogger()` returning `null`, checked with `?->` | Returns a `NullLogger`. Remove the `?->` and null checks. |
-| `$bot->api()->getBulkManager()` | Removed. Construct `BulkOperationManager` yourself, or use `messages()->sendBulk()`. |
+| `$bot->api()->getBulkManager()` | Removed. Construct `BulkOperationManager` yourself, or use `$bot->sendBulk()`. |
+
+## Send methods on the facade
+
+The send and edit methods that lived on `$bot->messages()` and `$bot->media()`
+are now typed methods on `TelegramBot`. Each one routes through
+`$bot->api()->call()`. The MarkdownV2 escaping is unchanged: `text` and
+`caption` are escaped when `parse_mode` is `MarkdownV2`, except in
+`sendMediaGroup()` and the `Raw` bulk twins.
+
+The old calls take a parameter array. The new calls take the required
+parameters as positional arguments and the optional ones as `$options`. A
+`chat_id`, `text`, or media key inside `$options` is ignored, because the
+positional argument always wins.
+
+| Before (1.x / pre-facade) | After (2.0) |
+|---|---|
+| `$bot->messages()` (accessor) | Removed. Call the facade methods below on `$bot`. |
+| `MessageService` (class) | Removed. Use `TelegramBot` methods. |
+| `$bot->messages()->send($params)` | `$bot->sendMessage($chatId, $text, $options)` |
+| `$bot->messages()->editText($params)` | `$bot->editMessageText($chatId, $messageId, $text, $options)` |
+| `$bot->messages()->editCaption($params)` | `$bot->editMessageCaption($chatId, $messageId, $options)` |
+| `$bot->messages()->sendBulk($messages, $options)` | `$bot->sendBulk($messages, $options)` (same arguments) |
+| `$bot->messages()->sendBulkRaw($messages, $options)` | `$bot->sendBulkRaw($messages, $options)` (same arguments) |
+| `$bot->messages()->broadcast($chatIds, $text, $common, $options)` | `$bot->broadcast($chatIds, $text, $common, $options)` (same arguments) |
+| `$bot->messages()->broadcastRaw($chatIds, $text, $common, $options)` | `$bot->broadcastRaw($chatIds, $text, $common, $options)` (same arguments) |
+| `$bot->media()->sendPhoto($params)` | `$bot->sendPhoto($chatId, $photo, $options)` |
+| `$bot->media()->sendDocument($params)` | `$bot->sendDocument($chatId, $document, $options)` |
+| `$bot->media()->sendVideo($params)` | `$bot->sendVideo($chatId, $video, $options)` |
+| `$bot->media()->sendAudio($params)` | `$bot->sendAudio($chatId, $audio, $options)` |
+| `$bot->media()->sendVoice($params)` | `$bot->sendVoice($chatId, $voice, $options)` |
+| `$bot->media()->sendAnimation($params)` | `$bot->sendAnimation($chatId, $animation, $options)` |
+| `$bot->media()->sendMediaGroup($params)` | `$bot->sendMediaGroup($chatId, $media, $options)` |
+
+`sendBulk()`, `sendBulkRaw()`, `broadcast()`, and `broadcastRaw()` keep their
+array-based arguments. Only their receiver changed.
+
+**Inline-message edits lose auto-escaping.** The old `editText()` and
+`editCaption()` escaped `text` and `caption` even when the edit was addressed
+by `inline_message_id` instead of `chat_id`. `editMessageText()` and
+`editMessageCaption()` require `chat_id` and `message_id`, so inline-message
+edits now go through `$bot->api()->call(ApiMethod::EditMessageText, ...)`,
+which never escapes. Escape the text yourself with `$bot->formatter()->escape()`
+when you use `parse_mode => 'MarkdownV2'` for those edits.
 
 ## Behavior changes
 

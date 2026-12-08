@@ -59,11 +59,13 @@ final class SupportExampleTest extends TestCase
             ->addRow(Button::text('🎫 New Ticket'), Button::text('📋 My Tickets'))
             ->addRow(Button::text('❓ Help'));
 
-        $this->bot->messages()->send([
-            'chat_id' => 123,
-            'text' => "🎫 Welcome to Support Bot!\n\nWe're here to help.",
-            'reply_markup' => $builder->build(),
-        ]);
+        $this->bot->sendMessage(
+            123,
+            "🎫 Welcome to Support Bot!\n\nWe're here to help.",
+            [
+                'reply_markup' => $builder->build(),
+            ]
+        );
 
         $markup = $builder->toArray();
 
@@ -87,11 +89,13 @@ final class SupportExampleTest extends TestCase
             );
         }
 
-        $this->bot->messages()->send([
-            'chat_id' => 123,
-            'text' => "🎫 Create New Ticket\n\nPlease select the category:",
-            'reply_markup' => $keyboard->build(),
-        ]);
+        $this->bot->sendMessage(
+            123,
+            "🎫 Create New Ticket\n\nPlease select the category:",
+            [
+                'reply_markup' => $keyboard->build(),
+            ]
+        );
 
         $built = $keyboard->toArray();
 
@@ -201,10 +205,10 @@ final class SupportExampleTest extends TestCase
         $ticketText .= "Status: 🔵 Open\n\n";
         $ticketText .= "Our team will review your ticket shortly.";
 
-        $this->bot->messages()->send([
-            'chat_id' => 123,
-            'text' => $ticketText,
-        ]);
+        $this->bot->sendMessage(
+            123,
+            $ticketText
+        );
 
         $request = $this->mockClient->getLastRequest();
         $this->assertStringContainsString('Ticket #1 Created', $request['params']['text']);
@@ -237,7 +241,10 @@ final class SupportExampleTest extends TestCase
             $text .= "{$statusIcon} #{$ticket['id']} - {$ticket['subject']}\n";
         }
 
-        $this->bot->messages()->send(['chat_id' => $chatId, 'text' => $text]);
+        $this->bot->sendMessage(
+            $chatId,
+            $text
+        );
 
         $request = $this->mockClient->getLastRequest();
         $this->assertStringContainsString('Issue 1', $request['params']['text']);
@@ -267,10 +274,10 @@ final class SupportExampleTest extends TestCase
         $this->mockClient->setResponse(['message_id' => 5]);
         $this->mockClient->setBoolResponse(true);
 
-        $this->bot->messages()->send([
-            'chat_id' => 123,
-            'text' => "✅ Selected: 🔧 Technical Issue\n\nPlease enter a brief subject:",
-        ]);
+        $this->bot->sendMessage(
+            123,
+            "✅ Selected: 🔧 Technical Issue\n\nPlease enter a brief subject:"
+        );
 
         $this->bot->api()->call(ApiMethod::AnswerCallbackQuery, ['callback_query_id' => 'cq_123']);
 
@@ -289,7 +296,10 @@ final class SupportExampleTest extends TestCase
             $text .= "/mytickets - View your tickets\n";
             $text .= "/status <id> - Check ticket status\n\n";
             $text .= "Need help? Just create a ticket!";
-            $bot->messages()->send(['chat_id' => $chatId, 'text' => $text]);
+            $bot->sendMessage(
+                $chatId,
+                $text
+            );
         });
 
         $this->assertTrue($this->bot->commands()->hasCommand('help'));

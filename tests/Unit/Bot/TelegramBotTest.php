@@ -72,11 +72,9 @@ final class TelegramBotTest extends TestCase
         $this->assertInstanceOf(TelegramBot::class, $bot);
     }
 
-    public function test_messages_accessor_returns_service(): void
+    public function test_messages_accessor_is_removed_in_favour_of_facade_send_methods(): void
     {
-        $bot = new TelegramBot('test_token');
-
-        $this->assertInstanceOf(\AhmCho\Telegram\Api\Methods\MessageService::class, $bot->messages());
+        $this->assertFalse(method_exists(TelegramBot::class, 'messages'));
     }
 
     public function test_media_accessor_returns_service(): void
@@ -198,7 +196,7 @@ final class TelegramBotTest extends TestCase
 
     public function test_removed_service_accessors_are_gone(): void
     {
-        foreach (['chats', 'webhooks', 'polls', 'topics', 'inviteLinks', 'games', 'payments', 'sendMessage', 'getMe', 'getUpdates'] as $method) {
+        foreach (['chats', 'webhooks', 'polls', 'topics', 'inviteLinks', 'games', 'payments', 'getUpdates'] as $method) {
             $this->assertFalse(method_exists(TelegramBot::class, $method), "$method() should be removed");
         }
     }

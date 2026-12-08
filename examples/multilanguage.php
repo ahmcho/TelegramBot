@@ -229,11 +229,13 @@ $bot->commands()
             ->addRow(Button::text($translator->get('menu_about')))
             ->build();
 
-        $bot->messages()->send([
-            'chat_id' => $chatId,
-            'text' => $text,
-            'reply_markup' => $keyboard
-        ]);
+        $bot->sendMessage(
+            $chatId,
+            $text,
+            [
+                'reply_markup' => $keyboard,
+            ]
+        );
     }, $translator->get('cmd_start'))
 
     ->register('lang', function ($bot, $chatId, $args) use ($translator, &$awaitingLanguage) {
@@ -255,11 +257,13 @@ $bot->commands()
             $keyboard->addRow(...$row);
         }
 
-        $bot->messages()->send([
-            'chat_id' => $chatId,
-            'text' => $text,
-            'reply_markup' => $keyboard->build()
-        ]);
+        $bot->sendMessage(
+            $chatId,
+            $text,
+            [
+                'reply_markup' => $keyboard->build(),
+            ]
+        );
     }, $translator->get('cmd_lang'))
 
     ->register('help', function ($bot, $chatId, $args) use ($translator, &$userLanguages) {
@@ -269,10 +273,10 @@ $bot->commands()
 
         $text = $translator->get('help_text');
 
-        $bot->messages()->send([
-            'chat_id' => $chatId,
-            'text' => $text
-        ]);
+        $bot->sendMessage(
+            $chatId,
+            $text
+        );
     }, $translator->get('cmd_help'));
 
 echo "Multi-language bot started. Polling for updates...\n";
@@ -297,10 +301,10 @@ while (true) {
                     $translator->setLanguage($lang);
                     $userLanguages[$chatId] = $lang;
 
-                    $bot->messages()->send([
-                        'chat_id' => $chatId,
-                        'text' => $translator->get('language_changed')
-                    ]);
+                    $bot->sendMessage(
+                        $chatId,
+                        $translator->get('language_changed')
+                    );
 
                     $bot->api()->call(ApiMethod::AnswerCallbackQuery, ['callback_query_id' => $query['id']]);
                 }
@@ -317,10 +321,10 @@ while (true) {
                     $userLanguages[$chatId] = $detected;
                     $translator->setLanguage($detected);
 
-                    $bot->messages()->send([
-                        'chat_id' => $chatId,
-                        'text' => $translator->get('language_set') . $translator->getLanguages()[$detected]
-                    ]);
+                    $bot->sendMessage(
+                        $chatId,
+                        $translator->get('language_set') . $translator->getLanguages()[$detected]
+                    );
                 }
                 elseif (isset($userLanguages[$chatId])) {
                     $translator->setLanguage($userLanguages[$chatId]);
@@ -332,10 +336,10 @@ while (true) {
                 }
                 // Handle regular messages
                 else {
-                    $bot->messages()->send([
-                        'chat_id' => $chatId,
-                        'text' => $translator->get('current_language')
-                    ]);
+                    $bot->sendMessage(
+                        $chatId,
+                        $translator->get('current_language')
+                    );
                 }
             }
         }

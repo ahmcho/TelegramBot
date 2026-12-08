@@ -58,11 +58,13 @@ final class EcommerceExampleTest extends TestCase
             );
         }
 
-        $this->bot->messages()->send([
-            'chat_id' => 123,
-            'text' => $text,
-            'reply_markup' => $keyboard->build(),
-        ]);
+        $this->bot->sendMessage(
+            123,
+            $text,
+            [
+                'reply_markup' => $keyboard->build(),
+            ]
+        );
 
         $request = $this->mockClient->getLastRequest();
         $this->assertStringContainsString('Premium Widget', $request['params']['text']);
@@ -109,10 +111,10 @@ final class EcommerceExampleTest extends TestCase
         $cart = $carts[$chatId] ?? [];
 
         if (empty($cart)) {
-            $this->bot->messages()->send([
-                'chat_id' => $chatId,
-                'text' => '🛒 Your cart is empty.\n\nUse /catalog to browse products.',
-            ]);
+            $this->bot->sendMessage(
+                $chatId,
+                '🛒 Your cart is empty.\n\nUse /catalog to browse products.'
+            );
         }
 
         $request = $this->mockClient->getLastRequest();
@@ -146,11 +148,13 @@ final class EcommerceExampleTest extends TestCase
                 Button::callback('🗑️ Clear Cart', 'clear_cart')
             );
 
-        $this->bot->messages()->send([
-            'chat_id' => 123,
-            'text' => $text,
-            'reply_markup' => $cartKeyboard->build(),
-        ]);
+        $this->bot->sendMessage(
+            123,
+            $text,
+            [
+                'reply_markup' => $cartKeyboard->build(),
+            ]
+        );
 
         $request = $this->mockClient->getLastRequest();
         $this->assertStringContainsString('Premium Widget', $request['params']['text']);
@@ -174,10 +178,10 @@ final class EcommerceExampleTest extends TestCase
         $orderText .= "Status: Processing\n\n";
         $orderText .= "We'll notify you when your order ships.";
 
-        $this->bot->messages()->send([
-            'chat_id' => $chatId,
-            'text' => $orderText,
-        ]);
+        $this->bot->sendMessage(
+            $chatId,
+            $orderText
+        );
 
         $request = $this->mockClient->getLastRequest();
         $this->assertStringContainsString('Order Confirmed', $request['params']['text']);
@@ -212,7 +216,10 @@ final class EcommerceExampleTest extends TestCase
             $welcome .= "/checkout - Complete your order\n";
             $welcome .= "/clear - Clear your cart";
 
-            $bot->messages()->send(['chat_id' => $chatId, 'text' => $welcome]);
+            $bot->sendMessage(
+                $chatId,
+                $welcome
+            );
         }, 'Start shopping');
 
         $this->bot->commands()->handleUpdate([

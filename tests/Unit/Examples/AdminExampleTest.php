@@ -256,11 +256,13 @@ final class AdminExampleTest extends TestCase
 
         $stats = "Members: {$memberCount}\nTitle: {$chat['title']}";
 
-        $this->bot->messages()->send([
-            'chat_id' => $this->chatId,
-            'text' => $stats,
-            'parse_mode' => 'MarkdownV2',
-        ]);
+        $this->bot->sendMessage(
+            $this->chatId,
+            $stats,
+            [
+                'parse_mode' => 'MarkdownV2',
+            ]
+        );
 
         $this->assertSame(3, $this->mockClient->getRequestCount());
         $this->assertSame(250, $memberCount);

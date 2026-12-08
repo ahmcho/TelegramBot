@@ -22,7 +22,7 @@ interface TextFormatterInterface
 }
 ```
 
-**MarkdownV2Formatter** — escapes all MarkdownV2 special chars. Auto-escape is applied by `MessageService` and `MediaService` when `parse_mode = 'MarkdownV2'` (see [api-reference.md](api-reference.md)). For manual formatting:
+**MarkdownV2Formatter** — escapes all MarkdownV2 special chars. Auto-escape is applied by the facade's typed send methods (`sendMessage()`, `sendPhoto()`, ...) when `parse_mode = 'MarkdownV2'` (see [api-reference.md](api-reference.md)). For manual formatting:
 
 ```php
 $f = $bot->formatter(); // MarkdownV2Formatter
@@ -62,11 +62,13 @@ $keyboard = InlineKeyboardBuilder::create()
     )
     ->build(); // returns JSON string
 
-$bot->messages()->send([
-    'chat_id' => $chatId,
-    'text' => 'Pick one',
-    'reply_markup' => $keyboard,
-]);
+$bot->sendMessage(
+    $chatId,
+    'Pick one',
+    [
+        'reply_markup' => $keyboard,
+    ]
+);
 ```
 
 **Button types:** `Button::callback(text, data)`, `Button::url(text, url)`, `Button::switchInline(text, query)`, `Button::switchInlineCurrent(text, query)`, `Button::text(text)`

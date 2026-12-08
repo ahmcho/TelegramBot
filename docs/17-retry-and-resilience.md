@@ -12,7 +12,10 @@ backoff.
 
 ```php
 $result = $bot->executeWithRetry(
-    callback: fn() => $bot->messages()->send(['chat_id' => $chatId, 'text' => 'Hello']),
+    callback: fn() => $bot->sendMessage(
+        $chatId,
+        'Hello'
+    ),
     options: [
         'max_retries' => 3,        // default
         'initial_delay_ms' => 1000, // default
@@ -61,10 +64,10 @@ you want retried on transient failure.
 `executeWithRetry()` takes any callable, so wrap the send in a closure:
 
 ```php
-$bot->executeWithRetry(fn() => $bot->messages()->send($params), $options);
+$bot->executeWithRetry(fn() => $bot->sendMessage($chatId, $text, ['parse_mode' => 'MarkdownV2']), $options);
 
 $bot->executeWithRetry(
-    fn() => $bot->messages()->sendBulk($messages, $bulkOptions),
+    fn() => $bot->sendBulk($messages, $bulkOptions),
     $retryOptions
 );
 ```
@@ -104,10 +107,10 @@ $bot->processWebhook(function (array $update) use ($bot) {
 
     $chatId = $update['message']['chat']['id'];
 
-    $bot->executeWithRetry(fn() => $bot->messages()->send([
-        'chat_id' => $chatId,
-        'text' => 'Processing your request...',
-    ]), [
+    $bot->executeWithRetry(fn() => $bot->sendMessage(
+        $chatId,
+        'Processing your request...'
+    ), [
         'max_retries' => 2,
         'initial_delay_ms' => 500,
     ]);

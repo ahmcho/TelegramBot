@@ -9,7 +9,7 @@ declare(strict_types=1);
  * Webhooks are faster than long polling and are recommended for production.
  *
  * Modern features showcased:
- * - Service-oriented API ($bot->messages(), $bot->formatter())
+ * - Typed facade API ($bot->sendMessage(), $bot->formatter())
  * - Auto-escaping for MarkdownV2 with special characters
  * - Command router architecture (kept - it's good!)
  * - PHP 8.4+ features (strict types, proper typing)
@@ -101,10 +101,10 @@ class CommandRouter
         if (isset($this->commands[$command])) {
             call_user_func($this->commands[$command], $this->bot, $callbackQuery);
         } else {
-            $this->bot->messages()->send([
-                'chat_id' => $chatId,
-                'text' => 'Unknown action'
-            ]);
+            $this->bot->sendMessage(
+                $chatId,
+                'Unknown action'
+            );
         }
     }
 
@@ -132,17 +132,18 @@ class CommandRouter
             if (isset($this->commands[$command])) {
                 call_user_func($this->commands[$command], $this->bot, $message, $args);
             } else {
-                $this->bot->messages()->send([
-                    'chat_id' => $chatId,
-                    'text' => "Unknown command: /$command"
-                ]);
+                $this->bot->sendMessage(
+                    $chatId,
+                    "Unknown command: /$command"
+                );
             }
         } else {
             // Handle regular text - auto-escaped!
-            $this->bot->messages()->send([
-                'chat_id' => $chatId,
-                'text' => "You said: $text\n\nUse /help to see available commands.",
-                'parse_mode' => 'MarkdownV2'  // Auto-escaping enabled!
+            // Auto-escaping enabled
+            $this->bot->sendMessage($chatId, "You said: $text
+
+Use /help to see available commands.", [
+                'parse_mode' => 'MarkdownV2',
             ]);
         }
     }
@@ -170,14 +171,21 @@ function processWebhook(): void
             );
 
         // Auto-escaped with special characters!
-        $bot->messages()->send([
-            'chat_id' => $chatId,
-            'text' => "Welcome $firstName!\n\n"
-                . "I'm a webhook-based bot. I'm faster than long polling bots.\n\n"
+        // Auto-escaping
+        $bot->sendMessage(
+            $chatId,
+            "Welcome $firstName!
+
+"
+                . "I'm a webhook-based bot. I'm faster than long polling bots.
+
+"
                 . 'Choose an option:',
-            'reply_markup' => $keyboard->build(),
-            'parse_mode' => 'MarkdownV2'  // Auto-escaping!
-        ]);
+            [
+                'reply_markup' => $keyboard->build(),
+                'parse_mode' => 'MarkdownV2',
+            ],
+        );
     });
 
     $router->command('help', function ($bot, $message, $args = []) {
@@ -208,18 +216,18 @@ function processWebhook(): void
         $chatId = $message['chat']['id'];
         $startTime = microtime(true);
 
-        $bot->messages()->send([
-            'chat_id' => $chatId,
-            'text' => '⏱ Calculating...'
-        ]);
+        $bot->sendMessage(
+            $chatId,
+            '⏱ Calculating...'
+        );
 
         $endTime = microtime(true);
         $latency = round(($endTime - $startTime) * 1000, 2);
 
-        $bot->messages()->send([
-            'chat_id' => $chatId,
-            'text' => "🏓 Pong!\n\n⚡ Webhook response time: {$latency}ms"
-        ]);
+        $bot->sendMessage(
+            $chatId,
+            "🏓 Pong!\n\n⚡ Webhook response time: {$latency}ms"
+        );
     });
 
     $router->command('echo', function ($bot, $message, $args = []) {
@@ -227,19 +235,16 @@ function processWebhook(): void
         $text = implode(' ', $args);
 
         if (empty($text)) {
-            $bot->messages()->send([
-                'chat_id' => $chatId,
-                'text' => 'Please provide text to echo. Usage: /echo <text>'
-            ]);
+            $bot->sendMessage(
+                $chatId,
+                'Please provide text to echo. Usage: /echo <text>'
+            );
             return;
         }
 
         // Auto-escaped echo!
-        $bot->messages()->send([
-            'chat_id' => $chatId,
-            'text' => "📢 $text",
-            'parse_mode' => 'MarkdownV2'  // Special chars auto-escaped!
-        ]);
+        // Special chars auto-escaped
+        $bot->sendMessage($chatId, "📢 $text", ['parse_mode' => 'MarkdownV2']);
     });
 
     $router->command('info', function ($bot, $message, $args = []) {

@@ -8,14 +8,13 @@ recipients would take over 16 minutes. `BulkOperationManager`
 (`src/Bulk/BulkOperationManager.php`) sends requests **in parallel** using
 PHP's `curl_multi_exec` (via `CurlHttpClient`, see [HTTP Clients](20-http-clients.md)).
 
-You don't call `BulkOperationManager` directly — you reach it through a
-service's `sendBulk()` / `broadcast()` methods, currently exposed on
-`MessageService` (see [Sending Messages](06-sending-messages.md)).
+You don't call `BulkOperationManager` directly. You reach it through the
+facade's `sendBulk()` / `broadcast()` methods (see [Sending Messages](06-sending-messages.md)).
 
 ## `sendBulk()`: different content per recipient
 
 ```php
-$result = $bot->messages()->sendBulk([
+$result = $bot->sendBulk([
     ['chat_id' => 111, 'text' => 'Hi Alice, your order shipped!'],
     ['chat_id' => 222, 'text' => 'Hi Bob, your order shipped!'],
     ['chat_id' => 333, 'text' => 'Hi Carol, your order shipped!'],
@@ -23,13 +22,13 @@ $result = $bot->messages()->sendBulk([
 ```
 
 Each element is a full parameter array, exactly like what you'd pass to
-`send()` individually — different chat IDs, different text, different
+`sendMessage()` individually — different chat IDs, different text, different
 `parse_mode`, whatever you need per-recipient.
 
 ## `broadcast()`: the same content to many chats
 
 ```php
-$result = $bot->messages()->broadcast(
+$result = $bot->broadcast(
     chatIds: [111, 222, 333],
     text: 'Scheduled maintenance tonight at 10pm UTC.',
     commonParams: ['parse_mode' => 'MarkdownV2'], // optional, merged into every message
@@ -62,7 +61,7 @@ count($result);                     // same as $result->total, via Countable
 ```
 
 ```php
-$result = $bot->messages()->broadcast($allUserIds, 'New feature announcement!');
+$result = $bot->broadcast($allUserIds, 'New feature announcement!');
 
 echo "{$result->successful}/{$result->total} delivered ({$result->getSuccessRate()}%)\n";
 
@@ -87,7 +86,7 @@ few users individually blocked the bot:
 use AhmCho\Telegram\Bulk\BulkSendException;
 
 try {
-    $result = $bot->messages()->broadcast($chatIds, 'Announcement');
+    $result = $bot->broadcast($chatIds, 'Announcement');
 } catch (BulkSendException $e) {
     // Every single request failed — this is not "some users blocked the bot"
     $result = $e->getResult(); // the full BulkResult is still available for inspection
@@ -104,7 +103,7 @@ case.
 ## Tuning concurrency
 
 ```php
-$result = $bot->messages()->broadcast(
+$result = $bot->broadcast(
     $chatIds,
     'Announcement',
     commonParams: [],
@@ -128,12 +127,12 @@ metadata marking which Telegram methods are conceptually suited to bulk
 sending: `SendMessage`, `SendPhoto`, `SendDocument`, `SendVideo`,
 `SendAudio`, `SendVoice`, `SendAnimation`, `CopyMessage`. As of this
 writing, only `SendMessage` is actually wired up to a `sendBulk()` /
-`broadcast()` method (on `MessageService`) — the flag on the others is
+`broadcast()` method (on `TelegramBot`) — the flag on the others is
 forward-looking metadata rather than a guarantee that a bulk method exists
 for them today. If you need bulk photo/document sending, you can call
 `BulkOperationManager::sendBulk(ApiMethod::SendPhoto, [...])` directly via
 `new BulkOperationManager($httpClient, $config, $logger)`, the same class
-`MessageService::sendBulk()` uses internally. The framework does not expose
+`TelegramBot::sendBulk()` uses internally. The framework does not expose
 the manager through an accessor. Construct it with the same `HttpClientInterface`
 instance you passed to `TelegramBot`, or with a new `CurlHttpClient($config)`.
 

@@ -28,17 +28,22 @@ $bot->commands()
             ->addRow(Button::callback('ℹ️ Help', 'help'), Button::callback('📊 Stats', 'stats'))
             ->build();
 
-        $bot->messages()->send([
-            'chat_id' => $chatId,
-            'text' => "👋 Welcome! Choose an option:",
-            'reply_markup' => $keyboard,
-        ]);
+        $bot->sendMessage(
+            $chatId,
+            "👋 Welcome! Choose an option:",
+            [
+                'reply_markup' => $keyboard,
+            ]
+        );
     }, 'Start the bot')
     ->register('help', function ($bot, $chatId, $args) {
         $bot->commands()->sendHelp($chatId);
     }, 'Show this help message')
     ->setDefault(function ($bot, $chatId, $command, $args) {
-        $bot->messages()->send(['chat_id' => $chatId, 'text' => "Unknown command: /{$command}"]);
+        $bot->sendMessage(
+            $chatId,
+            "Unknown command: /{$command}"
+        );
     });
 
 $bot->processWebhook(function (array $update) use ($bot) {
@@ -55,7 +60,10 @@ $bot->processWebhook(function (array $update) use ($bot) {
 
         match ($query['data']) {
             'help' => $bot->commands()->sendHelp($chatId),
-            'stats' => $bot->messages()->send(['chat_id' => $chatId, 'text' => 'Stats coming soon.']),
+            'stats' => $bot->sendMessage(
+                $chatId,
+                'Stats coming soon.'
+            ),
             default => null,
         };
     }
@@ -73,7 +81,7 @@ use AhmCho\Telegram\Bulk\BulkSendException;
 function broadcastToAllUsers(TelegramBot $bot, array $userIds, string $message): void
 {
     try {
-        $result = $bot->messages()->broadcast(
+        $result = $bot->broadcast(
             $userIds,
             $message,
             commonParams: ['parse_mode' => 'MarkdownV2'],
@@ -102,9 +110,9 @@ function broadcastToAllUsers(TelegramBot $bot, array $userIds, string $message):
 Combines [Media & Files](09-media-and-files.md).
 
 ```php
-$bot->media()->sendMediaGroup([
-    'chat_id' => $chatId,
-    'media' => [
+$bot->sendMediaGroup(
+    $chatId,
+    [
         [
             'type' => 'photo',
             'media' => new CURLFile('/var/uploads/product-front.jpg'),
@@ -112,8 +120,8 @@ $bot->media()->sendMediaGroup([
         ],
         ['type' => 'photo', 'media' => new CURLFile('/var/uploads/product-side.jpg')],
         ['type' => 'photo', 'media' => new CURLFile('/var/uploads/product-back.jpg')],
-    ],
-]);
+    ]
+);
 ```
 
 The framework handles extracting each `CURLFile` into the `attach://`
@@ -141,7 +149,10 @@ $bot->processWebhook(function (array $update) use ($bot) {
     file_put_contents($localPath, file_get_contents($url));
 
     $chatId = $update['message']['chat']['id'];
-    $bot->messages()->send(['chat_id' => $chatId, 'text' => '📷 Got your photo, thanks!']);
+    $bot->sendMessage(
+        $chatId,
+        '📷 Got your photo, thanks!'
+    );
 });
 ```
 
@@ -160,11 +171,13 @@ function openSupportTicket(TelegramBot $bot, int $supportGroupId, int $requester
 
     $threadId = $topic['message_thread_id'];
 
-    $bot->messages()->send([
-        'chat_id' => $supportGroupId,
-        'message_thread_id' => $threadId,
-        'text' => "New ticket from user {$requesterId}:\n{$issue}",
-    ]);
+    $bot->sendMessage(
+        $supportGroupId,
+        "New ticket from user {$requesterId}:\n{$issue}",
+        [
+            'message_thread_id' => $threadId,
+        ]
+    );
 
     return $threadId;
 }
@@ -188,7 +201,10 @@ function sendCriticalAlert(TelegramBot $bot, int $adminChatId, string $message):
 {
     try {
         $bot->executeWithRetry(
-            fn() => $bot->messages()->send(['chat_id' => $adminChatId, 'text' => $message]),
+            fn() => $bot->sendMessage(
+                $adminChatId,
+                $message
+            ),
             ['max_retries' => 5, 'initial_delay_ms' => 500]
         );
     } catch (ApiException|HttpClientException $e) {

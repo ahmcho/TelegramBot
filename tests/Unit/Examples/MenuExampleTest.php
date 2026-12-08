@@ -94,12 +94,14 @@ final class MenuExampleTest extends TestCase
             ->addRow(Button::callback('Products', 'menu:products'))
             ->build();
 
-        $this->bot->messages()->send([
-            'chat_id' => 123,
-            'text' => $text,
-            'parse_mode' => 'MarkdownV2',
-            'reply_markup' => $keyboard,
-        ]);
+        $this->bot->sendMessage(
+            123,
+            $text,
+            [
+                'parse_mode' => 'MarkdownV2',
+                'reply_markup' => $keyboard,
+            ]
+        );
 
         $this->assertSame(1, $this->mockClient->getRequestCount());
         $request = $this->mockClient->getLastRequest();
@@ -114,13 +116,15 @@ final class MenuExampleTest extends TestCase
             ->addRow(Button::callback('Products', 'menu:products'))
             ->build();
 
-        $this->bot->messages()->editText([
-            'chat_id' => 123,
-            'message_id' => 10,
-            'text' => 'Back to main menu',
-            'parse_mode' => 'MarkdownV2',
-            'reply_markup' => $keyboard,
-        ]);
+        $this->bot->editMessageText(
+            123,
+            10,
+            'Back to main menu',
+            [
+                'parse_mode' => 'MarkdownV2',
+                'reply_markup' => $keyboard,
+            ]
+        );
 
         $request = $this->mockClient->getLastRequest();
         $this->assertStringContainsString('editMessageText', $request['url']);
@@ -175,12 +179,14 @@ final class MenuExampleTest extends TestCase
             ->addRow(Button::callback('🔙 Back', 'menu:main'))
             ->build();
 
-        $this->bot->messages()->send([
-            'chat_id' => 123,
-            'text' => $aboutText,
-            'parse_mode' => 'MarkdownV2',
-            'reply_markup' => $keyboard,
-        ]);
+        $this->bot->sendMessage(
+            123,
+            $aboutText,
+            [
+                'parse_mode' => 'MarkdownV2',
+                'reply_markup' => $keyboard,
+            ]
+        );
 
         $request = $this->mockClient->getLastRequest();
         $this->assertStringContainsString('About Us', $request['params']['text']);
@@ -194,13 +200,24 @@ final class MenuExampleTest extends TestCase
         $this->mockClient->setResponse(['message_id' => 30]);
 
         // Enter main menu
-        $this->bot->messages()->send(['chat_id' => 100, 'text' => 'Main menu']);
+        $this->bot->sendMessage(
+            100,
+            'Main menu'
+        );
 
         // Go to products
-        $this->bot->messages()->editText(['chat_id' => 100, 'message_id' => 30, 'text' => 'Products']);
+        $this->bot->editMessageText(
+            100,
+            30,
+            'Products'
+        );
 
         // Go back to main
-        $this->bot->messages()->editText(['chat_id' => 100, 'message_id' => 30, 'text' => 'Main menu again']);
+        $this->bot->editMessageText(
+            100,
+            30,
+            'Main menu again'
+        );
 
         $this->assertSame(3, $this->mockClient->getRequestCount());
     }

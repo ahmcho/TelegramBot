@@ -12,7 +12,10 @@ handlers once and let the router dispatch to them.
 ```php
 $bot->commands()
     ->register('start', function (TelegramBot $bot, int $chatId, array $args) {
-        $bot->messages()->send(['chat_id' => $chatId, 'text' => 'Welcome!']);
+        $bot->sendMessage(
+            $chatId,
+            'Welcome!'
+        );
     }, 'Start the bot')
     ->register('help', function (TelegramBot $bot, int $chatId, array $args) {
         $bot->commands()->sendHelp($chatId);
@@ -36,7 +39,10 @@ world` gives `$args = ['hello', 'world']`.
 
 ```php
 $bot->commands()->registerCommands([
-    'start' => fn($bot, $chatId, $args) => $bot->messages()->send(['chat_id' => $chatId, 'text' => 'Hi!']),
+    'start' => fn($bot, $chatId, $args) => $bot->sendMessage(
+        $chatId,
+        'Hi!'
+    ),
     'help' => [
         'callback' => fn($bot, $chatId, $args) => $bot->commands()->sendHelp($chatId),
         'description' => 'Show help',
@@ -92,7 +98,10 @@ rate limiting, auth checks, or logging:
 ```php
 $bot->commands()->addMiddleware('require_registration', function (TelegramBot $bot, int $chatId, string $command, array $args) {
     if (!userIsRegistered($chatId)) {
-        $bot->messages()->send(['chat_id' => $chatId, 'text' => 'Please /register first.']);
+        $bot->sendMessage(
+            $chatId,
+            'Please /register first.'
+        );
         return false; // halts — the command itself will not run
     }
 
@@ -119,10 +128,10 @@ take down the rest of your bot (`src/Command/CommandHandler.php`).
 
 ```php
 $bot->commands()->setDefault(function (TelegramBot $bot, int $chatId, string $command, array $args) {
-    $bot->messages()->send([
-        'chat_id' => $chatId,
-        'text' => "Unknown command: /{$command}. Try /help.",
-    ]);
+    $bot->sendMessage(
+        $chatId,
+        "Unknown command: /{$command}. Try /help."
+    );
 });
 ```
 
@@ -169,16 +178,25 @@ $bot = new TelegramBot();
 
 $bot->commands()
     ->register('start', function ($bot, $chatId, $args) {
-        $bot->messages()->send(['chat_id' => $chatId, 'text' => 'Welcome! Try /help.']);
+        $bot->sendMessage(
+            $chatId,
+            'Welcome! Try /help.'
+        );
     }, 'Start the bot')
     ->register('echo', function ($bot, $chatId, $args) {
-        $bot->messages()->send(['chat_id' => $chatId, 'text' => implode(' ', $args) ?: '(nothing to echo)']);
+        $bot->sendMessage(
+            $chatId,
+            implode(' ', $args) ?: '(nothing to echo)'
+        );
     }, 'Echo back your text')
     ->register('help', function ($bot, $chatId, $args) {
         $bot->commands()->sendHelp($chatId);
     }, 'Show this help message')
     ->setDefault(function ($bot, $chatId, $command, $args) {
-        $bot->messages()->send(['chat_id' => $chatId, 'text' => "Unknown command: /{$command}"]);
+        $bot->sendMessage(
+            $chatId,
+            "Unknown command: /{$command}"
+        );
     });
 
 $bot->processWebhook(function (array $update) use ($bot) {

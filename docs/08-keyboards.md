@@ -24,11 +24,13 @@ $keyboard = InlineKeyboardBuilder::create()
     )
     ->build(); // returns a JSON string, ready for reply_markup
 
-$bot->messages()->send([
-    'chat_id' => $chatId,
-    'text' => 'Pick one',
-    'reply_markup' => $keyboard,
-]);
+$bot->sendMessage(
+    $chatId,
+    'Pick one',
+    [
+        'reply_markup' => $keyboard,
+    ]
+);
 ```
 
 Each call to `addRow(...$buttons)` adds one row; call it multiple times
@@ -67,10 +69,10 @@ $bot->processWebhook(function (array $update) use ($bot) {
     // Always acknowledge, even if you don't need to show a message
     $bot->api()->call(ApiMethod::AnswerCallbackQuery, ['callback_query_id' => $query['id']]);
 
-    $bot->messages()->send([
-        'chat_id' => $chatId,
-        'text' => "You picked: {$data}",
-    ]);
+    $bot->sendMessage(
+        $chatId,
+        "You picked: {$data}"
+    );
 });
 ```
 
@@ -93,11 +95,13 @@ $keyboard = ReplyKeyboardBuilder::create($options)
     ->addRow(Button::text('Option 3'))
     ->build();
 
-$bot->messages()->send([
-    'chat_id' => $chatId,
-    'text' => 'Choose an option:',
-    'reply_markup' => $keyboard,
-]);
+$bot->sendMessage(
+    $chatId,
+    'Choose an option:',
+    [
+        'reply_markup' => $keyboard,
+    ]
+);
 ```
 
 `ReplyKeyboardBuilder::addRow()` accepts one or more `Button` objects, but
@@ -129,11 +133,13 @@ a previously-shown reply keyboard. This framework doesn't wrap it in a
 builder (it's a single flag, not worth a fluent API) — send it directly:
 
 ```php
-$bot->messages()->send([
-    'chat_id' => $chatId,
-    'text' => 'Keyboard removed.',
-    'reply_markup' => json_encode(['remove_keyboard' => true]),
-]);
+$bot->sendMessage(
+    $chatId,
+    'Keyboard removed.',
+    [
+        'reply_markup' => json_encode(['remove_keyboard' => true]),
+    ]
+);
 ```
 
 ## Under the hood

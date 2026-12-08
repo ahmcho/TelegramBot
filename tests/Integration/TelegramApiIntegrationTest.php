@@ -60,10 +60,10 @@ final class TelegramApiIntegrationTest extends TestCase
             'text' => 'Hello, World!'
         ]);
 
-        $message = $this->bot->messages()->send([
-            'chat_id' => 123456789,
-            'text' => 'Hello, World!'
-        ]);
+        $message = $this->bot->sendMessage(
+            123456789,
+            'Hello, World!'
+        );
 
         $this->assertSame(1, $message['message_id']);
         $this->assertSame('Hello, World!', $message['text']);
@@ -85,11 +85,13 @@ final class TelegramApiIntegrationTest extends TestCase
             Button::callback('Option 2', 'opt2')
         );
 
-        $message = $this->bot->messages()->send([
-            'chat_id' => 123456789,
-            'text' => 'Choose an option:',
-            'reply_markup' => $keyboard->build()
-        ]);
+        $message = $this->bot->sendMessage(
+            123456789,
+            'Choose an option:',
+            [
+                'reply_markup' => $keyboard->build(),
+            ]
+        );
 
         $this->assertSame(2, $message['message_id']);
 
@@ -120,11 +122,13 @@ final class TelegramApiIntegrationTest extends TestCase
             Button::text('Button 2')
         );
 
-        $message = $this->bot->messages()->send([
-            'chat_id' => 123456789,
-            'text' => 'Click a button:',
-            'reply_markup' => $keyboard->build()
-        ]);
+        $message = $this->bot->sendMessage(
+            123456789,
+            'Click a button:',
+            [
+                'reply_markup' => $keyboard->build(),
+            ]
+        );
 
         $this->assertSame(3, $message['message_id']);
 
@@ -149,11 +153,13 @@ final class TelegramApiIntegrationTest extends TestCase
             ]
         ]);
 
-        $message = $this->bot->media()->sendPhoto([
-            'chat_id' => 123456789,
-            'photo' => 'https://example.com/photo.jpg',
-            'caption' => 'Test photo'
-        ]);
+        $message = $this->bot->sendPhoto(
+            123456789,
+            'https://example.com/photo.jpg',
+            [
+                'caption' => 'Test photo',
+            ]
+        );
 
         $this->assertSame(4, $message['message_id']);
         $this->assertArrayHasKey('photo', $message);
@@ -197,10 +203,10 @@ final class TelegramApiIntegrationTest extends TestCase
             'text' => 'Original text'
         ]);
 
-        $message = $this->bot->messages()->send([
-            'chat_id' => 123456789,
-            'text' => 'Original text'
-        ]);
+        $message = $this->bot->sendMessage(
+            123456789,
+            'Original text'
+        );
 
         // Edit the message
         $this->mockClient->setResponse([
@@ -211,11 +217,11 @@ final class TelegramApiIntegrationTest extends TestCase
             'text' => 'Updated text'
         ]);
 
-        $updated = $this->bot->messages()->editText([
-            'chat_id' => 123456789,
-            'message_id' => $message['message_id'],
-            'text' => 'Updated text'
-        ]);
+        $updated = $this->bot->editMessageText(
+            123456789,
+            $message['message_id'],
+            'Updated text'
+        );
 
         $this->assertSame('Updated text', $updated['text']);
     }
@@ -231,10 +237,10 @@ final class TelegramApiIntegrationTest extends TestCase
             'text' => 'To be deleted'
         ]);
 
-        $message = $this->bot->messages()->send([
-            'chat_id' => 123456789,
-            'text' => 'To be deleted'
-        ]);
+        $message = $this->bot->sendMessage(
+            123456789,
+            'To be deleted'
+        );
 
         // Delete the message
         $this->mockClient->setBoolResponse(true);
@@ -305,7 +311,7 @@ final class TelegramApiIntegrationTest extends TestCase
             ]);
         }
 
-        $result = $this->bot->messages()->broadcast($chatIds, 'Bulk message');
+        $result = $this->bot->broadcast($chatIds, 'Bulk message');
 
         $this->assertSame(3, $result->total);
         $this->assertSame(3, $result->successful);
@@ -328,10 +334,10 @@ final class TelegramApiIntegrationTest extends TestCase
         $this->expectException(\Exception::class);
         $this->expectExceptionMessage('Telegram API error: Bad Request');
 
-        $this->bot->messages()->send([
-            'chat_id' => 123456789,
-            'text' => 'Test'
-        ]);
+        $this->bot->sendMessage(
+            123456789,
+            'Test'
+        );
     }
 
     public function test_markdown_v2_auto_escaping_workflow(): void
@@ -344,11 +350,13 @@ final class TelegramApiIntegrationTest extends TestCase
             'text' => 'Test_text'
         ]);
 
-        $message = $this->bot->messages()->send([
-            'chat_id' => 123456789,
-            'text' => 'Test_text',
-            'parse_mode' => 'MarkdownV2'
-        ]);
+        $message = $this->bot->sendMessage(
+            123456789,
+            'Test_text',
+            [
+                'parse_mode' => 'MarkdownV2',
+            ]
+        );
 
         $request = $this->mockClient->getLastRequest();
         $this->assertSame('Test\_text', $request['params']['text']);
@@ -370,10 +378,10 @@ final class TelegramApiIntegrationTest extends TestCase
             'message_id' => 9,
             'text' => 'Hello'
         ]);
-        $msg = $this->bot->messages()->send([
-            'chat_id' => 123456789,
-            'text' => 'Hello'
-        ]);
+        $msg = $this->bot->sendMessage(
+            123456789,
+            'Hello'
+        );
         $this->assertSame('Hello', $msg['text']);
 
         // Request 3: getChat

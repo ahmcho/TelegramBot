@@ -37,7 +37,8 @@ $bot->api()->call(ApiMethod::StopPoll, ['chat_id' => $chatId, 'message_id' => $p
 $bot->api()->call(ApiMethod::ClosePoll, ['chat_id' => $chatId, 'message_id' => $pollMessageId]); // same effect, Telegram's naming for the underlying method
 ```
 
-`send()` accepts every parameter Telegram's
+`sendPoll()` takes the question and the answers as positional arguments, and
+`$options` accepts every other parameter Telegram's
 [`sendPoll`](https://core.telegram.org/bots/api#sendpoll) supports:
 `is_anonymous`, `allows_multiple_answers`, `open_period`, `close_date`, and
 more.
@@ -122,11 +123,13 @@ $topic = $bot->api()->call(ApiMethod::CreateForumTopic, ['chat_id' => $chatId, '
 $threadId = $topic['message_thread_id'];
 
 // Send a message into that specific topic
-$bot->messages()->send([
-    'chat_id' => $chatId,
-    'message_thread_id' => $threadId,
-    'text' => 'Welcome to the topic!',
-]);
+$bot->sendMessage(
+    $chatId,
+    'Welcome to the topic!',
+    [
+        'message_thread_id' => $threadId,
+    ]
+);
 
 $bot->api()->call(ApiMethod::EditForumTopic, ['chat_id' => $chatId, 'message_thread_id' => $threadId, 'name' => 'Renamed']);
 $bot->api()->call(ApiMethod::CloseForumTopic, ['chat_id' => $chatId, 'message_thread_id' => $threadId]);

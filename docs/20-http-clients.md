@@ -48,7 +48,7 @@ interface HttpClientInterface
 
 `hasFileUpload()` checks only **top-level** parameter values. A `CURLFile`
 nested inside `params['media'][0]['media']` is not detected. That is why
-`MediaService::sendMediaGroup()` moves each nested `CURLFile` to a top-level
+`sendMediaGroup()` moves each nested `CURLFile` to a top-level
 `media_attach_N` field and rewrites the item to `attach://media_attach_N`
 before the request is built (see [Media & Files](09-media-and-files.md)).
 

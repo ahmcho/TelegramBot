@@ -316,7 +316,7 @@ final class CurlHttpClientTest extends TestCase
 
     public function test_hasFileUpload_detects_media_group_attach_field(): void
     {
-        // Mirrors what MediaService::prepareMediaGroupAttachments() produces:
+        // Mirrors what SendsMedia::prepareMediaGroupAttachments() produces:
         // the CURLFile is hoisted to a top-level key, 'media' becomes a JSON string.
         $client = new CurlHttpClient($this->config);
         $method = new \ReflectionMethod($client, 'hasFileUpload');

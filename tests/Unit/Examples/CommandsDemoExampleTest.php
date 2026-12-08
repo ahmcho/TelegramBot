@@ -61,11 +61,13 @@ final class CommandsDemoExampleTest extends TestCase
         $this->mockClient->setResponse(['message_id' => 1]);
 
         $this->bot->commands()->register('start', function ($bot, $chatId, $args) {
-            $bot->messages()->send([
-                'chat_id' => $chatId,
-                'text' => '👋 Welcome! Use /help to see available commands.',
-                'parse_mode' => 'MarkdownV2',
-            ]);
+            $bot->sendMessage(
+                $chatId,
+                '👋 Welcome! Use /help to see available commands.',
+                [
+                    'parse_mode' => 'MarkdownV2',
+                ]
+            );
         }, 'Start the bot');
 
         $this->bot->commands()->handleUpdate([
@@ -113,15 +115,20 @@ final class CommandsDemoExampleTest extends TestCase
         $this->bot->commands()->register('echo', function ($bot, $chatId, $args) use (&$captured) {
             $text = implode(' ', $args);
             if (empty($text)) {
-                $bot->messages()->send(['chat_id' => $chatId, 'text' => 'Usage: /echo <text>']);
+                $bot->sendMessage(
+                    $chatId,
+                    'Usage: /echo <text>'
+                );
                 return;
             }
             $captured = $text;
-            $bot->messages()->send([
-                'chat_id' => $chatId,
-                'text' => "🔊 You said: {$text}",
-                'parse_mode' => 'MarkdownV2',
-            ]);
+            $bot->sendMessage(
+                $chatId,
+                "🔊 You said: {$text}",
+                [
+                    'parse_mode' => 'MarkdownV2',
+                ]
+            );
         }, 'Echo back');
 
         $this->bot->commands()->handleUpdate([
@@ -143,10 +150,16 @@ final class CommandsDemoExampleTest extends TestCase
         $this->bot->commands()->register('echo', function ($bot, $chatId, $args) {
             $text = implode(' ', $args);
             if (empty($text)) {
-                $bot->messages()->send(['chat_id' => $chatId, 'text' => 'Usage: /echo <text to echo>']);
+                $bot->sendMessage(
+                    $chatId,
+                    'Usage: /echo <text to echo>'
+                );
                 return;
             }
-            $bot->messages()->send(['chat_id' => $chatId, 'text' => "🔊 You said: {$text}"]);
+            $bot->sendMessage(
+                $chatId,
+                "🔊 You said: {$text}"
+            );
         });
 
         $this->bot->commands()->handleUpdate([
@@ -171,7 +184,10 @@ final class CommandsDemoExampleTest extends TestCase
             })
             ->register('ping', function ($bot, $chatId, $args) use (&$log) {
                 $log[] = 'command: ping';
-                $bot->messages()->send(['chat_id' => $chatId, 'text' => '🏓 Pong!']);
+                $bot->sendMessage(
+                    $chatId,
+                    '🏓 Pong!'
+                );
             }, 'Check ping');
 
         $this->bot->commands()->handleUpdate([
@@ -209,10 +225,10 @@ final class CommandsDemoExampleTest extends TestCase
         $this->mockClient->setResponse(['message_id' => 6]);
 
         $this->bot->commands()->setDefault(function ($bot, $chatId, $command, $args) {
-            $bot->messages()->send([
-                'chat_id' => $chatId,
-                'text' => "❓ Unknown command: /{$command}\n\nType /help to see available commands.",
-            ]);
+            $bot->sendMessage(
+                $chatId,
+                "❓ Unknown command: /{$command}\n\nType /help to see available commands."
+            );
         });
 
         $this->bot->commands()->handleUpdate([
@@ -253,11 +269,13 @@ final class CommandsDemoExampleTest extends TestCase
 
         $this->bot->commands()->register('info', function ($bot, $chatId, $args) {
             $me = $bot->api()->call(ApiMethod::GetMe);
-            $bot->messages()->send([
-                'chat_id' => $chatId,
-                'text' => "ℹ️ *Bot Information*\n\nName: {$me['first_name']}\nUsername: @{$me['username']}",
-                'parse_mode' => 'MarkdownV2',
-            ]);
+            $bot->sendMessage(
+                $chatId,
+                "ℹ️ *Bot Information*\n\nName: {$me['first_name']}\nUsername: @{$me['username']}",
+                [
+                    'parse_mode' => 'MarkdownV2',
+                ]
+            );
         });
 
         $this->bot->commands()->handleUpdate([

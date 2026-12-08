@@ -41,10 +41,10 @@ $bot->commands()
         $welcome .= "/checkout - Complete your order\n";
         $welcome .= "/clear - Clear your cart";
 
-        $bot->messages()->send([
-            'chat_id' => $chatId,
-            'text' => $welcome
-        ]);
+        $bot->sendMessage(
+            $chatId,
+            $welcome
+        );
     }, 'Start shopping')
 
     ->register('catalog', function ($bot, $chatId, $args) use ($products) {
@@ -61,21 +61,23 @@ $bot->commands()
             );
         }
 
-        $bot->messages()->send([
-            'chat_id' => $chatId,
-            'text' => $text,
-            'reply_markup' => $keyboard->build()
-        ]);
+        $bot->sendMessage(
+            $chatId,
+            $text,
+            [
+                'reply_markup' => $keyboard->build(),
+            ]
+        );
     }, 'View product catalog')
 
     ->register('cart', function ($bot, $chatId, $args) use (&$carts, $products) {
         $cart = $carts[$chatId] ?? [];
 
         if (empty($cart)) {
-            $bot->messages()->send([
-                'chat_id' => $chatId,
-                'text' => "🛒 Your cart is empty.\n\nUse /catalog to browse products."
-            ]);
+            $bot->sendMessage(
+                $chatId,
+                "🛒 Your cart is empty.\n\nUse /catalog to browse products."
+            );
             return;
         }
 
@@ -98,21 +100,23 @@ $bot->commands()
             )
             ->build();
 
-        $bot->messages()->send([
-            'chat_id' => $chatId,
-            'text' => $text,
-            'reply_markup' => $keyboard
-        ]);
+        $bot->sendMessage(
+            $chatId,
+            $text,
+            [
+                'reply_markup' => $keyboard,
+            ]
+        );
     }, 'View your cart')
 
     ->register('checkout', $checkoutHandler = function ($bot, $chatId, $args) use (&$carts, $products) {
         $cart = $carts[$chatId] ?? [];
 
         if (empty($cart)) {
-            $bot->messages()->send([
-                'chat_id' => $chatId,
-                'text' => 'Your cart is empty. Add items first!'
-            ]);
+            $bot->sendMessage(
+                $chatId,
+                'Your cart is empty. Add items first!'
+            );
             return;
         }
 
@@ -135,10 +139,10 @@ $bot->commands()
         $text .= "💰 Total: \${$total}\n\n";
         $text .= "Thank you for your order!";
 
-        $bot->messages()->send([
-            'chat_id' => $chatId,
-            'text' => $text
-        ]);
+        $bot->sendMessage(
+            $chatId,
+            $text
+        );
 
         // Clear cart after checkout
         unset($carts[$chatId]);
@@ -146,10 +150,10 @@ $bot->commands()
 
     ->register('clear', $clearHandler = function ($bot, $chatId, $args) use (&$carts) {
         unset($carts[$chatId]);
-        $bot->messages()->send([
-            'chat_id' => $chatId,
-            'text' => '🗑️ Cart cleared.'
-        ]);
+        $bot->sendMessage(
+            $chatId,
+            '🗑️ Cart cleared.'
+        );
     }, 'Clear your cart');
 
 // Handle callback queries
@@ -189,10 +193,10 @@ while (true) {
                     ];
 
                     $product = $products[$productId];
-                    $bot->messages()->send([
-                        'chat_id' => $chatId,
-                        'text' => "✅ Added {$product['name']} to cart!"
-                    ]);
+                    $bot->sendMessage(
+                        $chatId,
+                        "✅ Added {$product['name']} to cart!"
+                    );
 
                     $bot->api()->call(ApiMethod::AnswerCallbackQuery, ['callback_query_id' => $query['id']]);
                 }

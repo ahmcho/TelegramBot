@@ -9,10 +9,10 @@ the [Telegram Bot API](https://core.telegram.org/bots/api) in a clean,
 object-oriented, service-oriented interface, so you write:
 
 ```php
-$bot->messages()->send([
-    'chat_id' => $chatId,
-    'text' => 'Hello, world!',
-]);
+$bot->sendMessage(
+    $chatId,
+    'Hello, world!'
+);
 ```
 
 instead of hand-rolling `curl_init()` calls and JSON encoding for every
@@ -66,8 +66,8 @@ help you navigate it:
 - **Facade pattern.** You almost never touch internals directly. You
   create one `TelegramBot` object. Every Telegram method is reachable through
   `$bot->api()->call(ApiMethod::...)`, and the areas that need logic
-  (escaped sends, media albums, bulk fan-out) have their own accessors such as
-  `$bot->messages()` and `$bot->media()`. See [The Bot Facade](05-the-bot-facade.md).
+  (escaped sends, media albums, bulk fan-out) have typed methods on the facade,
+  such as `$bot->sendMessage()` and `$bot->sendPhoto()`. See [The Bot Facade](05-the-bot-facade.md).
 - **One route to Telegram.** Every request goes through `ApiService::call()`.
   The enum `ApiMethod` lists every method, so your IDE completes method names
   and a typo is a compile-time error, not a runtime 404.

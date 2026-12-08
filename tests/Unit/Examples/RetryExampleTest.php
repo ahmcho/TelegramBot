@@ -134,7 +134,10 @@ final class RetryExampleTest extends TestCase
 
         $result = $this->bot->executeWithRetry(function () use (&$callCount) {
             $callCount++;
-            return $this->bot->messages()->send(['chat_id' => 999, 'text' => 'Test']);
+            return $this->bot->sendMessage(
+                999,
+                'Test'
+            );
         }, [
             'max_retries' => 2,
             'initial_delay_ms' => 0,
@@ -167,7 +170,10 @@ final class RetryExampleTest extends TestCase
         $this->mockClient->setResponse(['message_id' => 20]);
 
         $result = $this->bot->executeWithRetry(
-            fn() => $this->bot->messages()->send(['chat_id' => 100, 'text' => 'Custom options test']),
+            fn() => $this->bot->sendMessage(
+                100,
+                'Custom options test'
+            ),
             [
                 'max_retries' => 5,
                 'initial_delay_ms' => 0,
@@ -221,7 +227,14 @@ final class RetryExampleTest extends TestCase
      */
     private function retrySend(array $params, array $options = []): mixed
     {
-        return $this->bot->executeWithRetry(fn() => $this->bot->messages()->send($params), $options);
+        return $this->bot->executeWithRetry(
+            fn() => $this->bot->sendMessage(
+                $params['chat_id'],
+                $params['text'],
+                array_diff_key($params, ['chat_id' => true, 'text' => true]),
+            ),
+            $options,
+        );
     }
 
     /**
@@ -234,7 +247,7 @@ final class RetryExampleTest extends TestCase
     private function retryBulk(array $messages, array $bulkOptions = [], array $retryOptions = []): mixed
     {
         return $this->bot->executeWithRetry(
-            fn() => $this->bot->messages()->sendBulk($messages, $bulkOptions),
+            fn() => $this->bot->sendBulk($messages, $bulkOptions),
             $retryOptions
         );
     }

@@ -99,30 +99,34 @@ function handleUpdate(TelegramBot $bot, array $update): void
                 )
                 ->build();
 
-            $bot->messages()->send([
-                'chat_id' => $chatId,
-                'text' => "👋 Welcome to the bot!\n\n"
+            $bot->sendMessage(
+                $chatId,
+                "👋 Welcome to the bot!\n\n"
                     . "I'm running on webhook mode, which is faster than long polling.\n\n"
                     . "Choose an option below:",
-                'reply_markup' => $keyboard
-            ]);
+                [
+                    'reply_markup' => $keyboard,
+                ]
+            );
 
             return;
         }
 
         // Handle /help command
         if (isset($message['text']) && $message['text'] === '/help') {
-            $bot->messages()->send([
-                'chat_id' => $chatId,
-                'text' => "ℹ️ *Help*\n\n"
+            $bot->sendMessage(
+                $chatId,
+                "ℹ️ *Help*\n\n"
                     . "Available commands:\n"
                     . "/start - Start the bot\n"
                     . "/help - Show this help\n"
                     . "/echo <text> - Echo back text\n"
                     . "/info - Get chat information\n\n"
                     . "This bot is running in webhook mode for optimal performance.",
-                'parse_mode' => 'Markdown'
-            ]);
+                [
+                    'parse_mode' => 'Markdown',
+                ]
+            );
 
             return;
         }
@@ -130,10 +134,10 @@ function handleUpdate(TelegramBot $bot, array $update): void
         // Handle /echo command
         if (isset($message['text']) && strpos($message['text'], '/echo ') === 0) {
             $text = substr($message['text'], 6);
-            $bot->messages()->send([
-                'chat_id' => $chatId,
-                'text' => "📢 $text"
-            ]);
+            $bot->sendMessage(
+                $chatId,
+                "📢 $text"
+            );
 
             return;
         }
@@ -159,18 +163,20 @@ function handleUpdate(TelegramBot $bot, array $update): void
                     }
                 }
 
-                $bot->messages()->send([
-                    'chat_id' => $chatId,
-                    'text' => $info,
-                    'parse_mode' => 'Markdown'
-                ]);
+                $bot->sendMessage(
+                    $chatId,
+                    $info,
+                    [
+                        'parse_mode' => 'Markdown',
+                    ]
+                );
 
             } catch (\Throwable $e) {
                 error_log("Error getting chat info: " . $e->getMessage());
-                $bot->messages()->send([
-                    'chat_id' => $chatId,
-                    'text' => "❌ An error occurred. Please try again."
-                ]);
+                $bot->sendMessage(
+                    $chatId,
+                    "❌ An error occurred. Please try again."
+                );
             }
 
             return;
@@ -181,21 +187,23 @@ function handleUpdate(TelegramBot $bot, array $update): void
             $text = $message['text'];
 
             // Simple echo for non-command messages
-            $bot->messages()->send([
-                'chat_id' => $chatId,
-                'text' => "You said: *$text*\n\nType /help to see available commands.",
-                'parse_mode' => 'Markdown'
-            ]);
+            $bot->sendMessage(
+                $chatId,
+                "You said: *$text*\n\nType /help to see available commands.",
+                [
+                    'parse_mode' => 'Markdown',
+                ]
+            );
 
             return;
         }
 
         // Handle photos
         if (isset($message['photo'])) {
-            $bot->messages()->send([
-                'chat_id' => $chatId,
-                'text' => "📷 Thanks for the photo!"
-            ]);
+            $bot->sendMessage(
+                $chatId,
+                "📷 Thanks for the photo!"
+            );
 
             return;
         }
@@ -207,20 +215,20 @@ function handleUpdate(TelegramBot $bot, array $update): void
                 'sticker' => $message['sticker']['file_id']
             ]);
 
-            $bot->messages()->send([
-                'chat_id' => $chatId,
-                'text' => "😃 Nice sticker!"
-            ]);
+            $bot->sendMessage(
+                $chatId,
+                "😃 Nice sticker!"
+            );
 
             return;
         }
 
         // Handle voice messages
         if (isset($message['voice'])) {
-            $bot->messages()->send([
-                'chat_id' => $chatId,
-                'text' => "🎤 Voice message received!"
-            ]);
+            $bot->sendMessage(
+                $chatId,
+                "🎤 Voice message received!"
+            );
 
             return;
         }
@@ -292,10 +300,10 @@ function handleUpdate(TelegramBot $bot, array $update): void
         // Try to notify user
         if (isset($chatId)) {
             try {
-                $bot->messages()->send([
-                    'chat_id' => $chatId,
-                    'text' => "❌ An error occurred. Please try again later."
-                ]);
+                $bot->sendMessage(
+                    $chatId,
+                    "❌ An error occurred. Please try again later."
+                );
             } catch (\Throwable $e2) {
                 error_log("Error notifying user: " . $e2->getMessage());
             }

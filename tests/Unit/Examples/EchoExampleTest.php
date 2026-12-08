@@ -64,11 +64,13 @@ final class EchoExampleTest extends TestCase
 
         $this->mockClient->setResponse(['message_id' => 42]);
 
-        $this->bot->messages()->send([
-            'chat_id' => $chatId,
-            'text' => "You said: {$userText}",
-            'parse_mode' => 'MarkdownV2',
-        ]);
+        $this->bot->sendMessage(
+            $chatId,
+            "You said: {$userText}",
+            [
+                'parse_mode' => 'MarkdownV2',
+            ]
+        );
 
         $request = $this->mockClient->getLastRequest();
         $this->assertSame($chatId, $request['params']['chat_id']);
@@ -82,11 +84,13 @@ final class EchoExampleTest extends TestCase
 
         $userText = 'Cost: 5.00 (great deal!)';
 
-        $this->bot->messages()->send([
-            'chat_id' => 123,
-            'text' => "You said: {$userText}",
-            'parse_mode' => 'MarkdownV2',
-        ]);
+        $this->bot->sendMessage(
+            123,
+            "You said: {$userText}",
+            [
+                'parse_mode' => 'MarkdownV2',
+            ]
+        );
 
         $request = $this->mockClient->getLastRequest();
         $sentText = $request['params']['text'];

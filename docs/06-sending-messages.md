@@ -2,26 +2,28 @@
 
 # Sending Messages
 
-`MessageService` (`src/Api/Methods/MessageService.php`), reached via
-`$bot->messages()`, covers sending and editing text with MarkdownV2
-auto-escaping, plus bulk fan-out to many chats. Deleting, forwarding, and
-copying messages are plain calls through `$bot->api()->call()`. The examples
-assume `use AhmCho\Telegram\Enums\ApiMethod;`.
+The typed facade methods `sendMessage()`, `editMessageText()`,
+`editMessageCaption()`, `deleteMessage()`, `forwardMessage()`, and
+`copyMessage()` cover sending, editing, deleting, and forwarding text. Bulk
+fan-out to many chats is `sendBulk()` and `broadcast()`. Any other Telegram
+method goes through `$bot->api()->call()`. The examples assume
+`use AhmCho\Telegram\Enums\ApiMethod;` where they use `api()`.
 
 ## Sending a message
 
 ```php
-$bot->messages()->send([
-    'chat_id' => $chatId,
-    'text' => 'Hello, world!',
-]);
+$bot->sendMessage(
+    $chatId,
+    'Hello, world!'
+);
 ```
 
-`send()` accepts the same parameters as Telegram's
-[`sendMessage`](https://core.telegram.org/bots/api#sendmessage) — anything
-you'd find in Telegram's own docs works here: `parse_mode`,
-`reply_markup`, `disable_notification`, `message_thread_id`,
-`reply_parameters`, and so on.
+`sendMessage()` takes the chat and the text as positional arguments. The
+`$options` array accepts the rest of Telegram's
+[`sendMessage`](https://core.telegram.org/bots/api#sendmessage) parameters:
+`parse_mode`, `reply_markup`, `disable_notification`, `message_thread_id`,
+`reply_parameters`, and so on. `chat_id` and `text` in `$options` are
+ignored; the positional arguments always win.
 
 ## Auto-escaping: the most important thing on this page
 
@@ -31,11 +33,13 @@ If you set `'parse_mode' => 'MarkdownV2'`, the `text` field is
 ```php
 $username = 'user_name.99'; // contains MarkdownV2 special characters: _ and .
 
-$bot->messages()->send([
-    'chat_id' => $chatId,
-    'text' => "Welcome, {$username}!",
-    'parse_mode' => 'MarkdownV2',
-]);
+$bot->sendMessage(
+    $chatId,
+    "Welcome, {$username}!",
+    [
+        'parse_mode' => 'MarkdownV2',
+    ]
+);
 // Sent to Telegram as: "Welcome, user\_name\.99\!" — every special char escaped.
 ```
 
@@ -76,40 +80,34 @@ manager. For already-escaped text, the bulk methods have raw twins:
 ## Editing and deleting
 
 ```php
-$bot->messages()->editText([
-    'chat_id' => $chatId,
-    'message_id' => $messageId,
-    'text' => 'Updated text',
-]); // auto-escapes if parse_mode => MarkdownV2, same as send()
+$bot->editMessageText(
+    $chatId,
+    $messageId,
+    'Updated text'
+); // auto-escapes if parse_mode => MarkdownV2, same as sendMessage()
 
-$bot->messages()->editCaption([
-    'chat_id' => $chatId,
-    'message_id' => $messageId,
-    'caption' => 'Updated caption',
-]);
+$bot->editMessageCaption(
+    $chatId,
+    $messageId,
+    [
+        'caption' => 'Updated caption',
+    ]
+);
 
-$bot->api()->call(ApiMethod::DeleteMessage, [
-    'chat_id' => $chatId,
-    'message_id' => $messageId,
-]);
+$bot->deleteMessage($chatId, $messageId); // bool
 ```
+
+Inline messages (edits addressed by `inline_message_id`) have no `chat_id`.
+Call `$bot->api()->call(ApiMethod::EditMessageText, [...])` for those.
 
 ## Forwarding and copying
 
 ```php
 // Forward keeps the "Forwarded from" attribution
-$bot->api()->call(ApiMethod::ForwardMessage, [
-    'chat_id' => $destinationChatId,
-    'from_chat_id' => $sourceChatId,
-    'message_id' => $messageId,
-]);
+$bot->forwardMessage($destinationChatId, $sourceChatId, $messageId);
 
 // Copy sends a fresh, unattributed copy of the message
-$bot->api()->call(ApiMethod::CopyMessage, [
-    'chat_id' => $destinationChatId,
-    'from_chat_id' => $sourceChatId,
-    'message_id' => $messageId,
-]);
+$bot->copyMessage($destinationChatId, $sourceChatId, $messageId);
 ```
 
 ## Sending to many chats
@@ -121,13 +119,13 @@ version:
 
 ```php
 // Different text per recipient
-$result = $bot->messages()->sendBulk([
+$result = $bot->sendBulk([
     ['chat_id' => 111, 'text' => 'Hi Alice'],
     ['chat_id' => 222, 'text' => 'Hi Bob'],
 ]);
 
 // Same text, many recipients
-$result = $bot->messages()->broadcast(
+$result = $bot->broadcast(
     [111, 222, 333],
     'Scheduled maintenance tonight at 10pm UTC.'
 );
@@ -143,19 +141,19 @@ skip escaping, same convention as above.
 
 | Call | Telegram API method | Auto-escapes? |
 |---|---|---|
-| `messages()->send(array $params): array` | `sendMessage` | Yes |
-| `messages()->editText(array $params): array` | `editMessageText` | Yes |
-| `messages()->editCaption(array $params): array` | `editMessageCaption` | Yes |
-| `messages()->sendBulk(array $messages, array $options = []): BulkResult` | `sendMessage` × N | Yes |
-| `messages()->sendBulkRaw(array $messages, array $options = []): BulkResult` | `sendMessage` × N | No |
-| `messages()->broadcast(array $chatIds, string $text, array $commonParams = [], array $options = []): BulkResult` | `sendMessage` × N | Yes |
-| `messages()->broadcastRaw(array $chatIds, string $text, array $commonParams = [], array $options = []): BulkResult` | `sendMessage` × N | No |
+| `sendMessage(int\|string $chatId, string $text, array $options = []): array` | `sendMessage` | Yes (`text`) |
+| `editMessageText(int\|string $chatId, int $messageId, string $text, array $options = []): array\|bool` | `editMessageText` | Yes (`text`) |
+| `editMessageCaption(int\|string $chatId, int $messageId, array $options = []): array\|bool` | `editMessageCaption` | Yes (`caption`) |
+| `deleteMessage(int\|string $chatId, int $messageId): bool` | `deleteMessage` | n/a |
+| `forwardMessage(int\|string $chatId, int\|string $fromChatId, int $messageId, array $options = []): array` | `forwardMessage` | n/a |
+| `copyMessage(int\|string $chatId, int\|string $fromChatId, int $messageId, array $options = []): array` | `copyMessage` | n/a |
+| `sendBulk(array $messages, array $options = []): BulkResult` | `sendMessage` × N | Yes |
+| `sendBulkRaw(array $messages, array $options = []): BulkResult` | `sendMessage` × N | No |
+| `broadcast(array $chatIds, string $text, array $commonParams = [], array $options = []): BulkResult` | `sendMessage` × N | Yes |
+| `broadcastRaw(array $chatIds, string $text, array $commonParams = [], array $options = []): BulkResult` | `sendMessage` × N | No |
 | `api()->call(ApiMethod::SendMessage, $params)` | `sendMessage` | No |
 | `api()->call(ApiMethod::EditMessageText, $params)` | `editMessageText` | No |
 | `api()->call(ApiMethod::EditMessageCaption, $params)` | `editMessageCaption` | No |
-| `api()->call(ApiMethod::DeleteMessage, $params)` | `deleteMessage` | n/a |
-| `api()->call(ApiMethod::ForwardMessage, $params)` | `forwardMessage` | n/a |
-| `api()->call(ApiMethod::CopyMessage, $params)` | `copyMessage` | n/a |
 
 Every method returns whatever Telegram returns, decoded into a plain PHP
 array (or throws — see [Error Handling](18-error-handling.md)) — this

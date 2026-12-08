@@ -74,7 +74,10 @@ final class WebhookExampleTest extends TestCase
 
         $this->bot->commands()->register('start', function ($bot, $chatId, $args) use (&$dispatched) {
             $dispatched = 'start';
-            $bot->messages()->send(['chat_id' => $chatId, 'text' => 'Welcome!']);
+            $bot->sendMessage(
+                $chatId,
+                'Welcome!'
+            );
         });
 
         $update = [
@@ -112,10 +115,10 @@ final class WebhookExampleTest extends TestCase
             'text' => 'Processing...',
         ]);
 
-        $this->bot->messages()->send([
-            'chat_id' => 123,
-            'text' => 'Result of action',
-        ]);
+        $this->bot->sendMessage(
+            123,
+            'Result of action'
+        );
 
         $this->assertSame(2, $this->mockClient->getRequestCount());
 
@@ -127,10 +130,10 @@ final class WebhookExampleTest extends TestCase
     {
         $this->mockClient->setResponse(['message_id' => 12]);
 
-        $this->bot->messages()->send([
-            'chat_id' => 123,
-            'text' => 'Unknown action',
-        ]);
+        $this->bot->sendMessage(
+            123,
+            'Unknown action'
+        );
 
         $request = $this->mockClient->getLastRequest();
         $this->assertSame('Unknown action', $request['params']['text']);
@@ -144,7 +147,10 @@ final class WebhookExampleTest extends TestCase
 
         $this->bot->commands()->register('echo', function ($bot, $chatId, $args) use (&$receivedArgs) {
             $receivedArgs = $args;
-            $bot->messages()->send(['chat_id' => $chatId, 'text' => implode(' ', $args)]);
+            $bot->sendMessage(
+                $chatId,
+                implode(' ', $args)
+            );
         });
 
         $update = [
@@ -185,10 +191,16 @@ final class WebhookExampleTest extends TestCase
 
         $this->bot->commands()
             ->register('ping', function ($bot, $chatId, $args) {
-                $bot->messages()->send(['chat_id' => $chatId, 'text' => 'Pong!']);
+                $bot->sendMessage(
+                    $chatId,
+                    'Pong!'
+                );
             })
             ->register('help', function ($bot, $chatId, $args) {
-                $bot->messages()->send(['chat_id' => $chatId, 'text' => 'Help text here.']);
+                $bot->sendMessage(
+                    $chatId,
+                    'Help text here.'
+                );
             });
 
         foreach (['/ping', '/help'] as $i => $cmd) {

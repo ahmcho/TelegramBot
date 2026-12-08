@@ -64,11 +64,13 @@ $bot->commands()
             ->addRow(Button::text('❓ Help'))
             ->build();
 
-        $bot->messages()->send([
-            'chat_id' => $chatId,
-            'text' => $welcome,
-            'reply_markup' => $keyboard
-        ]);
+        $bot->sendMessage(
+            $chatId,
+            $welcome,
+            [
+                'reply_markup' => $keyboard,
+            ]
+        );
     }, 'Start the support bot')
 
     ->register('new', function ($bot, $chatId, $args) use ($categories) {
@@ -83,21 +85,23 @@ $bot->commands()
             );
         }
 
-        $bot->messages()->send([
-            'chat_id' => $chatId,
-            'text' => $text,
-            'reply_markup' => $keyboard->build()
-        ]);
+        $bot->sendMessage(
+            $chatId,
+            $text,
+            [
+                'reply_markup' => $keyboard->build(),
+            ]
+        );
     }, 'Create a new ticket')
 
     ->register('mytickets', function ($bot, $chatId, $args) use (&$tickets) {
         $userTickets = array_filter($tickets, fn($t) => $t['user_id'] == $chatId);
 
         if (empty($userTickets)) {
-            $bot->messages()->send([
-                'chat_id' => $chatId,
-                'text' => "You have no tickets yet.\n\nUse /new to create one."
-            ]);
+            $bot->sendMessage(
+                $chatId,
+                "You have no tickets yet.\n\nUse /new to create one."
+            );
             return;
         }
 
@@ -117,18 +121,18 @@ $bot->commands()
             $text .= "   Created: " . date('Y-m-d H:i', $ticket['created_at']) . "\n\n";
         }
 
-        $bot->messages()->send([
-            'chat_id' => $chatId,
-            'text' => $text
-        ]);
+        $bot->sendMessage(
+            $chatId,
+            $text
+        );
     }, 'View your tickets')
 
     ->register('status', function ($bot, $chatId, $args) use (&$tickets) {
         if (empty($args)) {
-            $bot->messages()->send([
-                'chat_id' => $chatId,
-                'text' => "Please provide a ticket ID.\n\nUsage: /status <ticket_id>"
-            ]);
+            $bot->sendMessage(
+                $chatId,
+                "Please provide a ticket ID.\n\nUsage: /status <ticket_id>"
+            );
             return;
         }
 
@@ -136,10 +140,10 @@ $bot->commands()
         $ticket = $tickets[$ticketId] ?? null;
 
         if (!$ticket || $ticket['user_id'] != $chatId) {
-            $bot->messages()->send([
-                'chat_id' => $chatId,
-                'text' => "Ticket #{$ticketId} not found."
-            ]);
+            $bot->sendMessage(
+                $chatId,
+                "Ticket #{$ticketId} not found."
+            );
             return;
         }
 
@@ -166,10 +170,10 @@ $bot->commands()
             }
         }
 
-        $bot->messages()->send([
-            'chat_id' => $chatId,
-            'text' => $text
-        ]);
+        $bot->sendMessage(
+            $chatId,
+            $text
+        );
     }, 'Check ticket status')
 
     ->register('help', function ($bot, $chatId, $args) {
@@ -181,10 +185,10 @@ $bot->commands()
         $text .= "/status <id> - Check ticket status\n\n";
         $text .= "Need help? Just create a ticket!";
 
-        $bot->messages()->send([
-            'chat_id' => $chatId,
-            'text' => $text
-        ]);
+        $bot->sendMessage(
+            $chatId,
+            $text
+        );
     });
 
 // User state for ticket creation (temporary, in production use session/storage)
@@ -217,10 +221,10 @@ while (true) {
                             'category' => $category
                         ];
 
-                        $bot->messages()->send([
-                            'chat_id' => $chatId,
-                            'text' => "✅ Selected: {$categories[$category]}\n\nPlease enter a brief subject for your ticket:"
-                        ]);
+                        $bot->sendMessage(
+                            $chatId,
+                            "✅ Selected: {$categories[$category]}\n\nPlease enter a brief subject for your ticket:"
+                        );
 
                         $bot->api()->call(ApiMethod::AnswerCallbackQuery, ['callback_query_id' => $query['id']]);
                     }
@@ -240,10 +244,10 @@ while (true) {
                         $userStates[$chatId]['state'] = 'awaiting_description';
                         $userStates[$chatId]['subject'] = $text;
 
-                        $bot->messages()->send([
-                            'chat_id' => $chatId,
-                            'text' => "✅ Subject saved.\n\nPlease describe your issue in detail:"
-                        ]);
+                        $bot->sendMessage(
+                            $chatId,
+                            "✅ Subject saved.\n\nPlease describe your issue in detail:"
+                        );
                     }
                     elseif ($state['state'] === 'awaiting_description') {
                         // Create the ticket
@@ -269,10 +273,10 @@ while (true) {
                         $ticketText .= "Status: 🔵 Open\n\n";
                         $ticketText .= "Our team will review your ticket shortly.";
 
-                        $bot->messages()->send([
-                            'chat_id' => $chatId,
-                            'text' => $ticketText
-                        ]);
+                        $bot->sendMessage(
+                            $chatId,
+                            $ticketText
+                        );
 
                         // Notify admin (if configured)
                         if (ADMIN_CHAT_ID != '0') {
@@ -282,10 +286,10 @@ while (true) {
                             $adminText .= "Category: {$categories[$state['category']]}\n\n";
                             $adminText .= $text;
 
-                            $bot->messages()->send([
-                                'chat_id' => ADMIN_CHAT_ID,
-                                'text' => $adminText
-                            ]);
+                            $bot->sendMessage(
+                                ADMIN_CHAT_ID,
+                                $adminText
+                            );
                         }
                     }
                 }
