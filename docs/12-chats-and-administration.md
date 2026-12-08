@@ -2,7 +2,7 @@
 
 # Chats & Administration
 
-This page covers chat-level methods. You read chat information, manage members, pin messages, change chat settings, set the menu button, and answer callback queries. Each example uses `$bot->api()->call()` with an `ApiMethod` case. The examples assume this import:
+This page covers chat-level methods. You read chat information, manage members and permissions, pin messages, change chat settings, set the menu button, and answer callback queries. Each example uses `$bot->api()->call()` with an `ApiMethod` case. The examples assume this import:
 
 ```php
 use AhmCho\Telegram\Enums\ApiMethod;

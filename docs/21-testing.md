@@ -30,26 +30,29 @@ final class MyBotTest extends TestCase
 
 Always pass a `MockHttpClient` to the constructor. Do not rely on the default `CurlHttpClient`. Without the mock, a test sends real requests to `api.telegram.org` with a fake token. Those tests fail in ways that you cannot predict. Set `loggingEnabled: false` so that the tests do not write a log file. See [Logging](19-logging.md).
 
+The examples below are test methods. Add them to `MyBotTest` from the setup example. They use `$this->mockClient` and `$this->bot` from `setUp()`.
+
 ## Script responses
 
 ```php
-final class WelcomeTest extends TestCase
+final class MyBotTest extends TestCase
 {
-public function test_sends_welcome_message(): void
-{
-    $this->mockClient->setResponse([
-        'message_id' => 42,
-        'chat' => ['id' => 123],
-        'text' => 'Welcome!',
-    ]);
+    // Add this method to the MyBotTest class from the setup example.
+    public function test_sends_welcome_message(): void
+    {
+        $this->mockClient->setResponse([
+            'message_id' => 42,
+            'chat' => ['id' => 123],
+            'text' => 'Welcome!',
+        ]);
 
-    $result = $this->bot->sendMessage(
-        123,
-        'Welcome!'
-    );
+        $result = $this->bot->sendMessage(
+            123,
+            'Welcome!'
+        );
 
-    $this->assertSame(42, $result['message_id']);
-}
+        $this->assertSame(42, $result['message_id']);
+    }
 }
 ```
 
@@ -86,26 +89,27 @@ The mock accepts any `\Exception`. To test retry or error handling against a tra
 Besides the return value, you can check each request that the bot sent:
 
 ```php
-final class BroadcastTest extends TestCase
+final class MyBotTest extends TestCase
 {
-public function test_broadcast_sends_to_every_chat_id(): void
-{
-    $this->mockClient->setResponse(['message_id' => 1]);
-    $this->mockClient->setResponse(['message_id' => 2]);
+    // Add this method to the MyBotTest class from the setup example.
+    public function test_broadcast_sends_to_every_chat_id(): void
+    {
+        $this->mockClient->setResponse(['message_id' => 1]);
+        $this->mockClient->setResponse(['message_id' => 2]);
 
-    $this->bot->broadcast([111, 222], 'Announcement');
+        $this->bot->broadcast([111, 222], 'Announcement');
 
-    $this->assertSame(2, $this->mockClient->getRequestCount());
+        $this->assertSame(2, $this->mockClient->getRequestCount());
 
-    $lastRequest = $this->mockClient->getLastRequest();
-    $this->assertSame(222, $lastRequest['params']['chat_id']);
-    $this->assertSame('Announcement', $lastRequest['params']['text']);
+        $lastRequest = $this->mockClient->getLastRequest();
+        $this->assertSame(222, $lastRequest['params']['chat_id']);
+        $this->assertSame('Announcement', $lastRequest['params']['text']);
 
-    // Check every request that was sent.
-    foreach ($this->mockClient->getRequests() as $request) {
-        $this->assertStringContainsString('sendMessage', $request['url']);
+        // Check every request that was sent.
+        foreach ($this->mockClient->getRequests() as $request) {
+            $this->assertStringContainsString('sendMessage', $request['url']);
+        }
     }
-}
 }
 ```
 
@@ -116,27 +120,28 @@ public function test_broadcast_sends_to_every_chat_id(): void
 `TelegramBot::setInputSource()` replaces `php://input`. The real `php://input` can be read only inside an HTTP request. Write the fake update to a temp file, then pass the file path:
 
 ```php
-final class WebhookTest extends TestCase
+final class MyBotTest extends TestCase
 {
-public function test_processes_incoming_webhook_update(): void
-{
-    $fakeUpdate = json_encode([
-        'update_id' => 1,
-        'message' => ['chat' => ['id' => 123], 'text' => '/start'],
-    ]);
+    // Add this method to the MyBotTest class from the setup example.
+    public function test_processes_incoming_webhook_update(): void
+    {
+        $fakeUpdate = json_encode([
+            'update_id' => 1,
+            'message' => ['chat' => ['id' => 123], 'text' => '/start'],
+        ]);
 
-    $path = tempnam(sys_get_temp_dir(), 'update');
-    file_put_contents($path, $fakeUpdate);
-    $this->bot->setInputSource($path);
+        $path = tempnam(sys_get_temp_dir(), 'update');
+        file_put_contents($path, $fakeUpdate);
+        $this->bot->setInputSource($path);
 
-    $handled = false;
-    $this->bot->processWebhook(function (array $update) use (&$handled) {
-        $handled = true;
-    });
+        $handled = false;
+        $this->bot->processWebhook(function (array $update) use (&$handled) {
+            $handled = true;
+        });
 
-    $this->assertTrue($handled);
-    unlink($path);
-}
+        $this->assertTrue($handled);
+        unlink($path);
+    }
 }
 ```
 
@@ -147,26 +152,27 @@ The bundled tests use `tests/Helpers/WebhookStreamWrapper.php`. It registers a c
 `CommandHandler::handleUpdate()` takes a plain update array. You can test command routing without a webhook:
 
 ```php
-final class CommandTest extends TestCase
+final class MyBotTest extends TestCase
 {
-public function test_start_command_sends_welcome(): void
-{
-    $this->bot->commands()->register('start', function ($bot, $chatId, $args) {
-        $bot->sendMessage(
-            $chatId,
-            'Welcome!'
-        );
-    });
+    // Add this method to the MyBotTest class from the setup example.
+    public function test_start_command_sends_welcome(): void
+    {
+        $this->bot->commands()->register('start', function ($bot, $chatId, $args) {
+            $bot->sendMessage(
+                $chatId,
+                'Welcome!'
+            );
+        });
 
-    $this->mockClient->setResponse(['message_id' => 1]);
+        $this->mockClient->setResponse(['message_id' => 1]);
 
-    $handled = $this->bot->commands()->handleUpdate([
-        'message' => ['chat' => ['id' => 123], 'text' => '/start'],
-    ]);
+        $handled = $this->bot->commands()->handleUpdate([
+            'message' => ['chat' => ['id' => 123], 'text' => '/start'],
+        ]);
 
-    $this->assertTrue($handled);
-    $this->assertSame('Welcome!', $this->mockClient->getLastRequest()['params']['text']);
-}
+        $this->assertTrue($handled);
+        $this->assertSame('Welcome!', $this->mockClient->getLastRequest()['params']['text']);
+    }
 }
 ```
 
@@ -181,7 +187,7 @@ vendor/bin/phpstan analyse            # Static analysis at level 8 with strict r
 vendor/bin/rector process --dry-run   # Preview the suggested refactorings.
 ```
 
-`tests/Unit/` holds the unit tests, which use mocked HTTP. `tests/Integration/` holds the integration tests. `tests/EndToEnd/` needs a real token and chat in the environment. It skips when they are missing. Shared fixtures are in `tests/Helpers/`: `MockHttpClient`, `MockTelegramResponse`, `TestDataFactory`, and `WebhookStreamWrapper`.
+The tests are in three folders. `tests/Unit/` holds the unit tests, which use mocked HTTP and make up most of the suite. `tests/Integration/` holds the integration tests. `tests/EndToEnd/` needs a real token and chat in the environment. It skips when they are missing. Shared fixtures are in `tests/Helpers/`: `MockHttpClient`, `MockTelegramResponse`, `TestDataFactory`, and `WebhookStreamWrapper`.
 
 ---
 

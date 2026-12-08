@@ -76,7 +76,7 @@ The repository includes a webhook script at `public/webhook.php`. Point the `set
 
 2. It creates a `TelegramBot()`. This loads `.env` automatically.
 
-3. It checks the secret token. It reads `TELEGRAM_WEBHOOK_SECRET` from the environment and compares it with the `X-Telegram-Bot-Api-Secret-Token` header using `hash_equals()`. On a mismatch, it returns HTTP 403. When `TELEGRAM_WEBHOOK_SECRET` is not set, it logs a warning with `error_log()` and processes the request. Set the variable in production.
+3. It checks the secret token. It reads `TELEGRAM_WEBHOOK_SECRET` from the environment and compares it with the `X-Telegram-Bot-Api-Secret-Token` header using `hash_equals()`, which is a timing-safe comparison. On a mismatch, it returns HTTP 403. When `TELEGRAM_WEBHOOK_SECRET` is not set, it logs a warning with `error_log()` and processes the request. This keeps old deployments working. Set the variable in production.
 
 4. It calls `$bot->processWebhook(...)`. The handler shows how to answer `/start`, `/help`, `/echo`, `/info`, plain text, photos, stickers, voice messages, and callback queries.
 
