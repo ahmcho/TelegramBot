@@ -2,12 +2,9 @@
 
 # Commands
 
-`CommandHandler` (`src/Command/CommandHandler.php`), reached via
-`$bot->commands()`, is a built-in router for `/command` messages. Instead
-of writing a chain of `if ($text === '/start')` checks, you register
-handlers once and let the router dispatch to them.
+`CommandHandler` (`src/Command/CommandHandler.php`) routes `/command` messages. You reach it with `$bot->commands()`. Register a handler for each command once. The router calls the right handler for each incoming message. You do not need a chain of `if ($text === '/start')` checks.
 
-## Registering commands
+## Register commands
 
 ```php
 $bot->commands()
@@ -22,20 +19,12 @@ $bot->commands()
     }, 'Show this help message');
 ```
 
-`register(string $command, callable $callback, string $description = '')`
-returns `$this`, so calls chain fluently. Command names are normalized on
-both registration and lookup — leading `/` is stripped and the name is
-lowercased (`CommandHandler::normalizeCommand()`,
-`src/Command/CommandHandler.php`), so `register('Start', ...)`,
-`register('/start', ...)`, and an incoming `/START` message all resolve to
-the same handler.
+`register(string $command, callable $callback, string $description = '')` returns `$this`, so calls can chain. The router normalizes command names on registration and on lookup. It removes the leading `/` and converts the name to lowercase (`CommandHandler::normalizeCommand()`). `register('Start', ...)`, `register('/start', ...)`, and an incoming `/START` message all use the same handler.
 
 **Callback signature:**
-`function(TelegramBot $bot, int $chatId, array $args): void`. `$args` is
-everything after the command name, split on spaces — sending `/echo hello
-world` gives `$args = ['hello', 'world']`.
+`function(TelegramBot $bot, int $chatId, array $args): void`. `$args` holds every word after the command name. A message `/echo hello world` gives `$args = ['hello', 'world']`.
 
-### Registering many commands at once
+### Register many commands at once
 
 ```php
 $bot->commands()->registerCommands([
@@ -50,10 +39,9 @@ $bot->commands()->registerCommands([
 ]);
 ```
 
-Each entry is either a bare callable, or an array with `callback` and
-optionally `description`.
+Each entry is either a callable or an array with a `callback` key. The array can also have a `description` key.
 
-## Dispatching updates
+## Dispatch updates
 
 ```php
 $bot->processWebhook(function (array $update) use ($bot) {
@@ -61,22 +49,19 @@ $bot->processWebhook(function (array $update) use ($bot) {
 });
 ```
 
-`handleUpdate(array $update): bool` returns `true` if it dispatched a
-command (or ran the default callback), `false` if the update wasn't a
-command message at all (no `message`, or `text` doesn't start with `/`).
-This lets you chain other handling after it:
+`handleUpdate(array $update): bool` returns `true` when it dispatches a command or runs the default callback. It returns `false` when the update is not a command. An update is not a command when it has no `message`, or when its `text` does not start with `/`. Use the return value to run your own logic for other updates:
 
 ```php
 $bot->processWebhook(function (array $update) use ($bot) {
     if ($bot->commands()->handleUpdate($update)) {
-        return; // a command handled it
+        return; // A command handled the update.
     }
 
-    // fall through to your own non-command logic (free text, photos, callback queries, ...)
+    // Handle free text, photos, and callback queries here.
 });
 ```
 
-## Auto-generated help
+## Generate help
 
 ```php
 $bot->commands()->register('help', function (TelegramBot $bot, int $chatId, array $args) {
@@ -84,16 +69,11 @@ $bot->commands()->register('help', function (TelegramBot $bot, int $chatId, arra
 }, 'Show this help message');
 ```
 
-`sendHelp(int $chatId): void` sends a MarkdownV2-formatted message listing
-every registered command's description (`generateHelp()` builds the text;
-`sendHelp()` sends it with `parse_mode` set to `ParseMode::MarkdownV2->value`).
-Commands registered with an empty description string are dispatchable but
-don't appear in this generated list.
+`sendHelp(int $chatId): void` sends a MarkdownV2 message. The message lists the description of each registered command. `generateHelp()` builds the text. `sendHelp()` sends it with `parse_mode` set to `ParseMode::MarkdownV2->value`. A command with an empty description still runs. It does not appear in the help text.
 
 ## Middleware
 
-Middleware runs before every command dispatch — useful for things like
-rate limiting, auth checks, or logging:
+Middleware runs before each command. Use it for rate limits, access checks, or logging:
 
 ```php
 $bot->commands()->addMiddleware('require_registration', function (TelegramBot $bot, int $chatId, string $command, array $args) {
@@ -102,27 +82,19 @@ $bot->commands()->addMiddleware('require_registration', function (TelegramBot $b
             $chatId,
             'Please /register first.'
         );
-        return false; // halts — the command itself will not run
+        return false; // Stops the chain. The command does not run.
     }
 
-    return true; // continue to the next middleware / the command
+    return true; // Continues to the next middleware or the command.
 });
 ```
 
 **Signature:**
-`function(TelegramBot $bot, int $chatId, string $command, array $args): bool`.
-Returning `false` from any middleware stops the chain entirely — the
-matched command's callback (and any middleware registered after it) never
-runs, but `handleUpdate()` still returns `true` (the update *was* handled,
-just short-circuited).
+`function(TelegramBot $bot, int $chatId, string $command, array $args): bool`. When a middleware returns `false`, the chain stops. The command callback and the later middleware do not run. `handleUpdate()` still returns `true`, because the update was handled.
 
-Middleware runs in registration order, for **every** command dispatch
-(there's no per-command middleware scoping) — if you need conditional
-logic, put the condition inside the middleware itself.
+Middleware runs in the order you register it. It runs for every command. The framework does not scope middleware to one command. Put a condition inside the middleware when you need one.
 
-If a middleware callback throws, the error is logged via `error_log()` and
-execution continues to the next middleware — a broken middleware doesn't
-take down the rest of your bot (`src/Command/CommandHandler.php`).
+When a middleware throws, the framework logs the error through the bot logger. It then runs the next middleware. One broken middleware does not stop the other middleware or the bot (`src/Command/CommandHandler.php`).
 
 ## Unknown commands
 
@@ -135,38 +107,29 @@ $bot->commands()->setDefault(function (TelegramBot $bot, int $chatId, string $co
 });
 ```
 
-**Note the signature difference from regular command callbacks:** the
-default callback receives `$command` as its third argument (so you know
-*which* unrecognized command was sent), while a normal registered
-command's callback does not, since it already knows its own name.
+The default callback has a different signature from a normal command callback. It receives `$command` as its third argument, so it knows which unknown command the user sent. A registered command callback does not receive `$command`, because it already knows its own name.
 
-If a default callback throws, the error is logged but — unlike a matched
-command's callback — no generic error message is sent to the user
-(`src/Command/CommandHandler.php`); consider wrapping risky logic
-in your own `try/catch` inside the default callback if you want user
-feedback on failure there too.
+When the default callback throws, the framework logs the error. It does not send a message to the user. Wrap the logic in your own `try`/`catch` when the user must see a message.
 
-## Error handling inside command callbacks
+## Error handling in command callbacks
 
-If a **matched command's** callback throws any `\Throwable`, `CommandHandler`
-catches it, sends the user a generic
-`"An error occurred. Please try again."` message, and logs the full
-exception (class, message, file, line, stack trace) via `error_log()`
-(`src/Command/CommandHandler.php`). Your callback never needs its
-own top-level `try/catch` purely for "don't crash the bot" purposes — that
-safety net already exists. You'd only add your own `try/catch` if you want
-different user-facing behavior for a specific expected failure.
+When a registered command callback throws a `\Throwable`, `CommandHandler` does the following:
+
+1. It sends the user the message `"An error occurred. Please try again."`.
+2. It logs the exception class, message, file, line, and stack trace through the bot logger (`src/Command/CommandHandler.php`).
+
+You do not need a `try`/`catch` block in each callback to keep the bot running. Add your own `try`/`catch` only to show a specific message for a known failure.
 
 ## Introspection and management
 
-```php
+```text
 $bot->commands()->getRegisteredCommands(): array;  // ['start', 'help', ...]
 $bot->commands()->hasCommand('start'): bool;
-$bot->commands()->unregister('start'): bool;        // true if it existed and was removed
-$bot->commands()->clear(): void;                     // wipes commands, descriptions, AND middleware
+$bot->commands()->unregister('start'): bool;        // true when the command existed and was removed
+$bot->commands()->clear(): void;                     // Removes commands, descriptions, and middleware.
 ```
 
-## Putting it together
+## Full example
 
 ```php
 <?php

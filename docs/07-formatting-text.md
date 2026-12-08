@@ -2,10 +2,7 @@
 
 # Formatting Text
 
-Telegram supports three ways to style message text: legacy `Markdown`,
-`MarkdownV2`, and `HTML`, selected via the `parse_mode` parameter. This
-framework gives you a `TextFormatterInterface` to build formatted text
-without memorizing escaping rules by hand.
+Telegram supports three text formats: `Markdown` (legacy), `MarkdownV2`, and `HTML`. You select the format with the `parse_mode` parameter. The framework provides `TextFormatterInterface`. Use it to build formatted text without writing the escape rules by hand.
 
 ## The two formatters
 
@@ -14,7 +11,7 @@ use AhmCho\Telegram\Formatting\MarkdownV2Formatter;
 use AhmCho\Telegram\Formatting\HtmlFormatter;
 ```
 
-Both implement the same interface (`src/Formatting/TextFormatterInterface.php`):
+Both formatters implement `TextFormatterInterface` (`src/Formatting/TextFormatterInterface.php`):
 
 ```php
 interface TextFormatterInterface
@@ -32,9 +29,7 @@ interface TextFormatterInterface
 }
 ```
 
-`$bot->formatter()` gives you a `MarkdownV2Formatter` by default (this is
-the only formatter `TelegramBot` wires up automatically — construct
-`HtmlFormatter` yourself if you want HTML instead):
+`$bot->formatter()` returns a `MarkdownV2Formatter`. This is the only formatter that `TelegramBot` creates. To format text as HTML, create an `HtmlFormatter` yourself.
 
 ```php
 $f = $bot->formatter();
@@ -46,81 +41,60 @@ $f->strikethrough('text');  // ~text~
 $f->code('text');           // `text`
 $f->pre('text');            // ```\ntext\n```
 $f->link('Google', 'https://google.com');
-$f->mention('Ahmad', '123456789'); // links to tg://user?id=123456789
-$f->hashtag('news');         // #news
+$f->mention('Ahmad', '123456789'); // Links to tg://user?id=123456789. The second argument is a numeric user ID.
+$f->hashtag('news');        // #news
 ```
 
 ```php
 use AhmCho\Telegram\Formatting\HtmlFormatter;
 
 $f = new HtmlFormatter();
-$f->bold('text');    // <b>text</b>
-$f->italic('text');  // <i>text</i>
-$f->underline('text'); // <u>text</u>
+$f->bold('text');          // <b>text</b>
+$f->italic('text');        // <i>text</i>
+$f->underline('text');     // <u>text</u>
 $f->strikethrough('text'); // <s>text</s>
-$f->code('text');    // <code>text</code>
-$f->pre('text');     // <pre>text</pre>
+$f->code('text');          // <code>text</code>
+$f->pre('text');           // <pre>text</pre>
 ```
 
-Every builder method escapes its own text argument for you (`bold()`,
-`italic()`, etc. call `escape()` internally) — you only need to call
-`escape()` yourself for plain, unformatted text you're interpolating.
+The builder methods escape their text argument. Two methods do not: `HtmlFormatter::pre()` and `HtmlFormatter::hashtag()`. Call `escape()` on the text before you pass it to these methods.
 
-## `MarkdownV2Formatter::escape()` in detail
+## MarkdownV2Formatter::escape()
 
-MarkdownV2 requires escaping any of these 18 characters when they appear
-as literal text rather than formatting syntax
-(`src/Formatting/MarkdownV2Formatter.php`):
+MarkdownV2 needs a backslash before each of these 18 characters when the character is literal text. The characters are in `src/Formatting/MarkdownV2Formatter.php`:
 
-```
+```text
 _ * [ ] ( ) ~ ` > # + - = | { } . !
 ```
 
 ```php
 $f = new MarkdownV2Formatter();
 $f->escape('Price: $5.99 (limited time!)');
-// => "Price: $5\.99 \(limited time\!\)"
+// Returns: Price: $5\.99 \(limited time\!\)
 ```
 
-Backslash itself is escaped first, before the loop over special
-characters, specifically to avoid double-escaping
-(`MarkdownV2Formatter.php`) — you don't need to think about this
-detail, just know that `escape()` handles it correctly for arbitrary
-input, including text that already contains backslashes.
+`escape()` replaces each special character in one pass. It also escapes the backslash, so text that already contains backslashes is handled correctly.
 
-`pre()` is special-cased: **only** backtick and backslash are escaped
-inside a pre-formatted block, since every other character is treated as
-literal monospace text by Telegram, not Markdown syntax
-(`MarkdownV2Formatter.php`).
+`pre()` escapes only the backtick and the backslash. Telegram treats every other character inside a `pre` block as literal text.
 
-## `HtmlFormatter::escape()`
+## HtmlFormatter::escape()
 
-Uses PHP's `htmlspecialchars()` with `ENT_QUOTES | ENT_HTML5` — the same
-approach any web developer would use to prevent HTML injection, applied
-here to prevent Telegram's HTML parser from misinterpreting user text as
-markup.
+`escape()` calls `htmlspecialchars()` with `ENT_QUOTES | ENT_HTML5`. This stops Telegram's HTML parser from reading user text as markup.
 
-## Auto-escaping in services vs. manual formatting
+## Auto-escaping or manual formatting
 
-There are two ways to get correctly-escaped MarkdownV2 text into a
-message, and it's important to know which one you're using:
+You can format text in two ways. Know which way your code uses.
 
-1. **Auto-escaping** (covered in [Sending Messages](06-sending-messages.md)):
-   set `parse_mode => 'MarkdownV2'` and call `sendMessage()` — the entire `text`
-   field is escaped for you, meaning **none of it will be interpreted as
-   Markdown syntax**. This is correct for plain user text but wrong if you
-   wanted some of it bold.
+1. **Auto-escaping.** Set `parse_mode` to `MarkdownV2` and call `sendMessage()`. The framework escapes the whole `text` value. The framework sends none of the text as formatting. This works for plain user text. It does not work when part of the text must be bold.
 
    ```php
-   // The * characters get escaped too, sent literally as "Hello \*world\*"
+   // The asterisks appear as plain text.
    $bot->sendMessage($chatId, "Hello *world*", [
        'parse_mode' => 'MarkdownV2',
    ]);
    ```
 
-2. **Manual formatting, no auto-escaping**: build the text yourself with the
-   formatter (escaping only the *data*, not your own formatting markers),
-   then send it through `api()->call()`, which never escapes:
+2. **Manual formatting.** Build the text with the formatter. Escape only the user data, not your own formatting markers. Send the text with an API call. An API call does not escape the text.
 
    ```php
    $f = $bot->formatter();
@@ -131,17 +105,12 @@ message, and it's important to know which one you're using:
        'text' => $text,
        'parse_mode' => 'MarkdownV2',
    ]);
-   // Correctly bold "Hello", with $userSuppliedWord escaped but not bolded.
+   // "Hello" is bold. $userSuppliedWord is escaped but not bold.
    ```
 
-Mixing these up is the single most common formatting bug: calling `sendMessage()`
-(auto-escaping) with text that already contains formatting markers you
-built yourself corrupts the markers, and calling `api()->call(ApiMethod::SendMessage)`
-with unescaped user text risks a 400 error from Telegram (or, worse, lets a
-user's message accidentally trigger Markdown formatting they didn't
-intend).
+Mixing the two methods causes two common bugs. If you call `sendMessage()` with text that contains your own formatting markers, the framework escapes the markers, and they stop working. If you call an API call with unescaped user text, Telegram can return a 400 error. The user can also add formatting that you did not intend.
 
-## The `ParseMode` enum
+## The ParseMode enum
 
 `src/Enums/ParseMode.php` defines the three modes as a backed enum:
 
@@ -154,10 +123,7 @@ enum ParseMode: string
 }
 ```
 
-Internally, the framework compares against `ParseMode::MarkdownV2->value`
-rather than the raw string `'MarkdownV2'` wherever auto-escaping decisions
-are made, so if you're writing code that needs to check this yourself
-(e.g. custom middleware), prefer the enum over a string literal:
+The framework compares the `parse_mode` value with `ParseMode::MarkdownV2->value` to decide whether to escape. In your own code, use the enum instead of the string `'MarkdownV2'`:
 
 ```php
 use AhmCho\Telegram\Enums\ParseMode;
@@ -171,12 +137,9 @@ $bot->sendMessage(
 );
 ```
 
-**A note on legacy `Markdown`:** it uses different (and more limited)
-escaping rules than `MarkdownV2`, and this framework's auto-escaping only
-ever targets `MarkdownV2` — auto-escaping does **not** apply to
-`parse_mode => 'Markdown'`. If you use the legacy mode, you're responsible
-for escaping it yourself (Telegram recommends migrating to `MarkdownV2`
-for exactly this reason — it's the actively maintained format).
+## Legacy Markdown
+
+The legacy `Markdown` mode has escape rules that differ from `MarkdownV2`. The framework escapes text only for `MarkdownV2`. If you send `Markdown` text, escape it yourself. Telegram recommends `MarkdownV2` for new code.
 
 ---
 

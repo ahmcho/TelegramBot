@@ -2,13 +2,15 @@
 
 # Polls, Inline Mode & Topics
 
-This page covers three related areas: polls, inline mode (the `@yourbot query`
-search-as-you-type feature), and forum topics in supergroups with Topics
-enabled. Polls and topics are plain `$bot->api()->call()` methods. Inline mode
-has a small builder helper, `$bot->inline()`. The examples assume
-`use AhmCho\Telegram\Enums\ApiMethod;`.
+This page covers three areas: polls, inline mode (the `@yourbot query` search that works in any chat), and forum topics in supergroups that have Topics enabled. Polls and topics use `$bot->api()->call()`. Inline mode has a builder helper, `$bot->inline()`. The examples assume this import:
+
+```php
+use AhmCho\Telegram\Enums\ApiMethod;
+```
 
 ## Polls
+
+Send a poll with a question and a list of answers:
 
 ```php
 $poll = $bot->api()->call(ApiMethod::SendPoll, [
@@ -18,8 +20,7 @@ $poll = $bot->api()->call(ApiMethod::SendPoll, [
 ]);
 ```
 
-Quiz-mode polls have a single correct answer and can show an explanation
-after the user answers:
+A quiz has one correct answer. It can show an explanation after the user answers:
 
 ```php
 $bot->api()->call(ApiMethod::SendPoll, [
@@ -32,24 +33,19 @@ $bot->api()->call(ApiMethod::SendPoll, [
 ]);
 ```
 
+Stop a poll with `ApiMethod::StopPoll`. Telegram returns the final poll state:
+
 ```php
-$bot->api()->call(ApiMethod::StopPoll, ['chat_id' => $chatId, 'message_id' => $pollMessageId]);  // stop accepting answers, returns final poll state
-$bot->api()->call(ApiMethod::ClosePoll, ['chat_id' => $chatId, 'message_id' => $pollMessageId]); // same effect, Telegram's naming for the underlying method
+$closed = $bot->api()->call(ApiMethod::StopPoll, ['chat_id' => $chatId, 'message_id' => $pollMessageId]);
 ```
 
-`sendPoll()` takes the question and the answers as positional arguments, and
-`$options` accepts every other parameter Telegram's
-[`sendPoll`](https://core.telegram.org/bots/api#sendpoll) supports:
-`is_anonymous`, `allows_multiple_answers`, `open_period`, `close_date`, and
-more.
+`sendPoll()` in the facade takes the question and the answers as positional arguments. Its `$options` array accepts the other parameters of Telegram's [`sendPoll`](https://core.telegram.org/bots/api#sendpoll), such as `is_anonymous`, `allows_multiple_answers`, `open_period`, and `close_date`.
 
 ## Inline mode
 
-Inline mode lets users type `@yourbot search text` in *any* chat and get a
-list of results to pick from, without opening a conversation with your
-bot. Answering the query is `ApiMethod::AnswerInlineQuery`. Building the
-individual result objects is `$bot->inline()` (`src/Api/Methods/InlineService.php`),
-which is pure array construction with no network call.
+Inline mode lets a user type `@yourbot search text` in any chat. The user then picks a result from a list. The user does not need to open a chat with your bot first.
+
+Answer the query with `ApiMethod::AnswerInlineQuery`. Build the result objects with `$bot->inline()` (`src/Api/Methods/InlineService.php`). The builders only create arrays. They make no network call.
 
 ```php
 $bot->processWebhook(function (array $update) use ($bot) {
@@ -57,7 +53,7 @@ $bot->processWebhook(function (array $update) use ($bot) {
         return;
     }
 
-    $query = $update['inline_query']['query']; // what the user typed
+    $query = $update['inline_query']['query']; // The text that the user typed.
 
     $results = [
         $bot->inline()->createArticle(
@@ -81,11 +77,9 @@ $bot->processWebhook(function (array $update) use ($bot) {
 
 ### Result builders
 
-Each `create*()` method builds a plain array shaped for the corresponding
-`InlineQueryResult*` type — you pass the required fields positionally and
-anything extra via the trailing `$options` array, which is merged in:
+Each `create*()` method builds an array for one `InlineQueryResult*` type. Pass the required fields as positional arguments. Pass any other field in the trailing `$options` array, which is merged into the result:
 
-```php
+```text
 $bot->inline()->createArticle(string $id, string $title, string $message_text, array $options = []): array;
 $bot->inline()->createPhoto(string $id, string $photo_url, array $options = []): array;
 $bot->inline()->createVideo(string $id, string $video_url, string $mime_type, string $thumb_url, string $title, array $options = []): array;
@@ -97,32 +91,26 @@ $bot->inline()->createContact(string $id, string $phone_number, string $first_na
 $bot->inline()->createGame(string $id, string $game_short_name, array $options = []): array;
 ```
 
-`createGame()` builds only the *inline search result* payload
-(`{'type' => 'game', 'id' => ..., 'game_short_name' => ...}`) shown when a
-user searches for a game inline — it does **not** send an actual game
-message to a chat. For that, see
-[Games & Payments](15-games-and-payments.md).
+`createGame()` builds only the inline search result. The result appears when a user searches for a game with `@yourbot query`. It does not post a game message to a chat. To post a game message, see [Games & Payments](15-games-and-payments.md).
 
-`$options` lets you add anything the builder doesn't take positionally —
-a `reply_markup`, a `description`, a `thumbnail_url`, etc.:
+Use `$options` for fields that the builder does not take as arguments, such as `reply_markup`, `description`, or `thumbnail_url`:
 
 ```php
 $bot->inline()->createArticle('1', 'Title', 'Message text', [
     'description' => 'Shown under the title in the results list',
-    'reply_markup' => $keyboard, // a JSON string from InlineKeyboardBuilder, see docs/08-keyboards.md
+    'reply_markup' => $keyboard, // A JSON string from InlineKeyboardBuilder. See docs/08-keyboards.md.
 ]);
 ```
 
 ## Forum topics
 
-Forum topics are threads within a supergroup that has Topics enabled, similar
-to Discord or Slack channels inside one group.
+A forum topic is a thread inside a supergroup that has Topics enabled. It works like a channel inside a group.
 
 ```php
 $topic = $bot->api()->call(ApiMethod::CreateForumTopic, ['chat_id' => $chatId, 'name' => 'General Discussion']);
 $threadId = $topic['message_thread_id'];
 
-// Send a message into that specific topic
+// Send a message into this topic.
 $bot->sendMessage(
     $chatId,
     'Welcome to the topic!',
@@ -139,14 +127,12 @@ $bot->api()->call(ApiMethod::UnpinAllForumTopicMessages, ['chat_id' => $chatId, 
 
 $topics = $bot->api()->call(ApiMethod::GetForumTopics, ['chat_id' => $chatId]);
 $one = $bot->api()->call(ApiMethod::GetForumTopic, ['chat_id' => $chatId, 'message_thread_id' => $threadId]);
-$icons = $bot->api()->call(ApiMethod::GetForumTopicIconStickers); // available topic icon stickers, no params
+$icons = $bot->api()->call(ApiMethod::GetForumTopicIconStickers); // Topic icon stickers. Takes no parameters.
 ```
 
-### The "General" topic
+### The General topic
 
-Every forum-enabled supergroup has one built-in topic that can't be
-deleted — the general topic. It has its own dedicated methods rather than
-taking a `message_thread_id`:
+Each forum supergroup has one built-in topic called General. Telegram does not allow you to delete it. General has its own methods, so it takes no `message_thread_id`:
 
 ```php
 $bot->api()->call(ApiMethod::EditGeneralForumTopic, ['chat_id' => $chatId, 'name' => 'General']);

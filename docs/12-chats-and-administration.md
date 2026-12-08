@@ -2,16 +2,17 @@
 
 # Chats & Administration
 
-Everything related to a chat as an entity goes through `$bot->api()->call()`:
-reading its info, managing membership and permissions, pinning messages, the
-menu button, and answering callback queries. Each example names its
-`ApiMethod` case. The examples assume `use AhmCho\Telegram\Enums\ApiMethod;`.
+This page covers chat-level methods. You read chat information, manage members, pin messages, change chat settings, set the menu button, and answer callback queries. Each example uses `$bot->api()->call()` with an `ApiMethod` case. The examples assume this import:
 
-## Reading chat information
+```php
+use AhmCho\Telegram\Enums\ApiMethod;
+```
+
+## Read chat information
 
 ```php
 $chat = $bot->api()->call(ApiMethod::GetChat, ['chat_id' => $chatId]);
-// $chat['type'] is one of 'private', 'group', 'supergroup', 'channel'
+// $chat['type'] is 'private', 'group', 'supergroup', or 'channel'.
 
 $member = $bot->api()->call(ApiMethod::GetChatMember, ['chat_id' => $chatId, 'user_id' => $userId]);
 $admins = $bot->api()->call(ApiMethod::GetChatAdministrators, ['chat_id' => $chatId]);
@@ -25,18 +26,13 @@ use AhmCho\Telegram\Enums\ChatAction;
 
 $bot->api()->call(ApiMethod::SendChatAction, [
     'chat_id' => $chatId,
-    'action' => ChatAction::Typing->value, // shows "typing..." for a few seconds
+    'action' => ChatAction::Typing->value, // Shows "typing..." for a few seconds.
 ]);
 ```
 
-`ChatAction` (`src/Enums/ChatAction.php`) enumerates every action Telegram
-supports: `Typing`, `UploadPhoto`, `RecordVideo`, `UploadVideo`,
-`RecordVoice`, `UploadVoice`, `UploadDocument`, `FindLocation`,
-`RecordVideoNote`, `UploadVideoNote`. Send the matching action right
-before you start a slow operation (like generating a document) so the user
-sees appropriate feedback instead of silence.
+`ChatAction` (`src/Enums/ChatAction.php`) lists the actions that Telegram supports. The list includes `Typing`, `UploadPhoto`, `RecordVideo`, `UploadVideo`, `RecordVoice`, `UploadVoice`, `UploadDocument`, `FindLocation`, `RecordVideoNote`, and `UploadVideoNote`. Send the matching action before a slow task, such as creating a document. The user then sees feedback instead of silence.
 
-## Member management
+## Manage members
 
 ```php
 $bot->api()->call(ApiMethod::BanChatMember, ['chat_id' => $chatId, 'user_id' => $userId]);
@@ -55,10 +51,10 @@ $bot->api()->call(ApiMethod::PromoteChatMember, [
     'can_delete_messages' => true,
 ]);
 
-$bot->api()->call(ApiMethod::LeaveChat, ['chat_id' => $chatId]); // the bot leaves the chat
+$bot->api()->call(ApiMethod::LeaveChat, ['chat_id' => $chatId]); // The bot leaves the chat.
 ```
 
-## Pinning messages
+## Pin messages
 
 ```php
 $bot->api()->call(ApiMethod::PinChatMessage, ['chat_id' => $chatId, 'message_id' => $messageId]);
@@ -66,7 +62,7 @@ $bot->api()->call(ApiMethod::UnpinChatMessage, ['chat_id' => $chatId, 'message_i
 $bot->api()->call(ApiMethod::UnpinAllChatMessages, ['chat_id' => $chatId]);
 ```
 
-## Chat settings
+## Change chat settings
 
 ```php
 $bot->api()->call(ApiMethod::SetChatTitle, ['chat_id' => $chatId, 'title' => 'New Title']);
@@ -83,59 +79,51 @@ $bot->api()->call(ApiMethod::SetChatPermissions, [
 ]);
 ```
 
-All of these require the bot to be an administrator with the relevant
-right in the target chat — Telegram returns an `ApiException` (see
-[Error Handling](18-error-handling.md)) if it isn't.
+The bot needs the administrator right for each of these changes in the target chat. Without that right, Telegram returns an error, and the framework throws an `ApiException`. See [Error Handling](18-error-handling.md).
 
 ## The chat menu button
 
-The menu button is the button next to a private chat's text input that
-can open a Mini App or a command list:
+The menu button sits next to the text input of a private chat. It opens a Mini App or a list of commands:
 
 ```php
-$button = $bot->api()->call(ApiMethod::GetChatMenuButton, ['chat_id' => $chatId]); // omit chat_id for the global default
+$button = $bot->api()->call(ApiMethod::GetChatMenuButton, ['chat_id' => $chatId]); // Omit chat_id to read the global default.
 
 $bot->api()->call(ApiMethod::SetChatMenuButton, [
     'chat_id' => $chatId,
-    'menu_button' => ['type' => 'commands'], // or ['type' => 'web_app', 'text' => '...', 'web_app' => ['url' => '...']]
+    'menu_button' => ['type' => 'commands'], // Or ['type' => 'web_app', 'text' => '...', 'web_app' => ['url' => '...']]
 ]);
 ```
 
-## Answering callback queries
+## Answer callback queries
 
-Every tap on an inline keyboard button (see [Keyboards](08-keyboards.md))
-generates a `callback_query` update that **must** be acknowledged, or the
-user's Telegram client shows a loading spinner on the button until the
-query times out:
+Each tap on an inline keyboard button (see [Keyboards](08-keyboards.md)) sends a `callback_query` update. The bot must answer each one. If it does not, the user's app shows a loading indicator on the button until the query times out.
 
 ```php
 $bot->api()->call(ApiMethod::AnswerCallbackQuery, [
     'callback_query_id' => $update['callback_query']['id'],
 ]);
 
-// Or show a toast / alert to the user instead of just clearing the spinner:
+// Show a toast or an alert instead of only clearing the indicator.
 $bot->api()->call(ApiMethod::AnswerCallbackQuery, [
     'callback_query_id' => $update['callback_query']['id'],
     'text' => 'Saved!',
-    'show_alert' => false, // true shows a blocking alert dialog instead of a toast
+    'show_alert' => false, // true shows a dialog that the user must close.
 ]);
 ```
 
-Call this exactly once per callback query, as early in your handling as
-practical — you can still do more work (like sending a follow-up message)
-afterward.
+Answer each callback query once. Answer it early in your handler. You can still send a follow-up message after you answer.
 
 ## Method reference
 
 | `ApiMethod` case | Telegram method | Purpose |
 |---|---|---|
-| `SendChatAction` | `sendChatAction` | Typing-style actions |
-| `GetChat`, `GetChatMember`, `GetChatAdministrators`, `GetChatMemberCount` | `getChat`, `getChatMember`, `getChatAdministrators`, `getChatMemberCount` | Read chat info |
-| `BanChatMember`, `UnbanChatMember`, `RestrictChatMember`, `PromoteChatMember`, `LeaveChat` | `banChatMember`, `unbanChatMember`, `restrictChatMember`, `promoteChatMember`, `leaveChat` | Membership management |
+| `SendChatAction` | `sendChatAction` | Chat actions, such as typing |
+| `GetChat`, `GetChatMember`, `GetChatAdministrators`, `GetChatMemberCount` | `getChat`, `getChatMember`, `getChatAdministrators`, `getChatMemberCount` | Read chat information |
+| `BanChatMember`, `UnbanChatMember`, `RestrictChatMember`, `PromoteChatMember`, `LeaveChat` | `banChatMember`, `unbanChatMember`, `restrictChatMember`, `promoteChatMember`, `leaveChat` | Manage members |
 | `PinChatMessage`, `UnpinChatMessage`, `UnpinAllChatMessages` | `pinChatMessage`, `unpinChatMessage`, `unpinAllChatMessages` | Pinned messages |
 | `SetChatTitle`, `SetChatDescription`, `SetChatPhoto`, `DeleteChatPhoto`, `SetChatPermissions` | `setChatTitle`, `setChatDescription`, `setChatPhoto`, `deleteChatPhoto`, `setChatPermissions` | Chat settings |
-| `GetChatMenuButton`, `SetChatMenuButton` | `getChatMenuButton`, `setChatMenuButton` | The menu button |
-| `AnswerCallbackQuery` | `answerCallbackQuery` | Acknowledge an inline keyboard tap |
+| `GetChatMenuButton`, `SetChatMenuButton` | `getChatMenuButton`, `setChatMenuButton` | Menu button |
+| `AnswerCallbackQuery` | `answerCallbackQuery` | Answer an inline keyboard tap |
 
 ---
 

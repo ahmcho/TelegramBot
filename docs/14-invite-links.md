@@ -2,27 +2,28 @@
 
 # Invite Links
 
-Invite links are plain `$bot->api()->call()` methods (the examples assume
-`use AhmCho\Telegram\Enums\ApiMethod;`). They manage custom invite links for
-chats and channels the bot administers. Unlike a chat's single permanent invite
-link, a bot can create any number of named, expiring, member-limited, or
-approval-required links.
+Invite link methods use `$bot->api()->call()`. The examples assume this import:
 
-## Creating a link
+```php
+use AhmCho\Telegram\Enums\ApiMethod;
+```
+
+These methods manage invite links for chats and channels that the bot administers. A chat has one permanent primary link. A bot can also create any number of named links. Each named link can expire, limit the number of members, or require approval.
+
+## Create a link
 
 ```php
 $link = $bot->api()->call(ApiMethod::CreateChatInviteLink, [
     'chat_id' => $chatId,
     'name' => 'Marketing Campaign A',
-    'expire_date' => time() + 86400,  // expires in 24 hours
-    'member_limit' => 100,             // max uses
+    'expire_date' => time() + 86400,  // Expires in 24 hours.
+    'member_limit' => 100,             // Maximum number of joins.
 ]);
 
-$inviteUrl = $link['invite_link']; // e.g. https://t.me/+AbCdEfGhIjK
+$inviteUrl = $link['invite_link']; // For example, https://t.me/+AbCdEfGhIjK
 ```
 
-`creates_join_request` makes the link require manual approval instead of
-letting members in immediately — useful for gated communities:
+Set `creates_join_request` to `true` when each new member needs approval. Use it for gated groups:
 
 ```php
 $link = $bot->api()->call(ApiMethod::CreateChatInviteLink, [
@@ -32,7 +33,7 @@ $link = $bot->api()->call(ApiMethod::CreateChatInviteLink, [
 ]);
 ```
 
-## Editing and revoking
+## Edit and revoke
 
 ```php
 $bot->api()->call(ApiMethod::EditChatInviteLink, [
@@ -45,38 +46,36 @@ $bot->api()->call(ApiMethod::EditChatInviteLink, [
 $bot->api()->call(ApiMethod::RevokeChatInviteLink, [
     'chat_id' => $chatId,
     'invite_link' => $inviteUrl,
-]); // permanently disables this specific link; a new one must be created to replace it
+]); // Disables this link. To replace it, create a new link.
 ```
 
-## The chat's primary invite link
+## The primary invite link
 
-Every chat also has one non-named "primary" invite link, separate from
-any custom links you create:
+Each chat also has one primary link. It is separate from the named links:
 
 ```php
 $primaryLink = $bot->api()->call(ApiMethod::ExportChatInviteLink, ['chat_id' => $chatId]);
-// Generates a new primary invite link, invalidating any previous one
+// Creates a new primary link. The previous primary link stops working.
 ```
 
-## Reading link info and statistics
+## Read link information
 
 ```php
 $info = $bot->api()->call(ApiMethod::GetChatInviteLink, ['chat_id' => $chatId, 'invite_link' => $inviteUrl]);
 
 $counts = $bot->api()->call(ApiMethod::GetChatInviteLinkCounts, ['chat_id' => $chatId]);
-// Aggregate stats on pending join requests across the chat's invite links
+// Totals for the chat's invite links, including pending join requests.
 
 $members = $bot->api()->call(ApiMethod::GetChatInviteLinkMembers, [
     'chat_id' => $chatId,
     'invite_link' => $inviteUrl,
 ]);
-// Members who joined specifically via this link
+// Members who joined through this link.
 ```
 
 ## Subscription invite links
 
-Telegram supports invite links tied to a paid subscription (Telegram
-Stars) for channels:
+A channel can sell access with a subscription invite link. The subscription uses Telegram Stars:
 
 ```php
 $bot->api()->call(ApiMethod::EditChatSubscriptionInviteLink, [
@@ -99,10 +98,7 @@ $bot->api()->call(ApiMethod::EditChatSubscriptionInviteLink, [
 | `GetChatInviteLinkMembers` | `getChatInviteLinkMembers` |
 | `EditChatSubscriptionInviteLink` | `editChatSubscriptionInviteLink` |
 
-All methods require `chat_id`; every method other than `create()` and
-`export()` also requires `invite_link` to identify which link you're
-operating on. The bot must have the `can_invite_users` administrator
-right in the target chat.
+Every method takes `chat_id`. The methods that act on one link also take `invite_link`. These methods do not take `invite_link`: `CreateChatInviteLink`, `ExportChatInviteLink`, and `GetChatInviteLinkCounts`. The bot must have the `can_invite_users` administrator right in the chat.
 
 ---
 

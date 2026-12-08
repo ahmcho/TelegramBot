@@ -2,14 +2,13 @@
 
 # Sending Messages
 
-The typed facade methods `sendMessage()`, `editMessageText()`,
-`editMessageCaption()`, `deleteMessage()`, `forwardMessage()`, and
-`copyMessage()` cover sending, editing, deleting, and forwarding text. Bulk
-fan-out to many chats is `sendBulk()` and `broadcast()`. Any other Telegram
-method goes through `$bot->api()->call()`. The examples assume
-`use AhmCho\Telegram\Enums\ApiMethod;` where they use `api()`.
+This page covers the text message methods on the facade: `sendMessage()`, `editMessageText()`, `editMessageCaption()`, `deleteMessage()`, `forwardMessage()`, and `copyMessage()`. The methods `sendBulk()` and `broadcast()` send to many chats. Any other Telegram method uses an API call, `$bot->api()->call()`. The examples that use `api()` assume this import:
 
-## Sending a message
+```php
+use AhmCho\Telegram\Enums\ApiMethod;
+```
+
+## Send a message
 
 ```php
 $bot->sendMessage(
@@ -18,20 +17,14 @@ $bot->sendMessage(
 );
 ```
 
-`sendMessage()` takes the chat and the text as positional arguments. The
-`$options` array accepts the rest of Telegram's
-[`sendMessage`](https://core.telegram.org/bots/api#sendmessage) parameters:
-`parse_mode`, `reply_markup`, `disable_notification`, `message_thread_id`,
-`reply_parameters`, and so on. `chat_id` and `text` in `$options` are
-ignored; the positional arguments always win.
+`sendMessage()` takes the chat and the text as positional arguments. The `$options` array takes the other `sendMessage` parameters from the Telegram documentation. Examples are `parse_mode`, `reply_markup`, `disable_notification`, `message_thread_id`, and `reply_parameters`. A `chat_id` or `text` key in `$options` is ignored. The positional arguments always win.
 
-## Auto-escaping: the most important thing on this page
+## Auto-escaping
 
-If you set `'parse_mode' => 'MarkdownV2'`, the `text` field is
-**automatically escaped** before the request is sent:
+When `parse_mode` is `MarkdownV2`, the framework escapes the `text` value before it sends the request:
 
 ```php
-$username = 'user_name.99'; // contains MarkdownV2 special characters: _ and .
+$username = 'user_name.99'; // Contains the MarkdownV2 special characters _ and .
 
 $bot->sendMessage(
     $chatId,
@@ -40,27 +33,16 @@ $bot->sendMessage(
         'parse_mode' => 'MarkdownV2',
     ]
 );
-// Sent to Telegram as: "Welcome, user\_name\.99\!" — every special char escaped.
+// Telegram receives: "Welcome, user\_name\.99\!"
 ```
 
-Without this, Telegram would reject the message outright (MarkdownV2 has
-18 characters — `_ * [ ] ( ) ~ \` > # + - = | { } . !` — that must be
-escaped with a backslash or the API returns a 400 error). This framework
-escapes them for you automatically so you can interpolate arbitrary
-user-generated text without thinking about it.
+Telegram rejects a MarkdownV2 message that has unescaped special characters. The framework adds the backslashes for you. You can insert user text into the message without escaping it first. The list of special characters is in [Formatting Text](07-formatting-text.md).
 
-**This only applies when `parse_mode` is exactly `MarkdownV2`.** If you
-omit `parse_mode`, or use `HTML` or legacy `Markdown`, no auto-escaping
-happens — see [Formatting Text](07-formatting-text.md) for how those modes
-differ.
+Auto-escaping applies only when `parse_mode` is exactly `MarkdownV2`. Without `parse_mode`, or with `HTML` or `Markdown`, the framework does not escape the text. See [Formatting Text](07-formatting-text.md) for the differences between the modes.
 
-### When you've already formatted the text yourself
+### Text that is already formatted
 
-If your text is *already* valid MarkdownV2 (for example, you built it
-using `$bot->formatter()->bold(...)` — see
-[Formatting Text](07-formatting-text.md)), auto-escaping it again would
-double-escape your formatting markers and break the output. For a single
-message, call the API directly. It never escapes:
+Text that you already formatted as MarkdownV2 must not be escaped again. For example, `$bot->formatter()->bold()` adds formatting markers. Auto-escaping would escape those markers and break the formatting. Send this text with an API call. An API call never escapes:
 
 ```php
 $formatter = $bot->formatter();
@@ -73,18 +55,16 @@ $bot->api()->call(ApiMethod::SendMessage, [
 ]);
 ```
 
-Bulk fan-out has no `api()` equivalent, because it runs inside the bulk
-manager. For already-escaped text, the bulk methods have raw twins:
-`sendBulkRaw()` and `broadcastRaw()`. They are listed in the table below.
+The bulk methods have no API call equivalent. For text that is already escaped, use the raw methods `sendBulkRaw()` and `broadcastRaw()`. The method table at the end of this page lists them.
 
-## Editing and deleting
+## Edit and delete
 
 ```php
 $bot->editMessageText(
     $chatId,
     $messageId,
     'Updated text'
-); // auto-escapes if parse_mode => MarkdownV2, same as sendMessage()
+); // Escapes the text when parse_mode is MarkdownV2.
 
 $bot->editMessageCaption(
     $chatId,
@@ -94,37 +74,43 @@ $bot->editMessageCaption(
     ]
 );
 
-$bot->deleteMessage($chatId, $messageId); // bool
+$bot->deleteMessage($chatId, $messageId); // Returns bool.
 ```
 
-Inline messages (edits addressed by `inline_message_id`) have no `chat_id`.
-Call `$bot->api()->call(ApiMethod::EditMessageText, [...])` for those.
-
-## Forwarding and copying
+`editMessageText()` and `editMessageCaption()` escape text the same way that `sendMessage()` does. An edit of an inline message uses `inline_message_id` and no `chat_id`. Use an API call for those edits:
 
 ```php
-// Forward keeps the "Forwarded from" attribution
+$bot->api()->call(ApiMethod::EditMessageText, [
+    'inline_message_id' => $inlineMessageId,
+    'text' => $escapedText,
+    'parse_mode' => 'MarkdownV2',
+]);
+```
+
+An API call does not escape the text. When you use MarkdownV2, escape the text first with `$bot->formatter()->escape()`.
+
+## Forward and copy
+
+```php
+// forwardMessage() keeps the "Forwarded from" label.
 $bot->forwardMessage($destinationChatId, $sourceChatId, $messageId);
 
-// Copy sends a fresh, unattributed copy of the message
+// copyMessage() sends a new message with no label.
 $bot->copyMessage($destinationChatId, $sourceChatId, $messageId);
 ```
 
-## Sending to many chats
+## Send to many chats
 
-`sendBulk()` and `broadcast()` send in parallel rather than one at a time.
-This is covered in full in
-[Bulk Operations & Broadcasting](16-bulk-operations.md) — the short
-version:
+`sendBulk()` and `broadcast()` send requests in parallel. [Bulk Operations & Broadcasting](16-bulk-operations.md) describes them in full. This short example shows the basic use:
 
 ```php
-// Different text per recipient
+// Different text for each recipient.
 $result = $bot->sendBulk([
     ['chat_id' => 111, 'text' => 'Hi Alice'],
     ['chat_id' => 222, 'text' => 'Hi Bob'],
 ]);
 
-// Same text, many recipients
+// The same text for many recipients.
 $result = $bot->broadcast(
     [111, 222, 333],
     'Scheduled maintenance tonight at 10pm UTC.'
@@ -133,9 +119,7 @@ $result = $bot->broadcast(
 echo "{$result->successful}/{$result->total} delivered ({$result->getSuccessRate()}%)";
 ```
 
-Both auto-escape MarkdownV2 by default (per-message for `sendBulk`, once
-for the shared text in `broadcast`); `sendBulkRaw()` / `broadcastRaw()`
-skip escaping, same convention as above.
+`sendBulk()` escapes each message when its `parse_mode` is `MarkdownV2`. `broadcast()` escapes the shared text one time. The raw methods `sendBulkRaw()` and `broadcastRaw()` do not escape.
 
 ## Method reference
 
@@ -144,9 +128,9 @@ skip escaping, same convention as above.
 | `sendMessage(int\|string $chatId, string $text, array $options = []): array` | `sendMessage` | Yes (`text`) |
 | `editMessageText(int\|string $chatId, int $messageId, string $text, array $options = []): array\|bool` | `editMessageText` | Yes (`text`) |
 | `editMessageCaption(int\|string $chatId, int $messageId, array $options = []): array\|bool` | `editMessageCaption` | Yes (`caption`) |
-| `deleteMessage(int\|string $chatId, int $messageId): bool` | `deleteMessage` | n/a |
-| `forwardMessage(int\|string $chatId, int\|string $fromChatId, int $messageId, array $options = []): array` | `forwardMessage` | n/a |
-| `copyMessage(int\|string $chatId, int\|string $fromChatId, int $messageId, array $options = []): array` | `copyMessage` | n/a |
+| `deleteMessage(int\|string $chatId, int $messageId): bool` | `deleteMessage` | No |
+| `forwardMessage(int\|string $chatId, int\|string $fromChatId, int $messageId, array $options = []): array` | `forwardMessage` | No |
+| `copyMessage(int\|string $chatId, int\|string $fromChatId, int $messageId, array $options = []): array` | `copyMessage` | No |
 | `sendBulk(array $messages, array $options = []): BulkResult` | `sendMessage` × N | Yes |
 | `sendBulkRaw(array $messages, array $options = []): BulkResult` | `sendMessage` × N | No |
 | `broadcast(array $chatIds, string $text, array $commonParams = [], array $options = []): BulkResult` | `sendMessage` × N | Yes |
@@ -155,9 +139,7 @@ skip escaping, same convention as above.
 | `api()->call(ApiMethod::EditMessageText, $params)` | `editMessageText` | No |
 | `api()->call(ApiMethod::EditMessageCaption, $params)` | `editMessageCaption` | No |
 
-Every method returns whatever Telegram returns, decoded into a plain PHP
-array (or throws — see [Error Handling](18-error-handling.md)) — this
-framework never invents its own response shape on top of Telegram's.
+Single-message methods return the Telegram result as a PHP array. Bulk methods return a `BulkResult` object. A failed request throws an exception. See [Error Handling](18-error-handling.md).
 
 ---
 

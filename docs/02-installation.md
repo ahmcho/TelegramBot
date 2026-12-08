@@ -4,25 +4,22 @@
 
 ## 1. Get the code
 
-This framework has no Composer registry package yet — you install it by
-cloning or copying the repository into your project.
+The framework has no Composer registry package yet. Clone the repository or copy the code into your project.
 
 ```bash
 git clone https://github.com/ahmcho/TelegramBot.git tg-bots
 cd tg-bots
 ```
 
-If you're adding this into an existing project, copy the `src/` directory
-and `autoload.php` into your codebase, keeping the same relative structure.
+To add the framework to an existing project, copy the `src/` directory and `autoload.php` into your project. Keep the same folder structure.
 
 ## 2. Load the classes
 
-You have two options, depending on whether your project already uses
-Composer.
+Choose one autoloader. Use Option A if your project does not use Composer. Use Option B if it does.
 
-### Option A: the built-in autoloader (no Composer required)
+### Option A: the built-in autoloader
 
-Every framework file requires exactly one line:
+Each script requires `autoload.php` once:
 
 ```php
 <?php
@@ -33,13 +30,11 @@ use AhmCho\Telegram\Bot\TelegramBot;
 $bot = new TelegramBot();
 ```
 
-`autoload.php` is a small PSR-4 autoloader that maps the `AhmCho\Telegram\`
-namespace to `src/`. The framework has no runtime dependencies, so this is
-all it does.
+`autoload.php` is a PSR-4 autoloader. It maps the `AhmCho\Telegram\` namespace to the `src/` directory. The framework has no runtime dependencies, so the autoloader does nothing else.
 
-### Option B: Composer's autoloader
+### Option B: Composer
 
-The project ships a `composer.json` with a PSR-4 mapping:
+The `composer.json` in this repository defines this PSR-4 mapping:
 
 ```json
 "autoload": {
@@ -49,59 +44,51 @@ The project ships a `composer.json` with a PSR-4 mapping:
 }
 ```
 
-If your project already runs `composer dump-autoload`, requiring
-`vendor/autoload.php` picks up the framework the same way any Composer
-package would. Development dependencies (`phpunit`, `phpstan` with
-`phpstan-strict-rules`, `rector`, `squizlabs/php_codesniffer`,
-`phpdocumentor/phpdocumentor`) are declared under `require-dev` for
-contributors working *on* the framework — they are not needed to *use* it.
+Add the same mapping to the `composer.json` of your project. Point it at the `src/` directory of this repository. Then run `composer dump-autoload` and require `vendor/autoload.php`.
+
+The `require-dev` packages (`phpunit`, `phpstan`, `rector`, `squizlabs/php_codesniffer`, and `phpdocumentor/phpdocumentor`) are for contributors. You do not need them to use the framework.
 
 ## 3. Get a bot token
 
-Every Telegram bot needs a token issued by
-[@BotFather](https://t.me/BotFather) on Telegram:
+Telegram issues a bot token through [@BotFather](https://t.me/BotFather):
 
 1. Open a chat with `@BotFather`.
-2. Send `/newbot` and follow the prompts (choose a name and a username
-   ending in `bot`).
-3. BotFather replies with a token that looks like
-   `123456789:AAHn2sSp9nkOb2rc5tCFqADi0eKfxvHIzYs`. Copy it.
+2. Send `/newbot`. Follow the prompts.
+3. Choose a name and a username that ends in `bot`.
+4. BotFather sends a token. It looks like `123456789:AAHn2sSp9nkOb2rc5tCFqADi0eKfxvHIzYs`. Copy it.
 
 ## 4. Configure your environment
 
-Copy the example environment file and fill in your token:
+Copy the example environment file:
 
 ```bash
 cp .env.example .env
 ```
 
+Add your token to `.env`:
+
 ```dotenv
 # .env
 TELEGRAM_BOT_TOKEN=123456789:AAHn2sSp9nkOb2rc5tCFqADi0eKfxvHIzYs
 
-# Optional — only for local dev against self-signed certs
-# TELEGRAM_VERIFY_SSL=false
-
-# Optional — required if you're deploying a webhook (see docs/11-webhooks.md)
+# Optional. Required when you deploy a webhook. See docs/11-webhooks.md.
 # TELEGRAM_WEBHOOK_SECRET=some-long-random-string
 ```
 
-`TelegramBot`'s constructor loads `.env` automatically via `EnvLoader` — you
-don't need to call anything yourself (see
-[Configuration](03-configuration.md) for exactly how and where it looks for
-the file).
+`TELEGRAM_BOT_TOKEN` is required unless you pass the token to `TelegramBot` yourself. `TelegramBot` reads `.env` only when you pass neither a token nor a `BotConfig`. See [Configuration](03-configuration.md) for the search order.
 
-**Never commit your real `.env` file.** The repository's `.gitignore`
-already excludes it; only `.env.example` (with placeholder values) is
-tracked.
+The framework does not read `TELEGRAM_VERIFY_SSL`. To turn off certificate checks in local development, set `verifySsl` in `BotConfig`.
 
-## 5. Verify it works
+**Do not commit your real `.env` file.** The `.gitignore` file excludes `.env`. Only `.env.example`, which contains placeholder values, is tracked.
+
+## 5. Verify the setup
 
 ```php
 <?php
 require_once __DIR__ . '/autoload.php';
 
 use AhmCho\Telegram\Bot\TelegramBot;
+use AhmCho\Telegram\Enums\ApiMethod;
 
 $bot = new TelegramBot();
 $me = $bot->api()->call(ApiMethod::GetMe);
@@ -109,26 +96,21 @@ $me = $bot->api()->call(ApiMethod::GetMe);
 echo "Bot username: @{$me['username']}\n";
 ```
 
-Running this should print your bot's username. If it throws instead, jump
-to [Error Handling](18-error-handling.md) to understand what the exception
-is telling you (most commonly: an invalid token, or no network route to
-`api.telegram.org`).
+The script prints your bot username. If it throws an exception, read [Error Handling](18-error-handling.md) to learn what the exception means. The most common causes are an invalid token and no network route to `api.telegram.org`.
 
-## Directory layout at a glance
+## Directory layout
 
 ```
 tg-bots/
 ├── autoload.php        # PSR-4 autoloader (Option A above)
-├── .env.example        # Copy to .env and fill in your token
-├── src/                # The framework itself
-├── public/webhook.php  # Production-ready webhook endpoint (see docs/11-webhooks.md)
+├── .env.example        # Copy to .env and add your token
+├── src/                # The framework code
+├── public/webhook.php  # Webhook endpoint (see docs/11-webhooks.md)
 ├── examples/           # Runnable example scripts
-└── tests/              # PHPUnit test suite
+└── tests/              # PHPUnit tests
 ```
 
-You will spend almost all of your time inside `src/Api/Methods/` (the
-service classes) once you're past this setup stage — see
-[The Bot Facade](05-the-bot-facade.md) for the map of what lives where.
+The facade is `src/Bot/TelegramBot.php`. The typed send methods are in `src/Bot/Traits/`. The media and inline helpers are in `src/Api/Methods/`. See [The Bot Facade](05-the-bot-facade.md) for a map of the code.
 
 ---
 

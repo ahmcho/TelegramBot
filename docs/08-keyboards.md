@@ -2,11 +2,12 @@
 
 # Keyboards
 
-Telegram supports two kinds of custom keyboards attached to a message:
-**inline keyboards** (buttons attached to the message itself, which send a
-callback to your bot when tapped) and **reply keyboards** (buttons that
-replace the user's regular keyboard, which send a normal text message when
-tapped). This framework provides a fluent builder for each.
+Telegram supports two kinds of keyboards that attach to a message:
+
+- **Inline keyboards** appear under the message. A tap sends a `callback_query` update to your bot.
+- **Reply keyboards** replace the keyboard that the user sees. A tap sends a text message.
+
+The framework provides a builder for each kind.
 
 ## Inline keyboards
 
@@ -22,7 +23,7 @@ $keyboard = InlineKeyboardBuilder::create()
     ->addRow(
         Button::callback('Button 2', 'data_2')
     )
-    ->build(); // returns a JSON string, ready for reply_markup
+    ->build(); // Returns a JSON string for reply_markup.
 
 $bot->sendMessage(
     $chatId,
@@ -33,30 +34,25 @@ $bot->sendMessage(
 );
 ```
 
-Each call to `addRow(...$buttons)` adds one row; call it multiple times
-for multiple rows. `build()` returns the JSON string Telegram expects for
-`reply_markup`; `toArray()` returns the underlying PHP array if you need
-to inspect or merge it before encoding yourself.
+`addRow()` adds one row. Call it once for each row. `build()` returns the JSON string for `reply_markup`. `toArray()` returns the PHP array. Use `toArray()` only when you must change the array before you encode it.
 
 ### Button types
 
-```php
-Button::callback(string $text, string $data);        // sends a callback_query with this data
-Button::url(string $text, string $url);               // opens a URL
-Button::switchInline(string $text, string $query = ''); // opens inline mode in another chat
-Button::switchInlineCurrent(string $text, string $query = ''); // opens inline mode in the current chat
-Button::text(string $text);                            // plain text (used by reply keyboards, see below)
+```text
+Button::callback(string $text, string $data);                    // Sends a callback query with this data.
+Button::url(string $text, string $url);                          // Opens a URL.
+Button::switchInline(string $text, string $query = '');          // Opens inline mode in another chat.
+Button::switchInlineCurrent(string $text, string $query = '');   // Opens inline mode in the current chat.
+Button::text(string $text);                                      // Plain text for reply keyboards. See below.
 ```
 
-### Handling a button tap
+### Handle a button tap
 
-A tapped inline button sends your bot a `callback_query` update, not a
-regular message. Read [Chats & Administration](12-chats-and-administration.md)
-for `answerCallbackQuery()` — Telegram requires you to acknowledge every
-callback query or the user's client shows a loading spinner until it times
-out:
+A tap on an inline button sends a `callback_query` update. It is not a message. Answer every callback query. If you do not, the user's app shows a loading indicator until the query times out. [Chats & Administration](12-chats-and-administration.md) describes `answerCallbackQuery()`.
 
 ```php
+use AhmCho\Telegram\Enums\ApiMethod;
+
 $bot->processWebhook(function (array $update) use ($bot) {
     if (!isset($update['callback_query'])) {
         return;
@@ -64,9 +60,9 @@ $bot->processWebhook(function (array $update) use ($bot) {
 
     $query = $update['callback_query'];
     $chatId = $query['message']['chat']['id'];
-    $data = $query['data']; // e.g. "data_1"
+    $data = $query['data']; // For example, "data_1".
 
-    // Always acknowledge, even if you don't need to show a message
+    // Answer every callback query, even when you send no message.
     $bot->api()->call(ApiMethod::AnswerCallbackQuery, ['callback_query_id' => $query['id']]);
 
     $bot->sendMessage(
@@ -84,10 +80,10 @@ use AhmCho\Telegram\Keyboard\ReplyKeyboardOptions;
 use AhmCho\Telegram\Keyboard\Button;
 
 $options = new ReplyKeyboardOptions(
-    resizeKeyboard: true,   // shrink the keyboard to fit the buttons
-    oneTimeKeyboard: true,  // hide it again after one use
-    selective: false,       // show only to specific users (advanced; rarely needed)
-    isPersistent: false     // keep visible even after oneTimeKeyboard hides it
+    resizeKeyboard: true,   // Shrinks the keyboard to fit the buttons.
+    oneTimeKeyboard: true,  // Hides the keyboard after one use.
+    selective: false,       // Shows the keyboard to selected users only. Rarely needed.
+    isPersistent: false     // Keeps the keyboard visible after oneTimeKeyboard hides it.
 );
 
 $keyboard = ReplyKeyboardBuilder::create($options)
@@ -104,33 +100,23 @@ $bot->sendMessage(
 );
 ```
 
-`ReplyKeyboardBuilder::addRow()` accepts one or more `Button` objects, but
-**only the `text` field is used** — `Button::callback()`'s `data` and
-`Button::url()`'s `url` are silently ignored if you pass those button
-types here, since reply keyboards have no concept of callback data or
-inline URLs. Use `Button::text()` for reply keyboards.
+`ReplyKeyboardBuilder::addRow()` accepts `Button` objects. It uses only the `text` value. `Button::callback()` loses its data, and `Button::url()` loses its URL. Use `Button::text()` for reply keyboards.
 
-A tapped reply-keyboard button sends a completely ordinary text message
-from the user, with `text` equal to the button's label — you handle it
-exactly like any other message:
+When the user taps a reply button, the app sends a text message with the button label as the text. Handle it like any other message:
 
 ```php
 if (($update['message']['text'] ?? null) === 'Option 1') {
-    // handle it
+    // Handle the choice.
 }
 ```
 
-### `ReplyKeyboardOptions` defaults
+### ReplyKeyboardOptions defaults
 
-All four options default to `false` (`src/Keyboard/ReplyKeyboardOptions.php`)
-— pass an explicit `ReplyKeyboardOptions` only for the ones you want to
-turn on.
+All four options default to `false` (`src/Keyboard/ReplyKeyboardOptions.php`). Set only the options that you need.
 
-## Removing a keyboard
+## Remove a keyboard
 
-Telegram's API has a dedicated `remove_keyboard` reply markup for clearing
-a previously-shown reply keyboard. This framework doesn't wrap it in a
-builder (it's a single flag, not worth a fluent API) — send it directly:
+Telegram provides the `remove_keyboard` markup. It hides a reply keyboard. The framework does not provide a builder for it. Send the markup as JSON:
 
 ```php
 $bot->sendMessage(
@@ -144,24 +130,12 @@ $bot->sendMessage(
 
 ## Under the hood
 
-Both builders implement `KeyboardBuilderInterface` and produce a JSON
-string via `build()`:
+Both builders implement `KeyboardBuilderInterface`. Each `build()` returns a JSON string.
 
-- `InlineKeyboardBuilder::toArray()` returns
-  `['inline_keyboard' => [[...button arrays...], ...]]`, where each button
-  is `Button::toArray()` — a full associative array with `text` plus
-  whichever of `url`, `callback_data`, `switch_inline_query`, or
-  `switch_inline_query_current_chat` applies
-  (`src/Keyboard/Button.php`).
-- `ReplyKeyboardBuilder::toArray()` returns
-  `['keyboard' => [[{'text': ...}, ...], ...], 'resize_keyboard' => ...,
-  'one_time_keyboard' => ..., 'selective' => ..., 'is_persistent' => ...]`
-  — each button reduced to a `{"text": "..."}` object, matching the
-  `KeyboardButton` shape Telegram's API spec defines.
+- `InlineKeyboardBuilder::toArray()` returns `['inline_keyboard' => ...]`. Each button comes from `Button::toArray()` (`src/Keyboard/Button.php`). A button array contains `text` and one of `url`, `callback_data`, `switch_inline_query`, or `switch_inline_query_current_chat`.
+- `ReplyKeyboardBuilder::toArray()` returns `keyboard`, `resize_keyboard`, `one_time_keyboard`, `selective`, and `is_persistent`. Each button in `keyboard` is an object with one key: `{"text": ...}`.
 
-You rarely need `toArray()` directly — `build()`'s JSON string is what
-`reply_markup` expects — but it's there if you want to inspect or compose
-keyboards programmatically before encoding.
+Use `toArray()` only when you must inspect or change the keyboard before you encode it.
 
 ---
 

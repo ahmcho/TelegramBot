@@ -2,15 +2,11 @@
 
 # The Bot Facade
 
-`TelegramBot` (`src/Bot/TelegramBot.php`) is the single entry point into the
-framework. It is a `final class`, so it is not meant to be extended. This page
-maps what is inside it, so the rest of the documentation makes sense in
-context.
+`TelegramBot` (`src/Bot/TelegramBot.php`) is the entry point to the framework. It is a `final` class, so you cannot extend it. This page describes its parts. The other pages refer to these parts.
 
 ## The design in one paragraph
 
-Telegram's Bot API has around 100 methods. The framework does not wrap each
-one in a method. Instead, every call goes through one route:
+Telegram's Bot API has many methods. The `ApiMethod` enum has 77 cases. The framework does not write a PHP method for each one. Instead, every Telegram method uses one route, `api()->call()`:
 
 ```php
 use AhmCho\Telegram\Enums\ApiMethod;
@@ -19,31 +15,24 @@ $me = $bot->api()->call(ApiMethod::GetMe);
 $bot->api()->call(ApiMethod::PinChatMessage, ['chat_id' => $chatId, 'message_id' => $messageId]);
 ```
 
-`ApiMethod` (`src/Enums/ApiMethod.php`) is a backed enum with a case for every
-supported Telegram method. Your IDE autocompletes it, and a typo in a method
-name fails at compile time. The parameters are the array Telegram documents.
+`ApiMethod` (`src/Enums/ApiMethod.php`) is a backed enum. It has one case for each supported Telegram method. Your IDE completes the case names, and static analysis reports a misspelled case. The parameter names are the same as in the Telegram documentation.
 
-The common methods have typed facade methods such as `sendMessage()`,
-`sendPhoto()`, and `editMessageText()`. Their required parameters are
-positional PHP arguments, and optional parameters go in an `$options` array.
-They escape MarkdownV2 text and captions, and they call `api()->call()`
-underneath. Accessors remain for the parts that are not Telegram methods.
+The facade also has typed methods for common Telegram methods, such as `sendMessage()`, `sendPhoto()`, and `editMessageText()`. Required parameters are positional arguments. Optional parameters go in an `$options` array. The send and edit methods escape MarkdownV2 text and captions. Each typed method calls `api()->call()` internally.
 
 ## The accessors
 
-```php
-$bot->api()          // ApiService: call(ApiMethod, array): mixed. Every Telegram method.
-$bot->media()        // MediaService: getFileDownloadUrl(string $filePath): string (not a Telegram method)
+```text
+$bot->api()          // ApiService: call(ApiMethod, array): mixed. Calls any Telegram method.
+$bot->media()        // MediaService: getFileDownloadUrl(string $filePath): string. Not a Telegram method.
 $bot->inline()       // InlineService: builders for inline query results (createArticle, createPhoto, ...)
-$bot->commands()     // CommandHandler: command routing (see Commands)
-$bot->formatter()    // TextFormatterInterface: MarkdownV2Formatter by default
-$bot->getLogger()    // LoggerInterface: NullLogger when logging is disabled, never null
+$bot->commands()     // CommandHandler: command routing. See Commands.
+$bot->formatter()    // TextFormatterInterface: MarkdownV2Formatter by default.
+$bot->getLogger()    // LoggerInterface: NullLogger when logging is disabled. Never null.
 ```
 
-Typed methods on the facade (see [Sending Messages](06-sending-messages.md) and
-[Media & Files](09-media-and-files.md) for the full list):
+These are the typed methods on the facade. [Sending Messages](06-sending-messages.md) and [Media & Files](09-media-and-files.md) list them all:
 
-```php
+```text
 $bot->sendMessage(int|string $chatId, string $text, array $options = []): array
 $bot->sendPhoto(int|string $chatId, string|\CURLFile $photo, array $options = []): array
 $bot->editMessageText(int|string $chatId, int $messageId, string $text, array $options = []): array|bool
@@ -51,9 +40,9 @@ $bot->deleteMessage(int|string $chatId, int $messageId): bool
 $bot->getMe(): array
 ```
 
-Plus helpers that are not accessors:
+These are the other facade methods:
 
-```php
+```text
 $bot->getWebhookUpdates(): ?array
 $bot->processWebhook(callable $handler): void
 $bot->executeWithRetry(callable $callback, array $options = []): mixed
@@ -61,50 +50,41 @@ $bot->sendBulk(array $messages, array $options = []): BulkResult
 $bot->broadcast(array $chatIds, string $text, array $commonParams = [], array $options = []): BulkResult
 ```
 
-## What happens when you construct a `TelegramBot`
+## Construct a TelegramBot
 
 ```php
 $bot = new TelegramBot($token, $config, $httpClient);
 ```
 
-All three arguments are optional. The constructor:
+All three arguments are optional. The constructor does the following:
 
-1. Builds a `BotConfig` from `$config`, or from `$token`, or from
-   `TELEGRAM_BOT_TOKEN` in `.env` or the environment. It throws if none of
-   these is set. See [Configuration](03-configuration.md).
-2. Creates the logger with `LoggerFactory::createFromConfig()`. This is a
-   `NullLogger` when logging is disabled.
-3. Uses `$httpClient` if you passed one, otherwise creates a
-   `CurlHttpClient`. See [HTTP Clients](20-http-clients.md).
-4. Builds `BulkOperationManager`, then `ApiService`, then `MediaService` and
-   `InlineService`, plus the `MarkdownV2Formatter` and the `CommandHandler`.
+1. It builds a `BotConfig` from `$config`. If you pass no config, it uses `$token`. If you pass no token, it reads `TELEGRAM_BOT_TOKEN` from `.env` or the environment. It throws an exception when none of these sources has a token. See [Configuration](03-configuration.md).
+2. It creates the logger with `LoggerFactory::createFromConfig()`. The logger is a `NullLogger` when logging is disabled.
+3. It uses `$httpClient` when you pass one. Otherwise, it creates a `CurlHttpClient`. See [HTTP Clients](20-http-clients.md).
+4. It creates `BulkOperationManager`, `ApiService`, `MediaService`, `InlineService`, `MarkdownV2Formatter`, and `CommandHandler`.
 
-One `TelegramBot` holds one HTTP client, one logger, and one config. Create
-one per request in webhook mode, or once at the top of the script in
-long-polling mode.
+One `TelegramBot` object holds one HTTP client, one logger, and one config. A PHP web request ends after each webhook call, so the endpoint creates a new object for each request. A long-polling script creates one object when it starts.
 
-## The architecture, top to bottom
+## The layers
 
-```
+```text
 Your code
     ↓
-TelegramBot (facade)        — typed send methods (auto-escape), bulk fan-out, webhook helpers, executeWithRetry()
+TelegramBot (facade)     typed send methods, auto-escaping, bulk sends, webhook helpers, executeWithRetry()
     ↓
-MediaService                    getFileDownloadUrl()
-InlineService                   pure builders for inline results (no HTTP)
+MediaService             getFileDownloadUrl()
+InlineService            builders for inline results (no HTTP)
     ↓
-ApiService                  — the one route to Telegram: call(ApiMethod, params)
+ApiService               call(ApiMethod, params): the one route to Telegram
     ↓
-HttpClientInterface (CurlHttpClient by default)
+HttpClientInterface      CurlHttpClient by default
     ↓
 Telegram Bot API
 ```
 
-`ApiService` holds the HTTP client, the config, and the logger, and it sends
-every request. The facade's typed methods are defined in the traits
-`src/Bot/Traits/SendsMessages.php` and `src/Bot/Traits/SendsMedia.php`.
+`ApiService` holds the HTTP client, the config, and the logger. It sends every request. The typed facade methods are defined in the traits `src/Bot/Traits/SendsMessages.php` and `src/Bot/Traits/SendsMedia.php`. The MarkdownV2 escaping is in `src/Traits/MarkdownV2EscapeTrait.php`.
 
-## Calling any Telegram method
+## Call any Telegram method
 
 ```php
 use AhmCho\Telegram\Enums\ApiMethod;
@@ -114,13 +94,11 @@ $count = $bot->api()->call(ApiMethod::GetChatMemberCount, ['chat_id' => $chatId]
 $ok = $bot->api()->call(ApiMethod::DeleteMessage, ['chat_id' => $chatId, 'message_id' => $id]); // true
 ```
 
-The return value is the `result` field of Telegram's response. It is an array
-for objects, and a bool, int, or string for simple results. `ApiException`
-is thrown on `ok: false`. See [Error Handling](18-error-handling.md).
+The return value is the `result` field of the Telegram response. An object returns an array. A simple result returns a bool, an int, or a string. `ApiException` is thrown when Telegram returns `ok: false`. See [Error Handling](18-error-handling.md).
 
-The method pages list each operation with its `ApiMethod` case:
+Each feature page lists its methods with their `ApiMethod` cases:
 
-- [Sending Messages](06-sending-messages.md): `sendMessage()` plus the message methods
+- [Sending Messages](06-sending-messages.md): `sendMessage()` and the other message methods
 - [Media & Files](09-media-and-files.md): `sendPhoto()` and the other media methods
 - [Chats & Administration](12-chats-and-administration.md)
 - [Webhooks](11-webhooks.md)
@@ -130,13 +108,13 @@ The method pages list each operation with its `ApiMethod` case:
 
 ## Webhook helpers
 
-```php
-$bot->getWebhookUpdates(): ?array                // parses php://input; null if empty or invalid JSON
-$bot->processWebhook(callable $handler): void    // calls $handler($update) when an update arrived
-$bot->setInputSource(string $source): void       // override php://input, used in tests
+```text
+$bot->getWebhookUpdates(): ?array                // Parses php://input. Returns null when the body is empty or invalid JSON.
+$bot->processWebhook(callable $handler): void    // Calls $handler($update) when an update arrives.
+$bot->setInputSource(string $source): void       // Replaces php://input. Used in tests.
 ```
 
-Full detail in [Webhooks](11-webhooks.md).
+See [Webhooks](11-webhooks.md) for details.
 
 ## Retry
 
@@ -150,7 +128,7 @@ $result = $bot->executeWithRetry(
 );
 ```
 
-`executeWithRetry()` takes any callable. See [Retry & Resilience](17-retry-and-resilience.md).
+`executeWithRetry()` accepts any callable. See [Retry & Resilience](17-retry-and-resilience.md).
 
 ---
 

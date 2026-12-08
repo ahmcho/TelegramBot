@@ -2,13 +2,9 @@
 
 # HTTP Clients
 
-Every request this framework makes, whether from `api()->call()`, a bulk
-operation, or the retry layer, goes through an object that implements
-`HttpClientInterface` (`src/Client/HttpClientInterface.php`).
+Every request that the framework sends goes through an object that implements `HttpClientInterface` (`src/Client/HttpClientInterface.php`). This applies to `api()->call()`, bulk operations, and the retry layer.
 
-The framework ships one implementation, `CurlHttpClient`
-(`src/Client/CurlHttpClient.php`). It needs the `curl` extension. If the
-extension is missing, the constructor throws `HttpClientException`.
+The framework includes one implementation, `CurlHttpClient` (`src/Client/CurlHttpClient.php`). It requires the `curl` extension. Without it, the constructor throws `HttpClientException`.
 
 ## The interface
 
@@ -21,45 +17,26 @@ interface HttpClientInterface
 }
 ```
 
-- `request()` sends one request and returns the decoded `result` field.
-  It throws `ApiException` when Telegram answers `ok: false`, and
-  `HttpClientException` for transport failures or malformed JSON.
-- `requestMulti()` sends many requests concurrently and returns one row per
-  request, with `success`, `chat_id`, `message_id`, `data`, and `error`. One
-  failing item never aborts the batch.
+- `request()` sends one request and returns the decoded `result` field. It throws `ApiException` when Telegram returns `ok: false`. It throws `HttpClientException` for transport failures and for malformed JSON.
+- `requestMulti()` sends many requests at the same time. It returns one row for each request, with the keys `success`, `chat_id`, `message_id`, `data`, and `error`. One failed item does not stop the batch.
 - `getLastHttpCode()` returns the HTTP status of the most recent request.
 
 ## What `CurlHttpClient` does
 
-- **Concurrency.** `requestMulti()` uses `curl_multi_*` and runs up to
-  `max_concurrent` requests at a time (default 30). `delay_ms` pauses between
-  batches. See [Bulk Operations & Broadcasting](16-bulk-operations.md).
-- **Timeouts.** The transport timeout is `BotConfig::getTimeout()`. For
-  requests with a long-poll `timeout` parameter (`getUpdates`), the transport
-  timeout is raised to that value plus 10 seconds, so the connection is not
-  cut off while Telegram holds it open.
-- **Encoding.** Requests are JSON by default. If any top-level parameter is a
-  `CURLFile`, the request switches to multipart form data and the file is
-  uploaded.
-- **SSL.** Peer and host verification follow `BotConfig::shouldVerifySsl()`,
-  which defaults to `true`. See [Configuration](03-configuration.md).
+- **Concurrency.** `requestMulti()` uses `curl_multi_*`. It runs up to `max_concurrent` requests at a time. The default is 30. `delay_ms` sets a pause between batches. See [Bulk Operations & Broadcasting](16-bulk-operations.md).
+- **Timeouts.** The transport timeout is `BotConfig::getTimeout()`. A request that has a long-poll `timeout` parameter, such as `getUpdates`, gets a longer transport timeout. The new timeout is that value plus 10 seconds. This keeps the connection open while Telegram holds the request.
+- **Encoding.** The framework sends JSON by default. When a top-level parameter is a `CURLFile`, the framework sends multipart form data and uploads the file.
+- **SSL.** Peer and host verification follow `BotConfig::shouldVerifySsl()`. The default is `true`. See [Configuration](03-configuration.md).
 
 ## File uploads and nested files
 
-`hasFileUpload()` checks only **top-level** parameter values. A `CURLFile`
-nested inside `params['media'][0]['media']` is not detected. That is why
-`sendMediaGroup()` moves each nested `CURLFile` to a top-level
-`media_attach_N` field and rewrites the item to `attach://media_attach_N`
-before the request is built (see [Media & Files](09-media-and-files.md)).
+`hasFileUpload()` checks only the top-level parameter values. It does not find a `CURLFile` nested in `params['media'][0]['media']`. For this reason, `sendMediaGroup()` moves each nested `CURLFile` to a top-level `media_attach_N` field. It also changes the item to `attach://media_attach_N` before it builds the request. See [Media & Files](09-media-and-files.md).
 
-If you call `api()->call()` with nested files, do the same: move each
-`CURLFile` to a top-level field before the call.
+When you call `api()->call()` with a nested file, do the same thing yourself. Move each `CURLFile` to a top-level field before the call.
 
-## Writing your own client
+## Write your own client
 
-Implement `HttpClientInterface` and pass the client to the constructor. This
-is the seam [Testing](21-testing.md) uses for `MockHttpClient`, and it is also
-where you add a proxy, request logging, or transport-level behaviour:
+Implement `HttpClientInterface` and pass your client to the constructor. [Testing](21-testing.md) uses this method to inject `MockHttpClient`. You can use it too, for example to add a proxy, request logging, or other transport behavior:
 
 ```php
 use AhmCho\Telegram\Client\CurlHttpClient;
@@ -90,11 +67,9 @@ final class LoggingProxyHttpClient implements HttpClientInterface
 $bot = new TelegramBot(null, $config, new LoggingProxyHttpClient(new CurlHttpClient($config)));
 ```
 
-Every service, the bulk manager, and the retry layer call through whatever
-client you provide. Nothing special-cases `CurlHttpClient`.
+The services, the bulk manager, and the retry layer all call the client that you provide. No code checks for `CurlHttpClient` by name.
 
-Application-level retry (for rate limits and 5xx responses) is separate from
-transport behaviour. See [Retry & Resilience](17-retry-and-resilience.md).
+The retry layer for rate limits and 5xx responses is separate from the transport. See [Retry & Resilience](17-retry-and-resilience.md).
 
 ---
 

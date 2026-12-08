@@ -2,14 +2,13 @@
 
 # Webhooks
 
-Webhooks are how Telegram delivers updates in production: instead of your
-bot repeatedly asking "anything new?" (long polling), Telegram POSTs each
-update directly to a URL you host. This page covers registering the webhook
-with Telegram (`ApiMethod::SetWebhook` and its siblings), the `TelegramBot`
-webhook helpers (for receiving and parsing updates), and the bundled
-production endpoint at `public/webhook.php`.
+With a webhook, Telegram sends each update to a URL that you host. Without one, the bot asks Telegram for updates in a loop (long polling). This page covers three things. It explains how to register the webhook with `ApiMethod::SetWebhook` and its related methods. It also covers the `TelegramBot` webhook helpers and the production endpoint at `public/webhook.php`. The examples assume this import:
 
-## Registering your webhook URL
+```php
+use AhmCho\Telegram\Enums\ApiMethod;
+```
+
+## Register the webhook URL
 
 ```php
 $bot->api()->call(ApiMethod::SetWebhook, [
@@ -18,41 +17,27 @@ $bot->api()->call(ApiMethod::SetWebhook, [
 ]);
 ```
 
-Telegram requires HTTPS — plain HTTP webhook URLs are rejected. `SetWebhook`
-maps to Telegram's [`setWebhook`](https://core.telegram.org/bots/api#setwebhook)
-and accepts all of its parameters (`certificate` for self-signed certs,
-`max_connections`, `allowed_updates`, `drop_pending_updates`, etc.), not
-just the two shown above.
+Telegram requires HTTPS. Telegram rejects an `http://` webhook URL. `SetWebhook` maps to Telegram's [`setWebhook`](https://core.telegram.org/bots/api#setwebhook). It accepts every parameter of that method, including `certificate` for a self-signed certificate, `max_connections`, `allowed_updates`, and `drop_pending_updates`.
 
 ```php
-$info = $bot->api()->call(ApiMethod::GetWebhookInfo);   // getWebhookInfo: URL, pending update count, last error
-$bot->api()->call(ApiMethod::DeleteWebhook, ['drop_pending_updates' => true]); // deleteWebhook: clears the queue too
+$info = $bot->api()->call(ApiMethod::GetWebhookInfo);   // URL, pending update count, last error
+$bot->api()->call(ApiMethod::DeleteWebhook, ['drop_pending_updates' => true]); // Removes the webhook and clears the queue.
 ```
 
-Switching from webhook mode back to long polling requires calling
-`ApiMethod::DeleteWebhook` first. Telegram won't deliver to `getUpdates`
-while a webhook is set.
+To return to long polling, call `ApiMethod::DeleteWebhook` first. Telegram does not deliver updates to `getUpdates` while a webhook is set.
 
 ## Why `secret_token` matters
 
-Anyone who discovers your webhook URL can POST arbitrary JSON to it and
-your bot will process it as if Telegram sent it — there's no other
-built-in authentication on the endpoint itself. The `secret_token` you
-pass to `set()` is echoed back by Telegram on every real update as the
-`X-Telegram-Bot-Api-Secret-Token` HTTP header. Your endpoint checks that
-header against the value you configured and rejects anything that doesn't
-match. This is the primary defense against forged updates being injected
-into your bot — treat it the same way you'd treat a webhook signing
-secret for any other provider (Stripe, GitHub, etc.).
+Anyone who finds your webhook URL can send JSON to it. Your bot then processes that JSON as if Telegram sent it. The endpoint has no other built-in authentication. Telegram sends the `secret_token` back with every real update, in the `X-Telegram-Bot-Api-Secret-Token` HTTP header. Your endpoint rejects any request whose header does not match the configured value. Treat this secret like the signing secret of any other webhook provider, such as Stripe or GitHub.
 
-## Receiving updates: the `TelegramBot` helpers
+## Receive updates with the `TelegramBot` helpers
 
-```php
-$bot->getWebhookUpdates(): ?array   // reads and JSON-decodes php://input; null if empty or invalid JSON
-$bot->processWebhook(callable $handler): void  // calls $handler($update) only if an update was actually received
+```text
+$bot->getWebhookUpdates(): ?array                  // Reads and decodes php://input. Returns null when the body is empty or not valid JSON.
+$bot->processWebhook(callable $handler): void      // Calls $handler($update) only when an update arrives.
 ```
 
-The common pattern:
+The usual pattern:
 
 ```php
 <?php
@@ -73,72 +58,52 @@ $bot->processWebhook(function (array $update) use ($bot): void {
 });
 ```
 
-`processWebhook()` does nothing (silently) if `php://input` was empty or
-not valid JSON — there's no update to react to, which is the normal case
-for health-check pings or accidental GET requests hitting your endpoint.
+`processWebhook()` does nothing when `php://input` is empty or not valid JSON. This is the normal case for a health-check ping or a GET request to your endpoint.
 
-### Overriding the input source (for testing)
+### Replace the input source (tests)
 
 ```php
-$bot->setInputSource('php://memory'); // or any readable stream path
+$bot->setInputSource($path); // A readable file path or stream URL, such as a temp file.
 ```
 
-This exists specifically so tests can feed a fake update body without a
-real HTTP request — see [Testing](21-testing.md) for how `WebhookStreamWrapper`
-uses this seam.
+This method exists for tests. A test writes a fake update to a file and passes its path. No HTTP request is needed. [Testing](21-testing.md) shows how `WebhookStreamWrapper` uses this method.
 
 ## The production endpoint: `public/webhook.php`
 
-The repository ships a ready-to-deploy webhook script at
-`public/webhook.php`. Point Telegram's `setWebhook` URL at wherever you
-host this file. What it does, end to end:
+The repository includes a webhook script at `public/webhook.php`. Point the `setWebhook` URL at the place where you host this file. The script does the following, in order:
 
-1. Rejects any non-`POST` request with HTTP 405.
-2. Constructs a `TelegramBot()` (loading `.env` automatically).
-3. **Validates the secret token** — reads `TELEGRAM_WEBHOOK_SECRET` from
-   the environment and compares it against the incoming
-   `X-Telegram-Bot-Api-Secret-Token` header using `hash_equals()` (a
-   timing-attack-safe comparison). Returns HTTP 403 immediately on
-   mismatch. If `TELEGRAM_WEBHOOK_SECRET` isn't configured at all, it logs
-   a warning via `error_log()` and processes the request anyway
-   (backward-compatible, but you should always set this in production).
-4. Calls `$bot->processWebhook(...)` with a `handleUpdate()` function that
-   demonstrates handling `/start`, `/help`, `/echo`, `/info`, plain text,
-   photos, stickers, voice messages, and callback queries.
-5. Returns HTTP 200 with body `OK` on success.
-6. On any uncaught error: logs the real exception internally (never to
-   the response), and returns a generic HTTP 500 JSON body
-   `{"error": "Internal server error"}` — the caller never sees exception
-   messages, stack traces, or file paths.
+1. It rejects every request that is not a `POST` with HTTP 405.
 
-Deploy it, set `TELEGRAM_WEBHOOK_SECRET` in your production `.env`, run
-`$bot->api()->call(ApiMethod::SetWebhook, [...])` once, and you're live. Treat
-`public/webhook.php`'s example command handlers as a template to replace
-with your own logic — or route everything through
-[`CommandHandler`](10-commands.md) instead, which is the more scalable
-approach for anything beyond a handful of commands.
+2. It creates a `TelegramBot()`. This loads `.env` automatically.
 
-### A note on error handling in your own webhook code
+3. It checks the secret token. It reads `TELEGRAM_WEBHOOK_SECRET` from the environment and compares it with the `X-Telegram-Bot-Api-Secret-Token` header using `hash_equals()`. On a mismatch, it returns HTTP 403. When `TELEGRAM_WEBHOOK_SECRET` is not set, it logs a warning with `error_log()` and processes the request. Set the variable in production.
 
-Every `catch` block in `public/webhook.php` catches `\Throwable`, not just
-`\Exception` — this matters because a `TypeError` from malformed input (a
-missing array key that should have existed, a wrong type) is a native PHP
-`Error`, not an `Exception`, and would otherwise bypass every catch block
-and fall through as an uncaught fatal with no proper HTTP 500 response. If
-you write your own webhook handler from scratch, catch `\Throwable`, not
-`\Exception`, for the same reason — see
-[Error Handling](18-error-handling.md) for the full exception hierarchy
-this framework itself throws.
+4. It calls `$bot->processWebhook(...)`. The handler shows how to answer `/start`, `/help`, `/echo`, `/info`, plain text, photos, stickers, voice messages, and callback queries.
 
-## Long polling vs. webhooks: when to use which
+5. It returns HTTP 200 with the body `OK` when the update is handled.
+
+6. When an uncaught error occurs, it logs the real exception. The response is HTTP 500 with the JSON body `{"error": "Internal server error"}`. The response never contains exception messages, stack traces, or file paths.
+
+To deploy the endpoint, do the following:
+
+1. Set `TELEGRAM_WEBHOOK_SECRET` in your production `.env`.
+2. Run `$bot->api()->call(ApiMethod::SetWebhook, [...])` one time.
+
+The command handlers in `public/webhook.php` are examples. Replace them with your own logic. For many commands, use [`CommandHandler`](10-commands.md) instead.
+
+### Error handling in your webhook code
+
+Every `catch` block in `public/webhook.php` catches `\Throwable`, not only `\Exception`. A `TypeError` from bad input, such as a missing array key or a wrong type, is a PHP `Error`. A `catch (\Exception)` block does not catch it. The error then stops the script without an HTTP 500 response. Write your own webhook handlers the same way: catch `\Throwable`. [Error Handling](18-error-handling.md) lists the exceptions that this framework throws.
+
+## Long polling or webhooks
 
 | | Long polling (`getUpdates()`) | Webhooks (`public/webhook.php`) |
 |---|---|---|
 | Needs a public HTTPS URL | No | Yes |
-| Good for local development | Yes | Only with a tunnel (ngrok, etc.) |
-| Good for production | No (ties up a process) | Yes |
-| Update latency | Depends on polling interval | Near-instant |
-| Setup complexity | None | One-time `setWebhook` call + hosting |
+| Good for local development | Yes | Only with a tunnel, such as ngrok |
+| Good for production | No, because it keeps a process running | Yes |
+| Update latency | Depends on the polling interval | Almost immediate |
+| Setup | None | One `setWebhook` call and a host |
 
 ---
 

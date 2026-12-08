@@ -2,47 +2,41 @@
 
 # Media & Files
 
-The typed facade methods `sendPhoto()`, `sendDocument()`, `sendVideo()`,
-`sendAudio()`, `sendVoice()`, `sendAnimation()`, `sendSticker()`, and
-`sendMediaGroup()` send media. Captions get MarkdownV2 auto-escaping, and
-albums accept local file uploads. Locations, venues, contacts, polls, and
-dice are typed too. `getFile()` resolves a file for download, and
-`media()->getFileDownloadUrl()` builds the URL. Any other Telegram method goes
-through `$bot->api()->call()`. The examples assume
-`use AhmCho\Telegram\Enums\ApiMethod;` where they use `api()`. This page also covers
-media groups (albums) and downloading files the bot
-receives.
-
-## The three ways to reference media
-
-Every media-sending method accepts the media itself in one of three forms:
-
-1. **A `file_id` string** — the fastest option, reusing a file Telegram
-   already has cached from a previous upload.
-2. **A URL string** — Telegram fetches the file itself.
-3. **A `CURLFile`** — uploads a file from your local filesystem.
+The send methods `sendPhoto()`, `sendDocument()`, `sendVideo()`, `sendAudio()`, `sendVoice()`, `sendAnimation()`, `sendSticker()`, and `sendMediaGroup()` send media. The methods `sendLocation()`, `sendVenue()`, `sendContact()`, `sendPoll()`, and `sendDice()` send the other message types. `getFile()` returns the file information for a file that the bot received. `media()->getFileDownloadUrl()` builds the download URL. Any other Telegram method uses an API call, `$bot->api()->call()`. The examples that use `api()` assume this import:
 
 ```php
-// file_id (fastest — no upload happens)
+use AhmCho\Telegram\Enums\ApiMethod;
+```
+
+## Three ways to reference media
+
+Each media method accepts the media in one of three forms:
+
+1. **A `file_id` string.** This is the fastest form. Telegram already stores the file from an earlier upload, so the framework uploads nothing.
+2. **A URL string.** Telegram downloads the file from the URL.
+3. **A `CURLFile`.** The framework uploads a file from your local disk.
+
+```php
+// file_id: no upload happens.
 $bot->sendPhoto(
     $chatId,
     'AgACAgIAAxk...'
 );
 
-// URL (Telegram fetches it)
+// URL: Telegram downloads the file.
 $bot->sendPhoto(
     $chatId,
     'https://example.com/cat.jpg'
 );
 
-// Local file upload
+// Local file: the framework uploads the file.
 $bot->sendPhoto(
     $chatId,
     new CURLFile('/path/to/local/cat.jpg')
 );
 ```
 
-## Sending each media type
+## Send each media type
 
 ```php
 $bot->sendPhoto(
@@ -81,24 +75,16 @@ $bot->sendLocation($chatId, 51.5, -0.12);
 $bot->sendVenue($chatId, 51.5, -0.12, 'Big Ben', 'London');
 $bot->sendContact($chatId, '+1234567890', 'Alice');
 $bot->sendDice($chatId, ['emoji' => '🎲']);
-$bot->sendPoll($chatId, 'Pick one', [['text' => 'A'], ['text' => 'B']]);
+$bot->sendPoll($chatId, 'Pick one', ['A', 'B']);
 ```
 
-### Caption auto-escaping
+### Caption escaping
 
-Every method that accepts a `caption` (`sendPhoto`, `sendDocument`,
-`sendVideo`, `sendAudio`, `sendVoice`, `sendAnimation`) auto-escapes it the
-same way `sendMessage()` escapes `text`, only when `parse_mode => 'MarkdownV2'`
-is set. `sendMediaGroup()` does not escape item captions. See
-[Formatting Text](07-formatting-text.md) for the full explanation of what
-auto-escaping does and does not cover. To skip escaping, call the method
-through `$bot->api()->call()` with your already-escaped caption, or omit
-`parse_mode`.
+`sendPhoto()`, `sendDocument()`, `sendVideo()`, `sendAudio()`, `sendVoice()`, and `sendAnimation()` escape the `caption` when `parse_mode` is `MarkdownV2`. The rule is the same as for `text` in [Sending Messages](06-sending-messages.md). `sendMediaGroup()` does not escape the captions of its items. To send a caption without escaping, call the method through `$bot->api()->call()`. You can also omit `parse_mode`. See [Formatting Text](07-formatting-text.md) for details.
 
-## Sending an album (media group)
+## Send an album
 
-`sendMediaGroup()` sends 2–10 photos/videos/documents/audios as a single
-album:
+`sendMediaGroup()` sends an album of 2 to 10 photos, videos, documents, or audio files as one message:
 
 ```php
 $bot->sendMediaGroup(
@@ -110,16 +96,14 @@ $bot->sendMediaGroup(
         ['type' => 'document', 'media' => 'file_id_or_url'],
     ]
 );
-// Returns an array of Message objects, one per media item.
+// Returns an array of Message objects, one for each item.
 ```
 
-Each element is an `InputMedia*` array with at minimum `type` and `media`.
-Only the **first** item's `caption`/`parse_mode` is shown as the album's
-caption in the chat — Telegram ignores captions on the rest.
+Each item is an `InputMedia` array. The array must contain `type` and `media`. Telegram shows the caption of the first item as the album caption.
 
-### Uploading local files in a media group
+### Upload local files in an album
 
-Pass a `CURLFile` as an item's `media` (or `thumbnail`) value:
+Pass a `CURLFile` as the `media` value or the `thumbnail` value of an item:
 
 ```php
 $bot->sendMediaGroup(
@@ -131,43 +115,27 @@ $bot->sendMediaGroup(
 );
 ```
 
-Telegram requires local files inside a media group to be referenced by an
-`attach://<name>` string within the JSON-encoded `media` array, with the
-actual file bytes sent as a separate multipart field named `<name>` — not
-embedded directly. You never have to build that yourself:
-`sendMediaGroup()` extracts each `CURLFile` into a
-`media_attach_N` field and rewrites the reference to `attach://media_attach_N`
-before the request is sent (`src/Bot/Traits/SendsMedia.php`). The bot's
-HTTP client then builds the multipart body. See [HTTP Clients](20-http-clients.md).
+Telegram requires a local file in an album to appear as an `attach://NAME` reference in the JSON `media` array. The file bytes go in a separate multipart field with the same name. `sendMediaGroup()` builds this for you. It moves each `CURLFile` to a field named `media_attach_N` and rewrites the reference to `attach://media_attach_N` (`src/Bot/Traits/SendsMedia.php`). The HTTP client then builds the multipart body. See [HTTP Clients](20-http-clients.md).
 
-## Downloading a file the bot received
+## Download a file the bot received
 
-When a user sends your bot a photo, document, or voice note, the update
-contains a `file_id`, not the file's bytes. Resolving it to an actual
-download takes two steps:
+A message with a photo, a document, or a voice note contains a `file_id`. The update does not contain the file bytes. Download the file in two steps:
 
 ```php
-// 1. Resolve the file_id to a file_path
+// Step 1: Get the file_path for the file_id.
 $file = $bot->getFile($incomingFileId);
 // $file = ['file_id' => ..., 'file_unique_id' => ..., 'file_size' => ..., 'file_path' => 'photos/file_123.jpg']
 
-// 2. Build the full download URL
+// Step 2: Build the download URL.
 $url = $bot->media()->getFileDownloadUrl($file['file_path']);
 // => "https://api.telegram.org/file/bot<TOKEN>/photos/file_123.jpg"
 
-// Download it however you like
 file_put_contents('/local/path/file.jpg', file_get_contents($url));
 ```
 
-`getFileDownloadUrl()` builds the URL using the same API base URL and
-token from your `BotConfig` — if you've pointed the bot at a self-hosted
-Bot API server via a custom `apiUrl`, the download URL is built from that
-same base, not hardcoded to `api.telegram.org`
-(`src/Api/Methods/MediaService.php`).
+`getFileDownloadUrl()` uses the API URL and the token from your `BotConfig`. If you set a custom `apiUrl` for a self-hosted Bot API server, the URL uses that server (`src/Api/Methods/MediaService.php`).
 
-**Telegram file size limits:** bots can download files up to 20 MB via
-this method. Larger files require a self-hosted Bot API server (outside
-the scope of this framework's defaults).
+Telegram lets a bot download files up to 20 MB with `getFile`. Larger files need a self-hosted Bot API server.
 
 ## Custom emoji stickers
 
@@ -179,13 +147,13 @@ $bot->api()->call(ApiMethod::GetCustomEmojiStickers, ['custom_emoji_ids' => ['53
 
 | Call | Returns |
 |---|---|
-| `sendPhoto`, `sendDocument`, `sendVideo`, `sendAudio`, `sendVoice`, `sendAnimation` | `array` (Message), auto-escapes caption |
+| `sendPhoto`, `sendDocument`, `sendVideo`, `sendAudio`, `sendVoice`, `sendAnimation` | `array` (Message). Escapes the caption. |
 | `sendSticker(int\|string $chatId, string\|\CURLFile $sticker, array $options = []): array` | `array` (Message) |
-| `sendMediaGroup(int\|string $chatId, array $media, array $options = []): array` | Array of Message objects, uploads local `CURLFile`s |
+| `sendMediaGroup(int\|string $chatId, array $media, array $options = []): array` | Array of Message objects. Uploads local `CURLFile` items. |
 | `sendLocation`, `sendVenue`, `sendContact`, `sendPoll`, `sendDice` | `array` (Message) |
-| `media()->getFileDownloadUrl(string $filePath): string` | Full HTTPS download URL |
+| `media()->getFileDownloadUrl(string $filePath): string` | The HTTPS download URL |
 | `api()->call(ApiMethod::GetCustomEmojiStickers, ...)` | Array of Sticker objects |
-| `getFile(string $fileId): array` | File object (includes `file_path`) |
+| `getFile(string $fileId): array` | File object, including `file_path` |
 
 ---
 

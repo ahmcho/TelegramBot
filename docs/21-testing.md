@@ -2,13 +2,9 @@
 
 # Testing
 
-This framework is designed to be tested without ever hitting Telegram's
-real API. The seam that makes this possible is the same one covered in
-[HTTP Clients](20-http-clients.md): `TelegramBot`'s constructor accepts any
-`HttpClientInterface`, and the test suite ships a ready-to-use fake:
-`MockHttpClient` (`tests/Helpers/MockHttpClient.php`).
+You can test a bot built on this framework without calls to Telegram's real API. The constructor of `TelegramBot` accepts any `HttpClientInterface`. See [HTTP Clients](20-http-clients.md). The test suite includes a fake client, `MockHttpClient` (`tests/Helpers/MockHttpClient.php`).
 
-## Setting up a test
+## Set up a test
 
 ```php
 use PHPUnit\Framework\TestCase;
@@ -32,15 +28,13 @@ final class MyBotTest extends TestCase
 }
 ```
 
-Always pass a `MockHttpClient` explicitly (never rely on the default
-`CurlHttpClient` in tests) — otherwise your test suite would make real
-network calls to `api.telegram.org` with a fake token and fail
-unpredictably. Setting `loggingEnabled: false` keeps tests from writing to
-a real log file on disk (see [Logging](19-logging.md)).
+Always pass a `MockHttpClient` to the constructor. Do not rely on the default `CurlHttpClient`. Without the mock, a test sends real requests to `api.telegram.org` with a fake token. Those tests fail in ways that you cannot predict. Set `loggingEnabled: false` so that the tests do not write a log file. See [Logging](19-logging.md).
 
-## Scripting responses
+## Script responses
 
 ```php
+final class WelcomeTest extends TestCase
+{
 public function test_sends_welcome_message(): void
 {
     $this->mockClient->setResponse([
@@ -56,20 +50,20 @@ public function test_sends_welcome_message(): void
 
     $this->assertSame(42, $result['message_id']);
 }
+}
 ```
 
-`MockHttpClient` queues responses in the order you set them — call
-`setResponse()` multiple times before making multiple calls in the code
-under test, and each call to `request()` consumes the next queued
-response. Variants for non-array return types:
+`MockHttpClient` returns queued responses in the order that you add them. Call `setResponse()` once for each call that the code under test makes. Each call to `request()` takes the next queued response.
+
+For methods that return a scalar value, use these helpers:
 
 ```php
-$this->mockClient->setBoolResponse(true);   // for methods like deleteMessage, setWebhook
-$this->mockClient->setIntResponse(42);      // for methods like getChatMemberCount
-$this->mockClient->setStringResponse('x');  // for methods returning a bare string
+$this->mockClient->setBoolResponse(true);   // For methods such as deleteMessage and setWebhook.
+$this->mockClient->setIntResponse(42);      // For methods such as getChatMemberCount.
+$this->mockClient->setStringResponse('x');  // For methods that return a plain string.
 ```
 
-### Simulating a failure
+### Simulate a failure
 
 ```php
 use AhmCho\Telegram\Exception\ApiException;
@@ -85,17 +79,15 @@ $this->bot->sendMessage(
 );
 ```
 
-Any `\Exception` works here, including `HttpClientException` if you want
-to test your retry/error-handling logic against a transport failure
-rather than an API-level rejection — see [Error Handling](18-error-handling.md)
-for the distinction.
+The mock accepts any `\Exception`. To test retry or error handling against a transport failure, pass an `HttpClientException` instead of an `ApiException`. See [Error Handling](18-error-handling.md) for the difference.
 
-## Asserting on outgoing requests
+## Assert on outgoing requests
 
-Beyond checking the return value, you can assert on exactly what was sent
-to Telegram:
+Besides the return value, you can check each request that the bot sent:
 
 ```php
+final class BroadcastTest extends TestCase
+{
 public function test_broadcast_sends_to_every_chat_id(): void
 {
     $this->mockClient->setResponse(['message_id' => 1]);
@@ -109,25 +101,23 @@ public function test_broadcast_sends_to_every_chat_id(): void
     $this->assertSame(222, $lastRequest['params']['chat_id']);
     $this->assertSame('Announcement', $lastRequest['params']['text']);
 
-    // Or inspect every request made:
+    // Check every request that was sent.
     foreach ($this->mockClient->getRequests() as $request) {
         $this->assertStringContainsString('sendMessage', $request['url']);
     }
 }
+}
 ```
 
-`getLastRequest()` returns `['method' => HttpMethod, 'url' => string,
-'params' => array]` or `null` if nothing was sent yet. `clearRequests()`
-resets the recorded request log (without touching queued responses) if
-you need a clean slate partway through a test.
+`getLastRequest()` returns `['method' => HttpMethod, 'url' => string, 'params' => array]`. It returns `null` when no request was sent. `clearRequests()` empties the request log. It does not remove the queued responses. Use it to start a new check partway through a test.
 
-## Testing webhook handling
+## Test webhook handling
 
-`TelegramBot::setInputSource()` lets you feed a fake update body instead
-of the real `php://input` (which isn't readable outside an actual HTTP
-request context):
+`TelegramBot::setInputSource()` replaces `php://input`. The real `php://input` can be read only inside an HTTP request. Write the fake update to a temp file, then pass the file path:
 
 ```php
+final class WebhookTest extends TestCase
+{
 public function test_processes_incoming_webhook_update(): void
 {
     $fakeUpdate = json_encode([
@@ -135,13 +125,9 @@ public function test_processes_incoming_webhook_update(): void
         'message' => ['chat' => ['id' => 123], 'text' => '/start'],
     ]);
 
-    file_put_contents('php://memory', $fakeUpdate); // or use a temp file path
-    $this->bot->setInputSource('php://memory');
-
-    // In practice, the bundled tests use a custom stream wrapper
-    // (tests/Helpers/WebhookStreamWrapper.php) registered as a fake scheme,
-    // so each test gets a fresh, isolated "input stream" rather than sharing
-    // php://memory across tests. Mirror that pattern for your own webhook tests.
+    $path = tempnam(sys_get_temp_dir(), 'update');
+    file_put_contents($path, $fakeUpdate);
+    $this->bot->setInputSource($path);
 
     $handled = false;
     $this->bot->processWebhook(function (array $update) use (&$handled) {
@@ -149,20 +135,20 @@ public function test_processes_incoming_webhook_update(): void
     });
 
     $this->assertTrue($handled);
+    unlink($path);
+}
 }
 ```
 
-For a robust setup, register your own stream wrapper (following
-`tests/Helpers/WebhookStreamWrapper.php`'s pattern) rather than relying on
-`php://memory`, which is a single global buffer shared process-wide and
-can leak state between tests if you're not careful to reset it.
+The bundled tests use `tests/Helpers/WebhookStreamWrapper.php`. It registers a custom stream scheme, so each test gets its own input stream. Use the same pattern in your own tests. Do not use `php://memory` for this. It is one buffer that all tests in the process share, so one test can leak data into the next.
 
-## Testing `CommandHandler`-based bots
+## Test command routing
 
-Since `CommandHandler::handleUpdate()` takes a plain update array, you can
-test command routing without any webhook machinery at all:
+`CommandHandler::handleUpdate()` takes a plain update array. You can test command routing without a webhook:
 
 ```php
+final class CommandTest extends TestCase
+{
 public function test_start_command_sends_welcome(): void
 {
     $this->bot->commands()->register('start', function ($bot, $chatId, $args) {
@@ -181,25 +167,21 @@ public function test_start_command_sends_welcome(): void
     $this->assertTrue($handled);
     $this->assertSame('Welcome!', $this->mockClient->getLastRequest()['params']['text']);
 }
+}
 ```
 
-## Running this framework's own test suite
+## Run the framework's own test suite
 
-If you're contributing to the framework itself (rather than testing a bot
-you built on top of it):
+If you contribute to this framework, run these commands from the repository root:
 
 ```bash
-vendor/bin/phpunit                    # all tests
-vendor/bin/phpunit tests/Unit/Api/    # a specific suite
-vendor/bin/phpstan analyse            # static analysis (level 8 + strict rules)
-vendor/bin/rector process --dry-run   # preview automated refactoring suggestions
+vendor/bin/phpunit                    # All tests.
+vendor/bin/phpunit tests/Unit/Api/    # One suite.
+vendor/bin/phpstan analyse            # Static analysis at level 8 with strict rules.
+vendor/bin/rector process --dry-run   # Preview the suggested refactorings.
 ```
 
-Tests are organized under `tests/Unit/` (mocked HTTP, the majority of the
-suite), `tests/Integration/`, and `tests/EndToEnd/` (needs a real token and
-chat in the environment, and skips otherwise), with shared fixtures in
-`tests/Helpers/` (`MockHttpClient`, `MockTelegramResponse`,
-`TestDataFactory`, `WebhookStreamWrapper`).
+`tests/Unit/` holds the unit tests, which use mocked HTTP. `tests/Integration/` holds the integration tests. `tests/EndToEnd/` needs a real token and chat in the environment. It skips when they are missing. Shared fixtures are in `tests/Helpers/`: `MockHttpClient`, `MockTelegramResponse`, `TestDataFactory`, and `WebhookStreamWrapper`.
 
 ---
 

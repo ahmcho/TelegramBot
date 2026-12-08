@@ -2,14 +2,15 @@
 
 # Games & Payments
 
-Games and payments are plain `$bot->api()->call()` methods. They cover
-Telegram's HTML5 game platform and its invoicing API. The examples assume
-`use AhmCho\Telegram\Enums\ApiMethod;`.
+Games and payments use `$bot->api()->call()`. They cover Telegram's HTML5 game platform and its invoice API. The examples assume this import:
 
-## Sending a game
+```php
+use AhmCho\Telegram\Enums\ApiMethod;
+```
 
-Telegram games are HTML5 games registered with `@BotFather` under a
-"short name." Once registered, send one into a chat with:
+## Send a game
+
+You register an HTML5 game with `@BotFather` and give it a short name. Send the game to a chat with that name:
 
 ```php
 $message = $bot->api()->call(ApiMethod::SendGame, [
@@ -18,14 +19,9 @@ $message = $bot->api()->call(ApiMethod::SendGame, [
 ]);
 ```
 
-This sends a message with a "Play" button that opens your game.
-`$bot->inline()->createGame()` (see
-[Polls, Inline Mode & Topics](13-polls-inline-topics.md)) is different. It only
-builds the inline-search-result payload shown when a user searches for a game
-via `@yourbot query`. It does not post a game message. `ApiMethod::SendGame`
-is what posts one to a chat.
+The message has a Play button that opens the game. `$bot->inline()->createGame()` is different. See [Polls, Inline Mode & Topics](13-polls-inline-topics.md). It builds only the inline search result, which appears when a user searches for a game with `@yourbot query`. `ApiMethod::SendGame` posts a game message to a chat.
 
-## Managing scores
+## Manage scores
 
 ```php
 $bot->api()->call(ApiMethod::SetGameScore, [
@@ -42,39 +38,31 @@ $highScores = $bot->api()->call(ApiMethod::GetGameHighScores, [
 ]);
 ```
 
-Both methods require **exactly one** of `chat_id` + `message_id`, or
-`inline_message_id` — use the latter if the game message was sent via
-inline mode rather than directly to a chat. Passing both, or neither, is
-rejected by Telegram.
+Both methods need exactly one of two identifiers. Use `chat_id` with `message_id`, or use `inline_message_id`. Use `inline_message_id` when the game message came from inline mode. Telegram rejects a request that has both identifiers or neither.
 
-`setGameScore()` returns the updated `Message` object, or `true` if the
-game message can't be edited (for example, if it was sent inline).
+`setGameScore()` returns the edited `Message` object. It returns `true` when Telegram cannot edit the message, for example when the message was sent inline.
 
-## Sending an invoice
+## Send an invoice
 
 ```php
 $bot->api()->call(ApiMethod::SendInvoice, [
     'chat_id' => $chatId,
     'title' => 'Premium Subscription',
     'description' => 'One month of premium features',
-    'payload' => 'premium_sub_' . $userId, // your own internal tracking string, not shown to the user
+    'payload' => 'premium_sub_' . $userId, // Your own tracking string. The user does not see it.
     'provider_token' => 'your-payment-provider-token',
     'currency' => 'USD',
     'prices' => [
-        ['label' => 'Premium Subscription', 'amount' => 999], // amount is in the smallest currency unit — 999 = $9.99
+        ['label' => 'Premium Subscription', 'amount' => 999], // The amount uses the smallest currency unit. 999 is $9.99.
     ],
 ]);
 ```
 
-`payload` is yours to define — Telegram passes it back unchanged in the
-`successful_payment` update so you can identify what was purchased without
-a separate lookup.
+Telegram returns `payload` unchanged in the `successful_payment` update. Use it to identify the purchase without another lookup.
 
 ### Telegram Stars payments
 
-For in-app purchases paid with Telegram's own Stars currency (no external
-payment provider needed), omit `provider_token` (or pass an empty string)
-and use currency `XTR`:
+To sell an item with Telegram Stars, you do not need an external payment provider. Set `provider_token` to an empty string, and set `currency` to `XTR`:
 
 ```php
 $bot->api()->call(ApiMethod::SendInvoice, [
@@ -88,25 +76,22 @@ $bot->api()->call(ApiMethod::SendInvoice, [
 ]);
 ```
 
-### Handling the completed payment
+### Handle a completed payment
 
-Telegram sends a `successful_payment` field inside a `message` update once
-the user pays — there's no dedicated service method for this since it's
-just data you read off the incoming update, not an action you call:
+After the user pays, the incoming `message` update contains a `successful_payment` field. The framework does not wrap this field in a method. Read it from the update:
 
 ```php
 $bot->processWebhook(function (array $update) use ($bot) {
     $payment = $update['message']['successful_payment'] ?? null;
 
     if ($payment !== null) {
-        $payload = $payment['invoice_payload']; // your own tracking string from sendInvoice()
-        // ... grant whatever $payload represents ...
+        $payload = $payment['invoice_payload']; // The tracking string from sendInvoice().
+        // Grant the item that $payload describes.
     }
 });
 ```
 
-Telegram also requires bots to answer a `pre_checkout_query` (sent right
-before payment is finalized) within 10 seconds:
+Before Telegram completes a payment, it sends a `pre_checkout_query`. The bot must answer it within 10 seconds:
 
 ```php
 $bot->api()->call(ApiMethod::AnswerPreCheckoutQuery, [
@@ -119,11 +104,11 @@ $bot->api()->call(ApiMethod::AnswerPreCheckoutQuery, [
 
 | `ApiMethod` case | Telegram API method | Notes |
 |---|---|---|
-| `SendGame` | `sendGame` | Sends an actual game message |
+| `SendGame` | `sendGame` | Sends a game message |
 | `SetGameScore` | `setGameScore` | Returns `Message` or `true` |
 | `GetGameHighScores` | `getGameHighScores` | Array of `GameHighScore` |
-| `SendInvoice` | `sendInvoice` | Use currency `XTR` + empty `provider_token` for Telegram Stars |
-| `AnswerPreCheckoutQuery` | `answerPreCheckoutQuery` | Required within 10 seconds of a `pre_checkout_query` |
+| `SendInvoice` | `sendInvoice` | Use currency `XTR` and an empty `provider_token` for Telegram Stars |
+| `AnswerPreCheckoutQuery` | `answerPreCheckoutQuery` | Must be sent within 10 seconds of the `pre_checkout_query` |
 
 ---
 

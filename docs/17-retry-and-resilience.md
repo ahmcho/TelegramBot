@@ -2,11 +2,12 @@
 
 # Retry & Resilience
 
-Two things go wrong with any HTTP integration: the network itself hiccups
-(a dropped connection, a DNS blip, a timeout), or the remote API tells you
-to slow down (rate limiting). `TelegramBot` has a built-in retry layer
-(`src/Bot/TelegramBot.php`) that handles both, with exponential
-backoff.
+An HTTP integration has two common failure types:
+
+- A network failure, such as a dropped connection, a DNS error, or a timeout.
+- A rate limit. Telegram asks the bot to slow down.
+
+`TelegramBot` has a retry layer (`src/Bot/TelegramBot.php`) for both types. The layer uses exponential backoff.
 
 ## The generic retry wrapper
 
@@ -17,9 +18,9 @@ $result = $bot->executeWithRetry(
         'Hello'
     ),
     options: [
-        'max_retries' => 3,        // default
-        'initial_delay_ms' => 1000, // default
-        'max_delay_ms' => 10000,    // default
+        'max_retries' => 3,         // Default.
+        'initial_delay_ms' => 1000, // Default.
+        'max_delay_ms' => 10000,    // Default.
         'on_retry' => function (int $attempt, \Throwable $e, int $delayMs) {
             error_log("Retry attempt {$attempt} after {$e->getMessage()}, waiting {$delayMs}ms");
         },
@@ -27,41 +28,21 @@ $result = $bot->executeWithRetry(
 );
 ```
 
-`executeWithRetry(callable $callback, array $options = []): mixed` wraps
-**any** callable, not just message sending — use it around any operation
-you want retried on transient failure.
+`executeWithRetry(callable $callback, array $options = []): mixed` accepts any callable. You can retry any operation that can fail temporarily, not only message sends.
 
-## Retry behavior, precisely
+## Retry behavior
 
-- **`ApiException` (Telegram returned an error response):**
-  - HTTP 4xx errors **other than 429** are never retried — these mean
-    "this specific request is wrong" (bad chat ID, missing required
-    field, etc.), and retrying an identical malformed request would just
-    fail identically every time.
-  - HTTP 429 (rate limited) **is** retried, and the delay is set from
-    Telegram's own `retry_after` hint in the response body
-    (`$response['parameters']['retry_after']`) rather than the generic
-    exponential backoff — the framework waits exactly as long as Telegram
-    tells it to.
-  - HTTP 5xx errors are retried with exponential backoff.
-- **`HttpClientException` (network/transport failure — timeout, DNS
-  failure, dropped connection):** always retried with exponential
-  backoff. Since `ApiException` and `HttpClientException` are kept
-  strictly separate (an `HttpClientException` is never thrown for a
-  parsed Telegram error response — see
-  [Error Handling](18-error-handling.md)), every `HttpClientException`
-  that reaches this layer is, by construction, a transient transport
-  failure — there's no non-transient subset to special-case.
-- **Backoff:** starts at `initial_delay_ms`, doubles after each attempt,
-  capped at `max_delay_ms`. With the defaults (1000ms initial, 10000ms
-  max, 3 retries), the delays are roughly 1s, 2s, 4s before giving up.
-- **Exhaustion:** after `max_retries` attempts, the last exception is
-  re-thrown to your calling code — `executeWithRetry()` never silently
-  swallows a persistent failure.
+- **`ApiException`** (Telegram returned an error response):
+  - An HTTP 4xx error other than 429 is not retried. These errors mean that the request itself is wrong, such as a bad chat ID or a missing field. The same request fails again.
+  - An HTTP 429 (rate limited) is retried. The delay comes from Telegram's `retry_after` value in `$response['parameters']['retry_after']`. The framework waits the time that Telegram gives, not the generic backoff.
+  - An HTTP 5xx error is retried with exponential backoff.
+- **`HttpClientException`** (transport failure, such as a timeout, a DNS error, or a dropped connection) is always retried with exponential backoff. `HttpClientException` is never thrown for a parsed Telegram error response. See [Error Handling](18-error-handling.md). So every `HttpClientException` in this layer is a transport failure, and the layer retries all of them.
+- **Backoff:** the first delay is `initial_delay_ms`. The delay doubles after each attempt. It never exceeds `max_delay_ms`. With the defaults (1000 ms, 10000 ms, and 3 retries), the delays are about 1 s, 2 s, and 4 s.
+- **Final failure:** after `max_retries` attempts, the layer throws the last exception to your code. It never hides a failure that continues.
 
-## Retrying a message send or a bulk send
+## Retry a message or a bulk send
 
-`executeWithRetry()` takes any callable, so wrap the send in a closure:
+Wrap the send in a closure:
 
 ```php
 $bot->executeWithRetry(fn() => $bot->sendMessage($chatId, $text, ['parse_mode' => 'MarkdownV2']), $options);
@@ -72,32 +53,16 @@ $bot->executeWithRetry(
 );
 ```
 
-Note that a bulk send wrapped this way retries the **entire bulk operation** as a
-unit on total failure (bulk operations already handle partial failure
-gracefully without throwing — see
-[Bulk Operations & Broadcasting](16-bulk-operations.md)) — it does not
-retry individual failed recipients within an otherwise-successful batch.
+When a bulk send fails completely, the retry layer runs the whole bulk operation again. It does not retry only the failed recipients. A bulk send with partial failures returns normally, so the retry layer does not run. See [Bulk Operations & Broadcasting](16-bulk-operations.md).
 
-## Choosing whether to use retry at all
+## When to avoid retries
 
-Not every operation should be retried blindly. A few situations where you
-should think twice:
+Do not retry every operation. Consider these cases:
 
-- **Non-idempotent operations.** Retrying `sendMessage` after a timeout
-  risks sending the message twice if the first request actually succeeded
-  server-side but the response was lost in transit. For most bots this is
-  an acceptable, rare tradeoff — but if double-sends would be genuinely
-  harmful (e.g. sending a one-time payment confirmation), consider
-  designing for idempotency on your own side (e.g. checking whether the
-  action already happened before retrying) rather than relying purely on
-  this layer.
-- **User-facing latency.** Three retries with exponential backoff can add
-  several seconds of wall-clock time before the caller gets a final
-  answer (success or the re-thrown exception). For a synchronous request
-  handler where the user is waiting on the response, weigh this against
-  just failing fast and letting the user retry manually.
+- **Operations that are not idempotent.** A `sendMessage()` call that times out can still have reached Telegram. If you retry it, the user can receive the message twice. For most bots, this is an acceptable risk. For a message where a duplicate causes harm, such as a one-time payment confirmation, add your own check. For example, record the sent state before you send, and skip the send when the state exists.
+- **User-facing latency.** Three retries with backoff can add several seconds before the caller gets the result. When a user waits for a response in a synchronous handler, fail fast and let the user try again.
 
-## Example: retrying a webhook handler's outbound reply
+## Example: retry the reply to a webhook update
 
 ```php
 $bot->processWebhook(function (array $update) use ($bot) {

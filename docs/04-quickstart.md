@@ -2,21 +2,20 @@
 
 # Quickstart
 
-This page assumes you've already installed the framework and have a
-`.env` file with `TELEGRAM_BOT_TOKEN` set (see [Installation](02-installation.md)).
-There are two ways to receive updates from Telegram — **long polling**
-(your script asks Telegram "any new messages?" in a loop) and **webhooks**
-(Telegram pushes updates to a URL you host). This page shows both.
+This page assumes that you installed the framework and set `TELEGRAM_BOT_TOKEN` in `.env`. See [Installation](02-installation.md).
 
-## Option 1: Long polling (easiest to run locally)
+Telegram sends updates to your bot in one of two ways. With **long polling**, your script requests new updates in a loop. With **webhooks**, Telegram sends each update to a URL on your server. This page shows both methods.
 
-No public URL needed — just run a PHP script:
+## Option 1: Long polling
+
+Long polling does not need a public URL. Create a PHP script:
 
 ```php
 <?php
 require_once __DIR__ . '/autoload.php';
 
 use AhmCho\Telegram\Bot\TelegramBot;
+use AhmCho\Telegram\Enums\ApiMethod;
 
 $bot = new TelegramBot();
 
@@ -41,21 +40,15 @@ while (true) {
 }
 ```
 
-Run it with `php bot.php`. Message your bot on Telegram and it will echo
-back whatever you send. `offset` is how Telegram's long-polling protocol
-avoids redelivering updates you've already seen — always advance it past
-the highest `update_id` you've processed.
+Run the script with `php bot.php`. Send a message to your bot. The bot sends your text back.
 
-This is the fastest way to experiment, but it's not suitable for
-production (it ties up a long-running PHP process). For anything you
-deploy, use webhooks instead.
+The `offset` value stops Telegram from sending an update again. After each update, set `offset` to the update ID plus 1.
 
-## Option 2: Webhooks (production)
+Long polling is the fastest way to test a bot. The script keeps a PHP process running, so use webhooks in production.
 
-With webhooks, Telegram POSTs each update to a URL you control. This
-framework ships a ready-to-deploy endpoint at `public/webhook.php`, and
-covers the setup, security, and internals fully in
-[Webhooks](11-webhooks.md). The minimal version looks like this:
+## Option 2: Webhooks
+
+With webhooks, Telegram sends each update to a URL. The framework includes an endpoint at `public/webhook.php`. [Webhooks](11-webhooks.md) explains the setup and the security checks. This example shows a minimal handler:
 
 ```php
 <?php
@@ -79,24 +72,22 @@ $bot->processWebhook(function (array $update) use ($bot): void {
 });
 ```
 
-Then tell Telegram where to send updates (one-time setup, run from any PHP
-script or the CLI):
+Register the URL once. Run this code from any PHP script:
 
 ```php
+use AhmCho\Telegram\Enums\ApiMethod;
+
 $bot->api()->call(ApiMethod::SetWebhook, [
     'url' => 'https://your-domain.com/webhook.php',
     'secret_token' => 'the-same-value-as-TELEGRAM_WEBHOOK_SECRET-in-.env',
 ]);
 ```
 
-Deploy `public/webhook.php` behind HTTPS (required by Telegram) and you're
-live. Full detail — including *why* the secret token matters and how the
-bundled endpoint validates it — is in [Webhooks](11-webhooks.md).
+Deploy `public/webhook.php` on a server with HTTPS. Telegram does not accept webhook URLs without HTTPS. See [Webhooks](11-webhooks.md) for the full setup.
 
-## Adding a keyboard
+## Add a keyboard
 
-Most bots aren't pure text — here's the echo bot again, this time with an
-inline keyboard attached:
+This example adds an inline keyboard to a message:
 
 ```php
 use AhmCho\Telegram\Keyboard\InlineKeyboardBuilder;
@@ -118,14 +109,11 @@ $bot->sendMessage(
 );
 ```
 
-See [Keyboards](08-keyboards.md) for the full builder API, including reply
-keyboards and handling the callback query when a button is tapped.
+See [Keyboards](08-keyboards.md) for the full builder API. That page also covers reply keyboards and callback queries.
 
-## Routing commands instead of `if` chains
+## Route commands
 
-Once your bot needs to handle `/start`, `/help`, and a few other commands,
-reach for the built-in `CommandHandler` instead of writing
-`if ($text === '/start')` chains:
+When your bot handles several commands, use `CommandHandler` instead of `if` chains:
 
 ```php
 $bot->commands()
@@ -136,7 +124,7 @@ $bot->commands()
         );
     }, 'Start the bot')
     ->register('help', function (TelegramBot $bot, int $chatId, array $args) {
-        $bot->commands()->sendHelp($chatId); // auto-generates a formatted list
+        $bot->commands()->sendHelp($chatId); // Sends a list of the commands with descriptions.
     }, 'Show this help message');
 
 $bot->processWebhook(function (array $update) use ($bot) {
@@ -144,19 +132,13 @@ $bot->processWebhook(function (array $update) use ($bot) {
 });
 ```
 
-Full detail, including middleware and unknown-command fallbacks, in
-[Commands](10-commands.md).
+See [Commands](10-commands.md) for middleware and the fallback for unknown commands.
 
-## What's next
+## Next steps
 
-You now have a working bot. From here:
-
-- [The Bot Facade](05-the-bot-facade.md) explains the typed send methods
-  (`$bot->sendMessage()`, `$bot->sendPhoto()`, ...) and how they're wired together.
-- [Sending Messages](06-sending-messages.md) covers every message
-  operation (editing, deleting, forwarding, bulk sending).
-- [Error Handling](18-error-handling.md) explains what happens when
-  `sendMessage()` fails and how to react to it correctly.
+- [The Bot Facade](05-the-bot-facade.md) describes the send methods, such as `$bot->sendMessage()` and `$bot->sendPhoto()`.
+- [Sending Messages](06-sending-messages.md) covers editing, deleting, forwarding, and bulk sends.
+- [Error Handling](18-error-handling.md) describes the exceptions that a failed send can throw.
 
 ---
 
