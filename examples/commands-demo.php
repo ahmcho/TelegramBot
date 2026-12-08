@@ -74,7 +74,7 @@ try {
         }, 'Echo back your message')
 
         ->register('info', function ($bot, $chatId, $args) {
-            $me = $bot->api()->call(ApiMethod::GET_ME);
+            $me = $bot->api()->call(ApiMethod::GetMe);
             $bot->messages()->send([
                 'chat_id' => $chatId,
                 'text' => "ℹ️ *Bot Information*\n\n"
@@ -130,7 +130,7 @@ try {
 
     while (true) {
         try {
-            $updates = $bot->api()->call(ApiMethod::GET_UPDATES, [
+            $updates = $bot->api()->call(ApiMethod::GetUpdates, [
                 'offset' => $offset,
                 'timeout' => 30
             ]);

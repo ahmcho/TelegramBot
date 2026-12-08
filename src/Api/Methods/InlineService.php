@@ -8,7 +8,7 @@ namespace AhmCho\Telegram\Api\Methods;
  * Inline Builders
  *
  * Pure builders for inline query result objects. Sending the answer is a plain
- * API call: $bot->api()->call(ApiMethod::ANSWER_INLINE_QUERY, [...]).
+ * API call: $bot->api()->call(ApiMethod::AnswerInlineQuery, [...]).
  */
 final class InlineService
 {

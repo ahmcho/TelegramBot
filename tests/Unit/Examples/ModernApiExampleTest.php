@@ -154,7 +154,7 @@ final class ModernApiExampleTest extends TestCase
             'is_bot' => true,
         ]);
 
-        $result = $this->bot->api()->call(ApiMethod::GET_ME);
+        $result = $this->bot->api()->call(ApiMethod::GetMe);
 
         $this->assertSame(12345, $result['id']);
         $this->assertSame('Test Bot', $result['first_name']);
@@ -166,7 +166,7 @@ final class ModernApiExampleTest extends TestCase
         $this->mockClient->setResponse(['message_id' => 6]);
 
         $formattedText = '*Bold Text* and _italic_';
-        $this->bot->api()->call(ApiMethod::SEND_MESSAGE, [
+        $this->bot->api()->call(ApiMethod::SendMessage, [
             'chat_id' => 123,
             'text' => $formattedText,
             'parse_mode' => 'MarkdownV2',
@@ -189,7 +189,7 @@ final class ModernApiExampleTest extends TestCase
         $sentText = $this->mockClient->getLastRequest()['params']['text'];
 
         $this->mockClient->setResponse(['message_id' => 8]);
-        $this->bot->api()->call(ApiMethod::SEND_MESSAGE, [
+        $this->bot->api()->call(ApiMethod::SendMessage, [
             'chat_id' => 123,
             'text' => $rawText,
             'parse_mode' => 'MarkdownV2',

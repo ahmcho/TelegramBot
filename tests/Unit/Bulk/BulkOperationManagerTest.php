@@ -31,7 +31,7 @@ class BulkOperationManagerTest extends TestCase
 
     public function test_sendBulk_with_empty_array_returns_empty_result(): void
     {
-        $result = $this->manager->sendBulk(ApiMethod::SEND_MESSAGE, []);
+        $result = $this->manager->sendBulk(ApiMethod::SendMessage, []);
 
         $this->assertInstanceOf(BulkResult::class, $result);
         $this->assertTrue($result->isSuccess());
@@ -52,7 +52,7 @@ class BulkOperationManagerTest extends TestCase
             ['chat_id' => 123, 'text' => 'Hello']
         ];
 
-        $result = $this->manager->sendBulk(ApiMethod::SEND_MESSAGE, $requests);
+        $result = $this->manager->sendBulk(ApiMethod::SendMessage, $requests);
 
         $this->assertTrue($result->isSuccess());
         $this->assertEquals(1, $result->total);
@@ -78,7 +78,7 @@ class BulkOperationManagerTest extends TestCase
             ['chat_id' => 789, 'text' => 'Hello 789'],
         ];
 
-        $result = $this->manager->sendBulk(ApiMethod::SEND_MESSAGE, $requests);
+        $result = $this->manager->sendBulk(ApiMethod::SendMessage, $requests);
 
         $this->assertTrue($result->isSuccess());
         $this->assertEquals(3, $result->total);
@@ -104,7 +104,7 @@ class BulkOperationManagerTest extends TestCase
             ['chat_id' => 555, 'text' => 'Hello'],
         ];
 
-        $result = $this->manager->sendBulk(ApiMethod::SEND_MESSAGE, $requests);
+        $result = $this->manager->sendBulk(ApiMethod::SendMessage, $requests);
 
         $this->assertFalse($result->isSuccess());
         $this->assertEquals(5, $result->total);
@@ -128,7 +128,7 @@ class BulkOperationManagerTest extends TestCase
         ];
 
         // Partial failure (1 success, 1 failure) must NOT throw — only total failure throws
-        $result = $manager->sendBulk(ApiMethod::SEND_MESSAGE, $requests);
+        $result = $manager->sendBulk(ApiMethod::SendMessage, $requests);
 
         $this->assertInstanceOf(BulkResult::class, $result);
         $this->assertFalse($result->isSuccess());
@@ -155,7 +155,7 @@ class BulkOperationManagerTest extends TestCase
         $this->expectException(BulkSendException::class);
         $this->expectExceptionMessage('Bulk operation failed completely: all 2 requests failed');
 
-        $manager->sendBulk(ApiMethod::SEND_MESSAGE, $requests);
+        $manager->sendBulk(ApiMethod::SendMessage, $requests);
     }
 
     public function test_sendBulk_with_throw_exceptions_disabled_returns_result_with_failures(): void
@@ -173,7 +173,7 @@ class BulkOperationManagerTest extends TestCase
             ['chat_id' => 456, 'text' => 'Hello'],
         ];
 
-        $result = $manager->sendBulk(ApiMethod::SEND_MESSAGE, $requests);
+        $result = $manager->sendBulk(ApiMethod::SendMessage, $requests);
 
         $this->assertFalse($result->isSuccess());
         $this->assertEquals(2, $result->total);
@@ -200,7 +200,7 @@ class BulkOperationManagerTest extends TestCase
         ];
 
         // 1 success + 2 failures = partial failure, must NOT throw
-        $result = $manager->sendBulk(ApiMethod::SEND_MESSAGE, $requests);
+        $result = $manager->sendBulk(ApiMethod::SendMessage, $requests);
 
         $this->assertInstanceOf(BulkResult::class, $result);
         $this->assertEquals(3, $result->total);
@@ -227,7 +227,7 @@ class BulkOperationManagerTest extends TestCase
         ];
 
         try {
-            $manager->sendBulk(ApiMethod::SEND_MESSAGE, $requests);
+            $manager->sendBulk(ApiMethod::SendMessage, $requests);
             $this->fail('Expected BulkSendException to be thrown');
         } catch (BulkSendException $e) {
             $result = $e->getResult();
@@ -242,7 +242,7 @@ class BulkOperationManagerTest extends TestCase
     public function test_broadcast_with_empty_chat_ids_returns_empty_result(): void
     {
         $result = $this->manager->broadcast(
-            ApiMethod::SEND_MESSAGE,
+            ApiMethod::SendMessage,
             [],
             ['text' => 'Hello']
         );
@@ -267,7 +267,7 @@ class BulkOperationManagerTest extends TestCase
             'parse_mode' => 'Markdown'
         ];
 
-        $result = $this->manager->broadcast(ApiMethod::SEND_MESSAGE, $chatIds, $commonParams);
+        $result = $this->manager->broadcast(ApiMethod::SendMessage, $chatIds, $commonParams);
 
         $this->assertTrue($result->isSuccess());
         $this->assertEquals(3, $result->total);
@@ -298,7 +298,7 @@ class BulkOperationManagerTest extends TestCase
         $chatIds = [123, 'abc', -100123456789];
         $commonParams = ['text' => 'Hello'];
 
-        $result = $this->manager->broadcast(ApiMethod::SEND_MESSAGE, $chatIds, $commonParams);
+        $result = $this->manager->broadcast(ApiMethod::SendMessage, $chatIds, $commonParams);
 
         $this->assertTrue($result->isSuccess());
         $this->assertEquals(3, $result->total);
@@ -324,7 +324,7 @@ class BulkOperationManagerTest extends TestCase
         ]);
 
         $requests = [['chat_id' => 123, 'text' => 'Hello']];
-        $manager->sendBulk(ApiMethod::SEND_MESSAGE, $requests);
+        $manager->sendBulk(ApiMethod::SendMessage, $requests);
 
         $request = $this->mockClient->getLastRequest();
         $this->assertStringContainsString('custom.api.telegram.org', $request['url']);
@@ -344,7 +344,7 @@ class BulkOperationManagerTest extends TestCase
         ];
 
         // Test with SEND_MESSAGE
-        $result1 = $this->manager->sendBulk(ApiMethod::SEND_MESSAGE, $requests);
+        $result1 = $this->manager->sendBulk(ApiMethod::SendMessage, $requests);
         $this->assertTrue($result1->isSuccess());
 
         $this->mockClient->reset();
@@ -355,7 +355,7 @@ class BulkOperationManagerTest extends TestCase
         ]);
 
         $copyRequests = [['chat_id' => 123, 'from_chat_id' => 456, 'message_id' => 789]];
-        $result2 = $this->manager->sendBulk(ApiMethod::COPY_MESSAGE, $copyRequests);
+        $result2 = $this->manager->sendBulk(ApiMethod::CopyMessage, $copyRequests);
         $this->assertTrue($result2->isSuccess());
     }
 }

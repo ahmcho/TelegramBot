@@ -43,11 +43,11 @@ $bot->media()->sendVideo(['chat_id' => $chatId, 'video' => $video]);
 $bot->media()->sendAudio(['chat_id' => $chatId, 'audio' => $audio, 'title' => 'Song', 'performer' => 'Artist']);
 $bot->media()->sendVoice(['chat_id' => $chatId, 'voice' => $voiceNote]);
 $bot->media()->sendAnimation(['chat_id' => $chatId, 'animation' => $gif]);
-$bot->api()->call(ApiMethod::SEND_STICKER, ['chat_id' => $chatId, 'sticker' => $stickerFileId]);
-$bot->api()->call(ApiMethod::SEND_LOCATION, ['chat_id' => $chatId, 'latitude' => 51.5, 'longitude' => -0.12]);
-$bot->api()->call(ApiMethod::SEND_VENUE, ['chat_id' => $chatId, 'latitude' => 51.5, 'longitude' => -0.12, 'title' => 'Big Ben', 'address' => 'London']);
-$bot->api()->call(ApiMethod::SEND_CONTACT, ['chat_id' => $chatId, 'phone_number' => '+1234567890', 'first_name' => 'Alice']);
-$bot->api()->call(ApiMethod::SEND_DICE, ['chat_id' => $chatId, 'emoji' => '🎲']);
+$bot->api()->call(ApiMethod::SendSticker, ['chat_id' => $chatId, 'sticker' => $stickerFileId]);
+$bot->api()->call(ApiMethod::SendLocation, ['chat_id' => $chatId, 'latitude' => 51.5, 'longitude' => -0.12]);
+$bot->api()->call(ApiMethod::SendVenue, ['chat_id' => $chatId, 'latitude' => 51.5, 'longitude' => -0.12, 'title' => 'Big Ben', 'address' => 'London']);
+$bot->api()->call(ApiMethod::SendContact, ['chat_id' => $chatId, 'phone_number' => '+1234567890', 'first_name' => 'Alice']);
+$bot->api()->call(ApiMethod::SendDice, ['chat_id' => $chatId, 'emoji' => '🎲']);
 ```
 
 ### Caption auto-escaping
@@ -114,7 +114,7 @@ download takes two steps:
 
 ```php
 // 1. Resolve the file_id to a file_path
-$file = $bot->api()->call(ApiMethod::GET_FILE, ['file_id' => $incomingFileId]);
+$file = $bot->api()->call(ApiMethod::GetFile, ['file_id' => $incomingFileId]);
 // $file = ['file_id' => ..., 'file_unique_id' => ..., 'file_size' => ..., 'file_path' => 'photos/file_123.jpg']
 
 // 2. Build the full download URL
@@ -138,7 +138,7 @@ the scope of this framework's defaults).
 ## Custom emoji stickers
 
 ```php
-$bot->api()->call(ApiMethod::GET_CUSTOM_EMOJI_STICKERS, ['custom_emoji_ids' => ['5397274858228847992']]);
+$bot->api()->call(ApiMethod::GetCustomEmojiStickers, ['custom_emoji_ids' => ['5397274858228847992']]);
 ```
 
 ## Method reference
@@ -148,9 +148,9 @@ $bot->api()->call(ApiMethod::GET_CUSTOM_EMOJI_STICKERS, ['custom_emoji_ids' => [
 | `media()->sendPhoto`, `sendDocument`, `sendVideo`, `sendAudio`, `sendVoice`, `sendAnimation` | `array` (Message), auto-escapes caption |
 | `media()->sendMediaGroup(array $params): array` | Array of Message objects, uploads local `CURLFile`s |
 | `media()->getFileDownloadUrl(string $filePath): string` | Full HTTPS download URL |
-| `api()->call(ApiMethod::SEND_STICKER, ...)`, `SEND_LOCATION`, `SEND_VENUE`, `SEND_CONTACT`, `SEND_POLL`, `SEND_DICE` | `array` (Message) |
-| `api()->call(ApiMethod::GET_CUSTOM_EMOJI_STICKERS, ...)` | Array of Sticker objects |
-| `api()->call(ApiMethod::GET_FILE, ...)` | File object (includes `file_path`) |
+| `api()->call(ApiMethod::SendSticker, ...)`, `SendLocation`, `SendVenue`, `SendContact`, `SendPoll`, `SendDice` | `array` (Message) |
+| `api()->call(ApiMethod::GetCustomEmojiStickers, ...)` | Array of Sticker objects |
+| `api()->call(ApiMethod::GetFile, ...)` | File object (includes `file_path`) |
 
 ---
 

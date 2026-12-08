@@ -23,7 +23,7 @@ $bot = new TelegramBot();
 $offset = 0;
 
 while (true) {
-    $updates = $bot->api()->call(ApiMethod::GET_UPDATES, ['offset' => $offset, 'timeout' => 30]);
+    $updates = $bot->api()->call(ApiMethod::GetUpdates, ['offset' => $offset, 'timeout' => 30]);
 
     foreach ($updates as $update) {
         $offset = $update['update_id'] + 1;
@@ -83,7 +83,7 @@ Then tell Telegram where to send updates (one-time setup, run from any PHP
 script or the CLI):
 
 ```php
-$bot->api()->call(ApiMethod::SET_WEBHOOK, [
+$bot->api()->call(ApiMethod::SetWebhook, [
     'url' => 'https://your-domain.com/webhook.php',
     'secret_token' => 'the-same-value-as-TELEGRAM_WEBHOOK_SECRET-in-.env',
 ]);

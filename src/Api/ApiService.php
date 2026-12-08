@@ -22,7 +22,8 @@ final readonly class ApiService
         private HttpClientInterface $httpClient,
         private BotConfig $config,
         private LoggerInterface $logger = new NullLogger()
-    ) {}
+    ) {
+    }
 
     /**
      * @param array<string, mixed> $params
@@ -38,7 +39,7 @@ final readonly class ApiService
         ]);
 
         try {
-            return $this->httpClient->request(HttpMethod::POST, $url, $params);
+            return $this->httpClient->request(HttpMethod::Post, $url, $params);
         } catch (Throwable $e) {
             $this->logger->logException($e, [
                 'method' => $method->value,

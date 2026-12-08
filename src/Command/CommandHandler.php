@@ -216,7 +216,7 @@ class CommandHandler
         $this->bot->messages()->send([
             'chat_id' => $chatId,
             'text' => $this->generateHelp(),
-            'parse_mode' => ParseMode::MARKDOWN_V2->value
+            'parse_mode' => ParseMode::MarkdownV2->value
         ]);
     }
 

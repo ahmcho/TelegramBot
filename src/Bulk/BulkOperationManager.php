@@ -17,7 +17,8 @@ final readonly class BulkOperationManager
         private HttpClientInterface $httpClient,
         private BotConfig $config,
         private LoggerInterface $logger = new NullLogger()
-    ) {}
+    ) {
+    }
 
     /**
      * @param array<int, array<string, mixed>> $requestsArray
@@ -38,7 +39,7 @@ final readonly class BulkOperationManager
 
         $url = $this->config->getFullApiUrl() . $method->value;
         $rawResults = $this->httpClient->requestMulti(
-            HttpMethod::POST,
+            HttpMethod::Post,
             $url,
             $requestsArray,
             $options
@@ -101,5 +102,4 @@ final readonly class BulkOperationManager
 
         return $this->sendBulk($method, $requestsArray, $options);
     }
-
 }

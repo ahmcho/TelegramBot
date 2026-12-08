@@ -51,7 +51,7 @@ final class AdminExampleTest extends TestCase
             'description' => 'A test group',
         ]);
 
-        $chat = $this->bot->api()->call(ApiMethod::GET_CHAT, ['chat_id' => $this->chatId]);
+        $chat = $this->bot->api()->call(ApiMethod::GetChat, ['chat_id' => $this->chatId]);
 
         $this->assertSame($this->chatId, $chat['id']);
         $this->assertSame('Test Group', $chat['title']);
@@ -62,7 +62,7 @@ final class AdminExampleTest extends TestCase
     {
         $this->mockClient->setIntResponse(142);
 
-        $count = $this->bot->api()->call(ApiMethod::GET_CHAT_MEMBER_COUNT, ['chat_id' => $this->chatId]);
+        $count = $this->bot->api()->call(ApiMethod::GetChatMemberCount, ['chat_id' => $this->chatId]);
 
         $this->assertSame(142, $count);
     }
@@ -74,7 +74,7 @@ final class AdminExampleTest extends TestCase
             ['user' => ['id' => 2, 'first_name' => 'Admin2'], 'status' => 'creator'],
         ]);
 
-        $admins = $this->bot->api()->call(ApiMethod::GET_CHAT_ADMINISTRATORS, ['chat_id' => $this->chatId]);
+        $admins = $this->bot->api()->call(ApiMethod::GetChatAdministrators, ['chat_id' => $this->chatId]);
 
         $this->assertCount(2, $admins);
         $this->assertSame('administrator', $admins[0]['status']);
@@ -88,7 +88,7 @@ final class AdminExampleTest extends TestCase
             'status' => 'member',
         ]);
 
-        $member = $this->bot->api()->call(ApiMethod::GET_CHAT_MEMBER, ['chat_id' => $this->chatId, 'user_id' => 999]);
+        $member = $this->bot->api()->call(ApiMethod::GetChatMember, ['chat_id' => $this->chatId, 'user_id' => 999]);
 
         $this->assertSame('member', $member['status']);
         $this->assertSame(999, $member['user']['id']);
@@ -98,7 +98,7 @@ final class AdminExampleTest extends TestCase
     {
         $this->mockClient->setBoolResponse(true);
 
-        $result = $this->bot->api()->call(ApiMethod::BAN_CHAT_MEMBER, [
+        $result = $this->bot->api()->call(ApiMethod::BanChatMember, [
             'chat_id' => $this->chatId,
             'user_id' => 999,
             'revoke_messages' => true,
@@ -115,7 +115,7 @@ final class AdminExampleTest extends TestCase
     {
         $this->mockClient->setBoolResponse(true);
 
-        $result = $this->bot->api()->call(ApiMethod::UNBAN_CHAT_MEMBER, [
+        $result = $this->bot->api()->call(ApiMethod::UnbanChatMember, [
             'chat_id' => $this->chatId,
             'user_id' => 999,
             'only_if_banned' => true,
@@ -131,7 +131,7 @@ final class AdminExampleTest extends TestCase
     {
         $this->mockClient->setBoolResponse(true);
 
-        $result = $this->bot->api()->call(ApiMethod::RESTRICT_CHAT_MEMBER, [
+        $result = $this->bot->api()->call(ApiMethod::RestrictChatMember, [
             'chat_id' => $this->chatId,
             'user_id' => 999,
             'permissions' => [
@@ -153,7 +153,7 @@ final class AdminExampleTest extends TestCase
     {
         $this->mockClient->setBoolResponse(true);
 
-        $result = $this->bot->api()->call(ApiMethod::PROMOTE_CHAT_MEMBER, [
+        $result = $this->bot->api()->call(ApiMethod::PromoteChatMember, [
             'chat_id' => $this->chatId,
             'user_id' => 777,
             'can_manage_chat' => true,
@@ -176,7 +176,7 @@ final class AdminExampleTest extends TestCase
     {
         $this->mockClient->setBoolResponse(true);
 
-        $result = $this->bot->api()->call(ApiMethod::PIN_CHAT_MESSAGE, [
+        $result = $this->bot->api()->call(ApiMethod::PinChatMessage, [
             'chat_id' => $this->chatId,
             'message_id' => 500,
             'disable_notification' => true,
@@ -192,7 +192,7 @@ final class AdminExampleTest extends TestCase
     {
         $this->mockClient->setBoolResponse(true);
 
-        $result = $this->bot->api()->call(ApiMethod::UNPIN_CHAT_MESSAGE, [
+        $result = $this->bot->api()->call(ApiMethod::UnpinChatMessage, [
             'chat_id' => $this->chatId,
             'message_id' => 500,
         ]);
@@ -204,7 +204,7 @@ final class AdminExampleTest extends TestCase
     {
         $this->mockClient->setBoolResponse(true);
 
-        $result = $this->bot->api()->call(ApiMethod::ANSWER_CALLBACK_QUERY, [
+        $result = $this->bot->api()->call(ApiMethod::AnswerCallbackQuery, [
             'callback_query_id' => 'cq123',
             'text' => 'Action performed!',
             'show_alert' => false,
@@ -251,8 +251,8 @@ final class AdminExampleTest extends TestCase
         ]);
         $this->mockClient->setResponse(['message_id' => 100]);
 
-        $memberCount = $this->bot->api()->call(ApiMethod::GET_CHAT_MEMBER_COUNT, ['chat_id' => $this->chatId]);
-        $chat = $this->bot->api()->call(ApiMethod::GET_CHAT, ['chat_id' => $this->chatId]);
+        $memberCount = $this->bot->api()->call(ApiMethod::GetChatMemberCount, ['chat_id' => $this->chatId]);
+        $chat = $this->bot->api()->call(ApiMethod::GetChat, ['chat_id' => $this->chatId]);
 
         $stats = "Members: {$memberCount}\nTitle: {$chat['title']}";
 

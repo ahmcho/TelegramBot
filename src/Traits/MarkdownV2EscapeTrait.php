@@ -25,7 +25,7 @@ trait MarkdownV2EscapeTrait
      */
     private function escapeForMarkdownV2(array $params): array
     {
-        if (!isset($params['parse_mode']) || $params['parse_mode'] !== ParseMode::MARKDOWN_V2->value) {
+        if (!isset($params['parse_mode']) || $params['parse_mode'] !== ParseMode::MarkdownV2->value) {
             return $params;
         }
 

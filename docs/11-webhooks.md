@@ -5,32 +5,32 @@
 Webhooks are how Telegram delivers updates in production: instead of your
 bot repeatedly asking "anything new?" (long polling), Telegram POSTs each
 update directly to a URL you host. This page covers registering the webhook
-with Telegram (`ApiMethod::SET_WEBHOOK` and its siblings), the `TelegramBot`
+with Telegram (`ApiMethod::SetWebhook` and its siblings), the `TelegramBot`
 webhook helpers (for receiving and parsing updates), and the bundled
 production endpoint at `public/webhook.php`.
 
 ## Registering your webhook URL
 
 ```php
-$bot->api()->call(ApiMethod::SET_WEBHOOK, [
+$bot->api()->call(ApiMethod::SetWebhook, [
     'url' => 'https://your-domain.com/webhook.php',
     'secret_token' => 'a-long-random-string-you-choose',
 ]);
 ```
 
-Telegram requires HTTPS — plain HTTP webhook URLs are rejected. `SET_WEBHOOK`
+Telegram requires HTTPS — plain HTTP webhook URLs are rejected. `SetWebhook`
 maps to Telegram's [`setWebhook`](https://core.telegram.org/bots/api#setwebhook)
 and accepts all of its parameters (`certificate` for self-signed certs,
 `max_connections`, `allowed_updates`, `drop_pending_updates`, etc.), not
 just the two shown above.
 
 ```php
-$info = $bot->api()->call(ApiMethod::GET_WEBHOOK_INFO);   // getWebhookInfo: URL, pending update count, last error
-$bot->api()->call(ApiMethod::DELETE_WEBHOOK, ['drop_pending_updates' => true]); // deleteWebhook: clears the queue too
+$info = $bot->api()->call(ApiMethod::GetWebhookInfo);   // getWebhookInfo: URL, pending update count, last error
+$bot->api()->call(ApiMethod::DeleteWebhook, ['drop_pending_updates' => true]); // deleteWebhook: clears the queue too
 ```
 
 Switching from webhook mode back to long polling requires calling
-`ApiMethod::DELETE_WEBHOOK` first. Telegram won't deliver to `getUpdates`
+`ApiMethod::DeleteWebhook` first. Telegram won't deliver to `getUpdates`
 while a webhook is set.
 
 ## Why `secret_token` matters
@@ -109,7 +109,7 @@ host this file. What it does, end to end:
    messages, stack traces, or file paths.
 
 Deploy it, set `TELEGRAM_WEBHOOK_SECRET` in your production `.env`, run
-`$bot->api()->call(ApiMethod::SET_WEBHOOK, [...])` once, and you're live. Treat
+`$bot->api()->call(ApiMethod::SetWebhook, [...])` once, and you're live. Treat
 `public/webhook.php`'s example command handlers as a template to replace
 with your own logic — or route everything through
 [`CommandHandler`](10-commands.md) instead, which is the more scalable

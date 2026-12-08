@@ -119,7 +119,7 @@ final class CurlHttpClient implements HttpClientInterface
         $verifySsl = $this->config->shouldVerifySsl();
         $options = [
             CURLOPT_URL => $url,
-            CURLOPT_POST => $method === HttpMethod::POST,
+            CURLOPT_POST => $method === HttpMethod::Post,
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_TIMEOUT => $this->resolveTimeout($params),
             CURLOPT_SSL_VERIFYPEER => $verifySsl,

@@ -10,7 +10,7 @@ declare(strict_types=1);
  *
  * Modern features showcased:
  * - Service-oriented API with $bot->messages()
- * - api()->call(ApiMethod::SEND_MESSAGE) to preserve Markdown formatting from user input
+ * - api()->call(ApiMethod::SendMessage) to preserve Markdown formatting from user input
  * - PHP 8.4+ features (strict types, proper typing)
  */
 
@@ -35,7 +35,7 @@ try {
     while (true) {
         try {
             // Get updates using long polling
-            $updates = $bot->api()->call(ApiMethod::GET_UPDATES, [
+            $updates = $bot->api()->call(ApiMethod::GetUpdates, [
                 'offset' => $offset,
                 'timeout' => 30  // Wait up to 30 seconds for new updates
             ]);
@@ -73,7 +73,7 @@ try {
 
                     echo "[{$chatId}] Edited: $text\n";
 
-                    $bot->api()->call(ApiMethod::SEND_MESSAGE, [
+                    $bot->api()->call(ApiMethod::SendMessage, [
                         'chat_id' => $chatId,
                         'text' => "You edited to: $text",
                         'parse_mode' => 'MarkdownV2'

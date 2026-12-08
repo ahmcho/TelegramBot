@@ -89,7 +89,7 @@ class CommandRouter
         $queryId = $callbackQuery['id'];
 
         // Answer the callback query
-        $this->bot->api()->call(ApiMethod::ANSWER_CALLBACK_QUERY, [
+        $this->bot->api()->call(ApiMethod::AnswerCallbackQuery, [
             'callback_query_id' => $queryId,
             'text' => 'Processing...',
         ]);
@@ -197,7 +197,7 @@ function processWebhook(): void
             );
 
         // api() sends the pre-formatted text without a second escape.
-        $bot->api()->call(ApiMethod::SEND_MESSAGE, [
+        $bot->api()->call(ApiMethod::SendMessage, [
             'chat_id' => $chatId,
             'text' => $help,
             'parse_mode' => 'MarkdownV2'
@@ -244,7 +244,7 @@ function processWebhook(): void
 
     $router->command('info', function ($bot, $message, $args = []) {
         $chatId = $message['chat']['id'];
-        $chat = $bot->api()->call(ApiMethod::GET_CHAT, ['chat_id' => $chatId]);
+        $chat = $bot->api()->call(ApiMethod::GetChat, ['chat_id' => $chatId]);
 
         $body = "ID: {$chat['id']}\n";
         $body .= "Type: {$chat['type']}\n";
@@ -262,7 +262,7 @@ function processWebhook(): void
         }
 
         $f = $bot->formatter();
-        $bot->api()->call(ApiMethod::SEND_MESSAGE, [
+        $bot->api()->call(ApiMethod::SendMessage, [
             'chat_id' => $chatId,
             'text' => $f->bold('📊 Chat Information') . "\n\n" . $f->escape($body),
             'parse_mode' => 'MarkdownV2'
@@ -284,7 +284,7 @@ function processWebhook(): void
                 . "/info - Get chat information"
             );
 
-        $bot->api()->call(ApiMethod::EDIT_MESSAGE_TEXT, [
+        $bot->api()->call(ApiMethod::EditMessageText, [
             'chat_id' => $chatId,
             'message_id' => $callbackQuery['message']['message_id'],
             'text' => $help,
@@ -296,7 +296,7 @@ function processWebhook(): void
         $chatId = $callbackQuery['message']['chat']['id'];
 
         $f = $bot->formatter();
-        $bot->api()->call(ApiMethod::EDIT_MESSAGE_TEXT, [
+        $bot->api()->call(ApiMethod::EditMessageText, [
             'chat_id' => $chatId,
             'message_id' => $callbackQuery['message']['message_id'],
             'text' => $f->bold('📊 Bot Statistics')
@@ -323,7 +323,7 @@ function processWebhook(): void
             );
 
         $f = $bot->formatter();
-        $bot->api()->call(ApiMethod::EDIT_MESSAGE_TEXT, [
+        $bot->api()->call(ApiMethod::EditMessageText, [
             'chat_id' => $chatId,
             'message_id' => $callbackQuery['message']['message_id'],
             'text' => $f->bold('⚙️ Settings')
@@ -338,7 +338,7 @@ function processWebhook(): void
         $chatId = $callbackQuery['message']['chat']['id'];
 
         $f = $bot->formatter();
-        $bot->api()->call(ApiMethod::EDIT_MESSAGE_TEXT, [
+        $bot->api()->call(ApiMethod::EditMessageText, [
             'chat_id' => $chatId,
             'message_id' => $callbackQuery['message']['message_id'],
             'text' => $f->bold('🎮 About This Bot')
@@ -382,7 +382,7 @@ if (php_sapi_name() !== 'cli') {
         echo "Webhook URL not set. Use /setwebhook command.\n";
 
         // Get webhook info
-        $webhookInfo = $bot->api()->call(ApiMethod::GET_WEBHOOK_INFO);
+        $webhookInfo = $bot->api()->call(ApiMethod::GetWebhookInfo);
         echo "\nCurrent webhook info:\n";
         print_r($webhookInfo);
     }

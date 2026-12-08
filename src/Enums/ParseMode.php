@@ -11,12 +11,12 @@ namespace AhmCho\Telegram\Enums;
  */
 enum ParseMode: string
 {
-    case MARKDOWN = 'Markdown';
-    case MARKDOWN_V2 = 'MarkdownV2';
-    case HTML = 'HTML';
+    case Markdown = 'Markdown';
+    case MarkdownV2 = 'MarkdownV2';
+    case Html = 'HTML';
 
     public function requiresEscaping(): bool
     {
-        return $this === self::MARKDOWN_V2;
+        return $this === self::MarkdownV2;
     }
 }

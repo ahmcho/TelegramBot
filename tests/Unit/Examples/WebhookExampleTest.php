@@ -107,7 +107,7 @@ final class WebhookExampleTest extends TestCase
         $this->mockClient->setBoolResponse(true);
         $this->mockClient->setResponse(['message_id' => 11]);
 
-        $this->bot->api()->call(ApiMethod::ANSWER_CALLBACK_QUERY, [
+        $this->bot->api()->call(ApiMethod::AnswerCallbackQuery, [
             'callback_query_id' => 'cq_abc',
             'text' => 'Processing...',
         ]);

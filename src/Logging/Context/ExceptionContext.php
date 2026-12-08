@@ -25,7 +25,8 @@ readonly class ExceptionContext
         public string $trace,
         public ?string $previousException = null,
         public ?array $additionalData = null
-    ) {}
+    ) {
+    }
 
     /**
      * Create context from any throwable

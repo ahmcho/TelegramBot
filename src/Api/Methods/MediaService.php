@@ -15,50 +15,69 @@ final class MediaService extends BaseService
 {
     use MarkdownV2EscapeTrait;
 
-    /** @param array<string, mixed> $params */
+    /**
+     * @param array<string, mixed> $params
+     * @return array<string, mixed>
+     */
     public function sendPhoto(array $params): array
     {
-        return $this->call(ApiMethod::SEND_PHOTO, $this->escapeForMarkdownV2($params));
+        return $this->call(ApiMethod::SendPhoto, $this->escapeForMarkdownV2($params));
     }
 
-    /** @param array<string, mixed> $params */
+    /**
+     * @param array<string, mixed> $params
+     * @return array<string, mixed>
+     */
     public function sendDocument(array $params): array
     {
-        return $this->call(ApiMethod::SEND_DOCUMENT, $this->escapeForMarkdownV2($params));
+        return $this->call(ApiMethod::SendDocument, $this->escapeForMarkdownV2($params));
     }
 
-    /** @param array<string, mixed> $params */
+    /**
+     * @param array<string, mixed> $params
+     * @return array<string, mixed>
+     */
     public function sendVideo(array $params): array
     {
-        return $this->call(ApiMethod::SEND_VIDEO, $this->escapeForMarkdownV2($params));
+        return $this->call(ApiMethod::SendVideo, $this->escapeForMarkdownV2($params));
     }
 
-    /** @param array<string, mixed> $params */
+    /**
+     * @param array<string, mixed> $params
+     * @return array<string, mixed>
+     */
     public function sendAudio(array $params): array
     {
-        return $this->call(ApiMethod::SEND_AUDIO, $this->escapeForMarkdownV2($params));
+        return $this->call(ApiMethod::SendAudio, $this->escapeForMarkdownV2($params));
     }
 
-    /** @param array<string, mixed> $params */
+    /**
+     * @param array<string, mixed> $params
+     * @return array<string, mixed>
+     */
     public function sendVoice(array $params): array
     {
-        return $this->call(ApiMethod::SEND_VOICE, $this->escapeForMarkdownV2($params));
+        return $this->call(ApiMethod::SendVoice, $this->escapeForMarkdownV2($params));
     }
 
-    /** @param array<string, mixed> $params */
+    /**
+     * @param array<string, mixed> $params
+     * @return array<string, mixed>
+     */
     public function sendAnimation(array $params): array
     {
-        return $this->call(ApiMethod::SEND_ANIMATION, $this->escapeForMarkdownV2($params));
+        return $this->call(ApiMethod::SendAnimation, $this->escapeForMarkdownV2($params));
     }
 
     /**
      * Send an album. CURLFile items in `media` are uploaded as attach:// parts.
      *
      * @param array<string, mixed> $params
+     * @return array<string, mixed>
      */
     public function sendMediaGroup(array $params): array
     {
-        return $this->call(ApiMethod::SEND_MEDIA_GROUP, $this->prepareMediaGroupAttachments($params));
+        return $this->call(ApiMethod::SendMediaGroup, $this->prepareMediaGroupAttachments($params));
     }
 
     /**
@@ -74,6 +93,7 @@ final class MediaService extends BaseService
 
     /**
      * @param array<string, mixed> $params
+     * @return array<string, mixed>
      * @return array<string, mixed>
      */
     private function prepareMediaGroupAttachments(array $params): array

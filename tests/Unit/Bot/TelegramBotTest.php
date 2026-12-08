@@ -188,7 +188,7 @@ final class TelegramBotTest extends TestCase
         $mock->setBoolResponse(true);
         $bot = new TelegramBot(null, new BotConfig(token: 'test_token', loggingEnabled: false), $mock);
 
-        $result = $bot->api()->call(ApiMethod::SET_CHAT_MENU_BUTTON, [
+        $result = $bot->api()->call(ApiMethod::SetChatMenuButton, [
             'chat_id' => 1,
             'menu_button' => ['type' => 'default'],
         ]);

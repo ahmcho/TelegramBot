@@ -11,7 +11,7 @@ has a small builder helper, `$bot->inline()`. The examples assume
 ## Polls
 
 ```php
-$poll = $bot->api()->call(ApiMethod::SEND_POLL, [
+$poll = $bot->api()->call(ApiMethod::SendPoll, [
     'chat_id' => $chatId,
     'question' => 'What is your favourite colour?',
     'options' => ['Red', 'Blue', 'Green'],
@@ -22,7 +22,7 @@ Quiz-mode polls have a single correct answer and can show an explanation
 after the user answers:
 
 ```php
-$bot->api()->call(ApiMethod::SEND_POLL, [
+$bot->api()->call(ApiMethod::SendPoll, [
     'chat_id' => $chatId,
     'question' => 'PHP stands for?',
     'options' => ['Hypertext Preprocessor', 'Personal Home Page', 'Pre-Hypertext Processor'],
@@ -33,8 +33,8 @@ $bot->api()->call(ApiMethod::SEND_POLL, [
 ```
 
 ```php
-$bot->api()->call(ApiMethod::STOP_POLL, ['chat_id' => $chatId, 'message_id' => $pollMessageId]);  // stop accepting answers, returns final poll state
-$bot->api()->call(ApiMethod::CLOSE_POLL, ['chat_id' => $chatId, 'message_id' => $pollMessageId]); // same effect, Telegram's naming for the underlying method
+$bot->api()->call(ApiMethod::StopPoll, ['chat_id' => $chatId, 'message_id' => $pollMessageId]);  // stop accepting answers, returns final poll state
+$bot->api()->call(ApiMethod::ClosePoll, ['chat_id' => $chatId, 'message_id' => $pollMessageId]); // same effect, Telegram's naming for the underlying method
 ```
 
 `send()` accepts every parameter Telegram's
@@ -46,7 +46,7 @@ more.
 
 Inline mode lets users type `@yourbot search text` in *any* chat and get a
 list of results to pick from, without opening a conversation with your
-bot. Answering the query is `ApiMethod::ANSWER_INLINE_QUERY`. Building the
+bot. Answering the query is `ApiMethod::AnswerInlineQuery`. Building the
 individual result objects is `$bot->inline()` (`src/Api/Methods/InlineService.php`),
 which is pure array construction with no network call.
 
@@ -70,7 +70,7 @@ $bot->processWebhook(function (array $update) use ($bot) {
         ),
     ];
 
-    $bot->api()->call(ApiMethod::ANSWER_INLINE_QUERY, [
+    $bot->api()->call(ApiMethod::AnswerInlineQuery, [
         'inline_query_id' => $update['inline_query']['id'],
         'results' => $results,
         'cache_time' => 300,
@@ -118,7 +118,7 @@ Forum topics are threads within a supergroup that has Topics enabled, similar
 to Discord or Slack channels inside one group.
 
 ```php
-$topic = $bot->api()->call(ApiMethod::CREATE_FORUM_TOPIC, ['chat_id' => $chatId, 'name' => 'General Discussion']);
+$topic = $bot->api()->call(ApiMethod::CreateForumTopic, ['chat_id' => $chatId, 'name' => 'General Discussion']);
 $threadId = $topic['message_thread_id'];
 
 // Send a message into that specific topic
@@ -128,15 +128,15 @@ $bot->messages()->send([
     'text' => 'Welcome to the topic!',
 ]);
 
-$bot->api()->call(ApiMethod::EDIT_FORUM_TOPIC, ['chat_id' => $chatId, 'message_thread_id' => $threadId, 'name' => 'Renamed']);
-$bot->api()->call(ApiMethod::CLOSE_FORUM_TOPIC, ['chat_id' => $chatId, 'message_thread_id' => $threadId]);
-$bot->api()->call(ApiMethod::REOPEN_FORUM_TOPIC, ['chat_id' => $chatId, 'message_thread_id' => $threadId]);
-$bot->api()->call(ApiMethod::DELETE_FORUM_TOPIC, ['chat_id' => $chatId, 'message_thread_id' => $threadId]);
-$bot->api()->call(ApiMethod::UNPIN_ALL_FORUM_TOPIC_MESSAGES, ['chat_id' => $chatId, 'message_thread_id' => $threadId]);
+$bot->api()->call(ApiMethod::EditForumTopic, ['chat_id' => $chatId, 'message_thread_id' => $threadId, 'name' => 'Renamed']);
+$bot->api()->call(ApiMethod::CloseForumTopic, ['chat_id' => $chatId, 'message_thread_id' => $threadId]);
+$bot->api()->call(ApiMethod::ReopenForumTopic, ['chat_id' => $chatId, 'message_thread_id' => $threadId]);
+$bot->api()->call(ApiMethod::DeleteForumTopic, ['chat_id' => $chatId, 'message_thread_id' => $threadId]);
+$bot->api()->call(ApiMethod::UnpinAllForumTopicMessages, ['chat_id' => $chatId, 'message_thread_id' => $threadId]);
 
-$topics = $bot->api()->call(ApiMethod::GET_FORUM_TOPICS, ['chat_id' => $chatId]);
-$one = $bot->api()->call(ApiMethod::GET_FORUM_TOPIC, ['chat_id' => $chatId, 'message_thread_id' => $threadId]);
-$icons = $bot->api()->call(ApiMethod::GET_FORUM_TOPIC_ICON_STICKERS); // available topic icon stickers, no params
+$topics = $bot->api()->call(ApiMethod::GetForumTopics, ['chat_id' => $chatId]);
+$one = $bot->api()->call(ApiMethod::GetForumTopic, ['chat_id' => $chatId, 'message_thread_id' => $threadId]);
+$icons = $bot->api()->call(ApiMethod::GetForumTopicIconStickers); // available topic icon stickers, no params
 ```
 
 ### The "General" topic
@@ -146,11 +146,11 @@ deleted — the general topic. It has its own dedicated methods rather than
 taking a `message_thread_id`:
 
 ```php
-$bot->api()->call(ApiMethod::EDIT_GENERAL_FORUM_TOPIC, ['chat_id' => $chatId, 'name' => 'General']);
-$bot->api()->call(ApiMethod::CLOSE_GENERAL_FORUM_TOPIC, ['chat_id' => $chatId]);
-$bot->api()->call(ApiMethod::REOPEN_GENERAL_FORUM_TOPIC, ['chat_id' => $chatId]);
-$bot->api()->call(ApiMethod::HIDE_GENERAL_FORUM_TOPIC, ['chat_id' => $chatId]);
-$bot->api()->call(ApiMethod::UNHIDE_GENERAL_FORUM_TOPIC, ['chat_id' => $chatId]);
+$bot->api()->call(ApiMethod::EditGeneralForumTopic, ['chat_id' => $chatId, 'name' => 'General']);
+$bot->api()->call(ApiMethod::CloseGeneralForumTopic, ['chat_id' => $chatId]);
+$bot->api()->call(ApiMethod::ReopenGeneralForumTopic, ['chat_id' => $chatId]);
+$bot->api()->call(ApiMethod::HideGeneralForumTopic, ['chat_id' => $chatId]);
+$bot->api()->call(ApiMethod::UnhideGeneralForumTopic, ['chat_id' => $chatId]);
 ```
 
 ---

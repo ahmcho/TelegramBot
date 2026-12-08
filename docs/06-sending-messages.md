@@ -62,7 +62,7 @@ message, call the API directly. It never escapes:
 $formatter = $bot->formatter();
 $text = $formatter->bold('Important:') . ' ' . $formatter->escape($userInput);
 
-$bot->api()->call(ApiMethod::SEND_MESSAGE, [
+$bot->api()->call(ApiMethod::SendMessage, [
     'chat_id' => $chatId,
     'text' => $text,
     'parse_mode' => 'MarkdownV2',
@@ -88,7 +88,7 @@ $bot->messages()->editCaption([
     'caption' => 'Updated caption',
 ]);
 
-$bot->api()->call(ApiMethod::DELETE_MESSAGE, [
+$bot->api()->call(ApiMethod::DeleteMessage, [
     'chat_id' => $chatId,
     'message_id' => $messageId,
 ]);
@@ -98,14 +98,14 @@ $bot->api()->call(ApiMethod::DELETE_MESSAGE, [
 
 ```php
 // Forward keeps the "Forwarded from" attribution
-$bot->api()->call(ApiMethod::FORWARD_MESSAGE, [
+$bot->api()->call(ApiMethod::ForwardMessage, [
     'chat_id' => $destinationChatId,
     'from_chat_id' => $sourceChatId,
     'message_id' => $messageId,
 ]);
 
 // Copy sends a fresh, unattributed copy of the message
-$bot->api()->call(ApiMethod::COPY_MESSAGE, [
+$bot->api()->call(ApiMethod::CopyMessage, [
     'chat_id' => $destinationChatId,
     'from_chat_id' => $sourceChatId,
     'message_id' => $messageId,
@@ -150,12 +150,12 @@ skip escaping, same convention as above.
 | `messages()->sendBulkRaw(array $messages, array $options = []): BulkResult` | `sendMessage` × N | No |
 | `messages()->broadcast(array $chatIds, string $text, array $commonParams = [], array $options = []): BulkResult` | `sendMessage` × N | Yes |
 | `messages()->broadcastRaw(array $chatIds, string $text, array $commonParams = [], array $options = []): BulkResult` | `sendMessage` × N | No |
-| `api()->call(ApiMethod::SEND_MESSAGE, $params)` | `sendMessage` | No |
-| `api()->call(ApiMethod::EDIT_MESSAGE_TEXT, $params)` | `editMessageText` | No |
-| `api()->call(ApiMethod::EDIT_MESSAGE_CAPTION, $params)` | `editMessageCaption` | No |
-| `api()->call(ApiMethod::DELETE_MESSAGE, $params)` | `deleteMessage` | n/a |
-| `api()->call(ApiMethod::FORWARD_MESSAGE, $params)` | `forwardMessage` | n/a |
-| `api()->call(ApiMethod::COPY_MESSAGE, $params)` | `copyMessage` | n/a |
+| `api()->call(ApiMethod::SendMessage, $params)` | `sendMessage` | No |
+| `api()->call(ApiMethod::EditMessageText, $params)` | `editMessageText` | No |
+| `api()->call(ApiMethod::EditMessageCaption, $params)` | `editMessageCaption` | No |
+| `api()->call(ApiMethod::DeleteMessage, $params)` | `deleteMessage` | n/a |
+| `api()->call(ApiMethod::ForwardMessage, $params)` | `forwardMessage` | n/a |
+| `api()->call(ApiMethod::CopyMessage, $params)` | `copyMessage` | n/a |
 
 Every method returns whatever Telegram returns, decoded into a plain PHP
 array (or throws — see [Error Handling](18-error-handling.md)) — this

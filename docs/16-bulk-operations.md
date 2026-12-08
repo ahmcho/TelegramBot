@@ -125,13 +125,13 @@ layer.
 
 `ApiMethod::isBulkCapable(): bool` (`src/Enums/ApiMethod.php`) is
 metadata marking which Telegram methods are conceptually suited to bulk
-sending: `SEND_MESSAGE`, `SEND_PHOTO`, `SEND_DOCUMENT`, `SEND_VIDEO`,
-`SEND_AUDIO`, `SEND_VOICE`, `SEND_ANIMATION`, `COPY_MESSAGE`. As of this
-writing, only `SEND_MESSAGE` is actually wired up to a `sendBulk()` /
+sending: `SendMessage`, `SendPhoto`, `SendDocument`, `SendVideo`,
+`SendAudio`, `SendVoice`, `SendAnimation`, `CopyMessage`. As of this
+writing, only `SendMessage` is actually wired up to a `sendBulk()` /
 `broadcast()` method (on `MessageService`) — the flag on the others is
 forward-looking metadata rather than a guarantee that a bulk method exists
 for them today. If you need bulk photo/document sending, you can call
-`BulkOperationManager::sendBulk(ApiMethod::SEND_PHOTO, [...])` directly via
+`BulkOperationManager::sendBulk(ApiMethod::SendPhoto, [...])` directly via
 `new BulkOperationManager($httpClient, $config, $logger)`, the same class
 `MessageService::sendBulk()` uses internally. The framework does not expose
 the manager through an accessor. Construct it with the same `HttpClientInterface`

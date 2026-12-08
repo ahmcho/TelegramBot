@@ -14,52 +14,52 @@ final class ParseModeTest extends TestCase
 {
     public function test_enum_values_are_correct(): void
     {
-        $this->assertSame('Markdown', ParseMode::MARKDOWN->value);
-        $this->assertSame('MarkdownV2', ParseMode::MARKDOWN_V2->value);
-        $this->assertSame('HTML', ParseMode::HTML->value);
+        $this->assertSame('Markdown', ParseMode::Markdown->value);
+        $this->assertSame('MarkdownV2', ParseMode::MarkdownV2->value);
+        $this->assertSame('HTML', ParseMode::Html->value);
     }
 
     public function test_requires_escaping_for_markdown_v2(): void
     {
-        $this->assertTrue(ParseMode::MARKDOWN_V2->requiresEscaping());
+        $this->assertTrue(ParseMode::MarkdownV2->requiresEscaping());
     }
 
     public function test_requires_escaping_for_markdown(): void
     {
-        $this->assertFalse(ParseMode::MARKDOWN->requiresEscaping());
+        $this->assertFalse(ParseMode::Markdown->requiresEscaping());
     }
 
     public function test_requires_escaping_for_html(): void
     {
-        $this->assertFalse(ParseMode::HTML->requiresEscaping());
+        $this->assertFalse(ParseMode::Html->requiresEscaping());
     }
 
     public function test_enum_is_string_backed(): void
     {
-        $this->assertIsString(ParseMode::MARKDOWN->value);
-        $this->assertIsString(ParseMode::MARKDOWN_V2->value);
-        $this->assertIsString(ParseMode::HTML->value);
+        $this->assertIsString(ParseMode::Markdown->value);
+        $this->assertIsString(ParseMode::MarkdownV2->value);
+        $this->assertIsString(ParseMode::Html->value);
     }
 
     public function test_from_method_returns_correct_enum(): void
     {
         $mode = ParseMode::from('Markdown');
-        $this->assertSame(ParseMode::MARKDOWN, $mode);
+        $this->assertSame(ParseMode::Markdown, $mode);
 
         $mode = ParseMode::from('MarkdownV2');
-        $this->assertSame(ParseMode::MARKDOWN_V2, $mode);
+        $this->assertSame(ParseMode::MarkdownV2, $mode);
 
         $mode = ParseMode::from('HTML');
-        $this->assertSame(ParseMode::HTML, $mode);
+        $this->assertSame(ParseMode::Html, $mode);
     }
 
     public function test_try_from_method_returns_correct_enum(): void
     {
         $mode = ParseMode::tryFrom('Markdown');
-        $this->assertSame(ParseMode::MARKDOWN, $mode);
+        $this->assertSame(ParseMode::Markdown, $mode);
 
         $mode = ParseMode::tryFrom('HTML');
-        $this->assertSame(ParseMode::HTML, $mode);
+        $this->assertSame(ParseMode::Html, $mode);
 
         $invalid = ParseMode::tryFrom('InvalidMode');
         $this->assertNull($invalid);
@@ -69,28 +69,28 @@ final class ParseModeTest extends TestCase
     {
         $cases = ParseMode::cases();
         $this->assertCount(3, $cases);
-        $this->assertContains(ParseMode::MARKDOWN, $cases);
-        $this->assertContains(ParseMode::MARKDOWN_V2, $cases);
-        $this->assertContains(ParseMode::HTML, $cases);
+        $this->assertContains(ParseMode::Markdown, $cases);
+        $this->assertContains(ParseMode::MarkdownV2, $cases);
+        $this->assertContains(ParseMode::Html, $cases);
     }
 
     public function test_enum_has_all_expected_methods(): void
     {
-        $mode = ParseMode::MARKDOWN_V2;
+        $mode = ParseMode::MarkdownV2;
         $this->assertTrue(method_exists($mode, 'requiresEscaping'));
     }
 
     public function test_markdown_v2_value_matches_escape_trait_comparison_string(): void
     {
-        // MarkdownV2EscapeTrait compares parse_mode against ParseMode::MARKDOWN_V2->value.
+        // MarkdownV2EscapeTrait compares parse_mode against ParseMode::MarkdownV2->value.
         // This ensures the enum value stays in sync with what services pass as parse_mode.
-        $this->assertSame('MarkdownV2', ParseMode::MARKDOWN_V2->value);
+        $this->assertSame('MarkdownV2', ParseMode::MarkdownV2->value);
     }
 
     public function test_all_parse_modes_are_different(): void
     {
-        $this->assertNotSame(ParseMode::MARKDOWN, ParseMode::MARKDOWN_V2);
-        $this->assertNotSame(ParseMode::MARKDOWN, ParseMode::HTML);
-        $this->assertNotSame(ParseMode::MARKDOWN_V2, ParseMode::HTML);
+        $this->assertNotSame(ParseMode::Markdown, ParseMode::MarkdownV2);
+        $this->assertNotSame(ParseMode::Markdown, ParseMode::Html);
+        $this->assertNotSame(ParseMode::MarkdownV2, ParseMode::Html);
     }
 }

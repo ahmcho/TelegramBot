@@ -64,7 +64,7 @@ PHP;
 <?php
 $f = $bot->formatter();
 $text = $f->bold('x') . "\n\n" . $f->escape('y');
-$bot->api()->call(ApiMethod::SEND_MESSAGE, ['text' => $text, 'parse_mode' => 'MarkdownV2']);
+$bot->api()->call(ApiMethod::SendMessage, ['text' => $text, 'parse_mode' => 'MarkdownV2']);
 $bot->messages()->send(['text' => 'plain', 'parse_mode' => 'MarkdownV2']);
 PHP;
 

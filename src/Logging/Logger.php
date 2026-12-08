@@ -14,20 +14,19 @@ use Throwable;
  */
 final readonly class Logger implements LoggerInterface
 {
-
     /**
      * @param FileLogHandler $handler The file handler for writing logs
      * @param LogLevel $minLevel Minimum log level to record
      * @param string $timezone IANA timezone name for log timestamps (default: UTC)
      */
-    public function __construct(private FileLogHandler $handler, private LogLevel $minLevel = LogLevel::INFO, private string $timezone = 'UTC')
+    public function __construct(private FileLogHandler $handler, private LogLevel $minLevel = LogLevel::Info, private string $timezone = 'UTC')
     {
     }
 
     /**
      * Log with arbitrary level
      *
-     * @param mixed $level PSR-3 level string or LogLevel enum
+     * @param LogLevel|string $level PSR-3 level string or LogLevel enum
      * @param array<string, mixed> $context Context data
      */
     #[Override]
@@ -36,7 +35,7 @@ final readonly class Logger implements LoggerInterface
         // Convert PSR-3 level string to enum
         $logLevel = $level instanceof LogLevel
             ? $level
-            : LogLevel::fromPsr3((string) $level);
+            : LogLevel::fromPsr3($level);
 
         // Check if this level should be logged
         if (!$logLevel->shouldLog($this->minLevel)) {
@@ -79,7 +78,7 @@ final readonly class Logger implements LoggerInterface
         $mergedContext = [...$context, ...$exceptionContext->toArray()];
 
         $this->log(
-            LogLevel::ERROR,
+            LogLevel::Error,
             $exception->getMessage(),
             $mergedContext
         );

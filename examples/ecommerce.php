@@ -159,7 +159,7 @@ $offset = 0;
 
 while (true) {
     try {
-        $updates = $bot->api()->call(ApiMethod::GET_UPDATES, ['offset' => $offset, 'timeout' => 30]);
+        $updates = $bot->api()->call(ApiMethod::GetUpdates, ['offset' => $offset, 'timeout' => 30]);
 
         foreach ($updates as $update) {
             $offset = $update['update_id'] + 1;
@@ -194,21 +194,21 @@ while (true) {
                         'text' => "✅ Added {$product['name']} to cart!"
                     ]);
 
-                    $bot->api()->call(ApiMethod::ANSWER_CALLBACK_QUERY, ['callback_query_id' => $query['id']]);
+                    $bot->api()->call(ApiMethod::AnswerCallbackQuery, ['callback_query_id' => $query['id']]);
                 }
 
                 // Checkout
                 elseif ($data === 'checkout') {
                     $checkoutHandler($bot, $chatId, []);
 
-                    $bot->api()->call(ApiMethod::ANSWER_CALLBACK_QUERY, ['callback_query_id' => $query['id']]);
+                    $bot->api()->call(ApiMethod::AnswerCallbackQuery, ['callback_query_id' => $query['id']]);
                 }
 
                 // Clear cart
                 elseif ($data === 'clear_cart') {
                     $clearHandler($bot, $chatId, []);
 
-                    $bot->api()->call(ApiMethod::ANSWER_CALLBACK_QUERY, ['callback_query_id' => $query['id']]);
+                    $bot->api()->call(ApiMethod::AnswerCallbackQuery, ['callback_query_id' => $query['id']]);
                 }
             }
 

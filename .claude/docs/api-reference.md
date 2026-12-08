@@ -66,9 +66,9 @@ Telegram accepts 2 to 10 items per album.
 
 `final class`, no base class, no HTTP. Builders for inline query results: `createArticle()`, `createPhoto()`, `createVideo()`, `createAudio()`, `createDocument()`, `createLocation()`, `createVenue()`, `createContact()`, `createGame()`.
 
-Answering the query is `api()->call(ApiMethod::ANSWER_INLINE_QUERY, …)`.
+Answering the query is `api()->call(ApiMethod::AnswerInlineQuery, …)`.
 
-`createGame()` builds only the inline-query result (`type: game`). It does not send a game message. Use `ApiMethod::SEND_GAME` for that.
+`createGame()` builds only the inline-query result (`type: game`). It does not send a game message. Use `ApiMethod::SendGame` for that.
 
 ## CommandHandler (`src/Command/CommandHandler.php`)
 
@@ -167,7 +167,7 @@ The contract is `LoggerInterface` with two methods: `log(LogLevel|string $level,
 - `LoggerFactory::create(array $config = []): LoggerInterface`: keys `log_file_path`, `log_max_bytes`, `log_level`, `log_timezone`
 - `Logger`: writes through `FileLogHandler`, which uses `flock(LOCK_EX)` and rotates by size
 - `NullLogger`: `final`, no-op
-- `LogLevel` enum: DEBUG, INFO, NOTICE, WARNING, ERROR, CRITICAL, ALERT, EMERGENCY
+- `LogLevel` enum: Debug, Info, Notice, Warning, Error, Critical, Alert, Emergency (string values DEBUG through EMERGENCY)
 
 Framework code calls `$this->logger->log(...)` directly. No null checks are needed. Logger exceptions propagate.
 

@@ -38,7 +38,7 @@ final class ApiServiceTest extends TestCase
     {
         $this->mockClient->setResponse(['message_id' => 123]);
 
-        $result = $this->apiService->call(ApiMethod::SEND_MESSAGE, ['chat_id' => 123, 'text' => 'test']);
+        $result = $this->apiService->call(ApiMethod::SendMessage, ['chat_id' => 123, 'text' => 'test']);
 
         $this->assertSame(['message_id' => 123], $result);
         $this->assertSame(1, $this->mockClient->getRequestCount());
@@ -48,7 +48,7 @@ final class ApiServiceTest extends TestCase
     {
         $this->mockClient->setResponse([]);
 
-        $this->apiService->call(ApiMethod::GET_ME, []);
+        $this->apiService->call(ApiMethod::GetMe, []);
 
         $request = $this->mockClient->getLastRequest();
         $this->assertSame('https://api.telegram.org/bottest_token/getMe', $request['url']);
@@ -64,10 +64,10 @@ final class ApiServiceTest extends TestCase
     public function test_call_with_different_methods(): void
     {
         $methods = [
-            ApiMethod::SEND_MESSAGE,
-            ApiMethod::GET_ME,
-            ApiMethod::GET_CHAT,
-            ApiMethod::SEND_PHOTO,
+            ApiMethod::SendMessage,
+            ApiMethod::GetMe,
+            ApiMethod::GetChat,
+            ApiMethod::SendPhoto,
         ];
 
         foreach ($methods as $method) {

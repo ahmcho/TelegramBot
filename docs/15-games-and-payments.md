@@ -12,7 +12,7 @@ Telegram games are HTML5 games registered with `@BotFather` under a
 "short name." Once registered, send one into a chat with:
 
 ```php
-$message = $bot->api()->call(ApiMethod::SEND_GAME, [
+$message = $bot->api()->call(ApiMethod::SendGame, [
     'chat_id' => $chatId,
     'game_short_name' => 'my_registered_game',
 ]);
@@ -22,20 +22,20 @@ This sends a message with a "Play" button that opens your game.
 `$bot->inline()->createGame()` (see
 [Polls, Inline Mode & Topics](13-polls-inline-topics.md)) is different. It only
 builds the inline-search-result payload shown when a user searches for a game
-via `@yourbot query`. It does not post a game message. `ApiMethod::SEND_GAME`
+via `@yourbot query`. It does not post a game message. `ApiMethod::SendGame`
 is what posts one to a chat.
 
 ## Managing scores
 
 ```php
-$bot->api()->call(ApiMethod::SET_GAME_SCORE, [
+$bot->api()->call(ApiMethod::SetGameScore, [
     'user_id' => $userId,
     'score' => 100,
     'chat_id' => $chatId,
     'message_id' => $gameMessageId,
 ]);
 
-$highScores = $bot->api()->call(ApiMethod::GET_GAME_HIGH_SCORES, [
+$highScores = $bot->api()->call(ApiMethod::GetGameHighScores, [
     'user_id' => $userId,
     'chat_id' => $chatId,
     'message_id' => $gameMessageId,
@@ -53,7 +53,7 @@ game message can't be edited (for example, if it was sent inline).
 ## Sending an invoice
 
 ```php
-$bot->api()->call(ApiMethod::SEND_INVOICE, [
+$bot->api()->call(ApiMethod::SendInvoice, [
     'chat_id' => $chatId,
     'title' => 'Premium Subscription',
     'description' => 'One month of premium features',
@@ -77,7 +77,7 @@ payment provider needed), omit `provider_token` (or pass an empty string)
 and use currency `XTR`:
 
 ```php
-$bot->api()->call(ApiMethod::SEND_INVOICE, [
+$bot->api()->call(ApiMethod::SendInvoice, [
     'chat_id' => $chatId,
     'title' => 'Unlock Feature',
     'description' => 'Unlocks the pro feature permanently',
@@ -109,7 +109,7 @@ Telegram also requires bots to answer a `pre_checkout_query` (sent right
 before payment is finalized) within 10 seconds:
 
 ```php
-$bot->api()->call(ApiMethod::ANSWER_PRE_CHECKOUT_QUERY, [
+$bot->api()->call(ApiMethod::AnswerPreCheckoutQuery, [
     'pre_checkout_query_id' => $update['pre_checkout_query']['id'],
     'ok' => true,
 ]);
@@ -119,11 +119,11 @@ $bot->api()->call(ApiMethod::ANSWER_PRE_CHECKOUT_QUERY, [
 
 | `ApiMethod` case | Telegram API method | Notes |
 |---|---|---|
-| `SEND_GAME` | `sendGame` | Sends an actual game message |
-| `SET_GAME_SCORE` | `setGameScore` | Returns `Message` or `true` |
-| `GET_GAME_HIGH_SCORES` | `getGameHighScores` | Array of `GameHighScore` |
-| `SEND_INVOICE` | `sendInvoice` | Use currency `XTR` + empty `provider_token` for Telegram Stars |
-| `ANSWER_PRE_CHECKOUT_QUERY` | `answerPreCheckoutQuery` | Required within 10 seconds of a `pre_checkout_query` |
+| `SendGame` | `sendGame` | Sends an actual game message |
+| `SetGameScore` | `setGameScore` | Returns `Message` or `true` |
+| `GetGameHighScores` | `getGameHighScores` | Array of `GameHighScore` |
+| `SendInvoice` | `sendInvoice` | Use currency `XTR` + empty `provider_token` for Telegram Stars |
+| `AnswerPreCheckoutQuery` | `answerPreCheckoutQuery` | Required within 10 seconds of a `pre_checkout_query` |
 
 ---
 

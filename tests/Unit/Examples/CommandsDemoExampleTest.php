@@ -252,7 +252,7 @@ final class CommandsDemoExampleTest extends TestCase
         $this->mockClient->setResponse(['message_id' => 7]);
 
         $this->bot->commands()->register('info', function ($bot, $chatId, $args) {
-            $me = $bot->api()->call(ApiMethod::GET_ME);
+            $me = $bot->api()->call(ApiMethod::GetMe);
             $bot->messages()->send([
                 'chat_id' => $chatId,
                 'text' => "ℹ️ *Bot Information*\n\nName: {$me['first_name']}\nUsername: @{$me['username']}",

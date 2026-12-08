@@ -34,7 +34,7 @@ final class MessageService extends BaseService
      */
     public function send(array $params): array
     {
-        return $this->call(ApiMethod::SEND_MESSAGE, $this->escapeForMarkdownV2($params));
+        return $this->call(ApiMethod::SendMessage, $this->escapeForMarkdownV2($params));
     }
 
     /**
@@ -43,7 +43,7 @@ final class MessageService extends BaseService
      */
     public function editText(array $params): array
     {
-        return $this->call(ApiMethod::EDIT_MESSAGE_TEXT, $this->escapeForMarkdownV2($params));
+        return $this->call(ApiMethod::EditMessageText, $this->escapeForMarkdownV2($params));
     }
 
     /**
@@ -52,7 +52,7 @@ final class MessageService extends BaseService
      */
     public function editCaption(array $params): array
     {
-        return $this->call(ApiMethod::EDIT_MESSAGE_CAPTION, $this->escapeForMarkdownV2($params));
+        return $this->call(ApiMethod::EditMessageCaption, $this->escapeForMarkdownV2($params));
     }
 
     /**
@@ -64,7 +64,7 @@ final class MessageService extends BaseService
     public function sendBulk(array $messagesArray, array $options = []): BulkResult
     {
         return $this->bulk->sendBulk(
-            ApiMethod::SEND_MESSAGE,
+            ApiMethod::SendMessage,
             array_map($this->escapeForMarkdownV2(...), $messagesArray),
             $options
         );
@@ -79,7 +79,7 @@ final class MessageService extends BaseService
      */
     public function sendBulkRaw(array $messagesArray, array $options = []): BulkResult
     {
-        return $this->bulk->sendBulk(ApiMethod::SEND_MESSAGE, $messagesArray, $options);
+        return $this->bulk->sendBulk(ApiMethod::SendMessage, $messagesArray, $options);
     }
 
     /**
@@ -93,7 +93,7 @@ final class MessageService extends BaseService
     {
         $params = $this->escapeForMarkdownV2([...$commonParams, 'text' => $text]);
 
-        return $this->bulk->broadcast(ApiMethod::SEND_MESSAGE, $chatIds, $params, $options);
+        return $this->bulk->broadcast(ApiMethod::SendMessage, $chatIds, $params, $options);
     }
 
     /**
@@ -105,6 +105,6 @@ final class MessageService extends BaseService
      */
     public function broadcastRaw(array $chatIds, string $text, array $commonParams = [], array $options = []): BulkResult
     {
-        return $this->bulk->broadcast(ApiMethod::SEND_MESSAGE, $chatIds, [...$commonParams, 'text' => $text], $options);
+        return $this->bulk->broadcast(ApiMethod::SendMessage, $chatIds, [...$commonParams, 'text' => $text], $options);
     }
 }

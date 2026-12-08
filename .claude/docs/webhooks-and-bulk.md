@@ -9,7 +9,7 @@
 ```php
 $bot = new TelegramBot();
 
-$bot->api()->call(ApiMethod::SET_WEBHOOK, [
+$bot->api()->call(ApiMethod::SetWebhook, [
     'url' => 'https://your-domain.com/public/webhook.php',
     'secret_token' => 'your_secret'
 ]);

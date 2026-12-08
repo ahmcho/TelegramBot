@@ -104,7 +104,7 @@ require_once __DIR__ . '/autoload.php';
 use AhmCho\Telegram\Bot\TelegramBot;
 
 $bot = new TelegramBot();
-$me = $bot->api()->call(ApiMethod::GET_ME);
+$me = $bot->api()->call(ApiMethod::GetMe);
 
 echo "Bot username: @{$me['username']}\n";
 ```

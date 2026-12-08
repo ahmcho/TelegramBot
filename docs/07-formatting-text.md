@@ -127,7 +127,7 @@ message, and it's important to know which one you're using:
    $f = $bot->formatter();
    $text = $f->bold('Hello') . ' ' . $f->escape($userSuppliedWord);
 
-   $bot->api()->call(ApiMethod::SEND_MESSAGE, [
+   $bot->api()->call(ApiMethod::SendMessage, [
        'chat_id' => $chatId,
        'text' => $text,
        'parse_mode' => 'MarkdownV2',
@@ -137,7 +137,7 @@ message, and it's important to know which one you're using:
 
 Mixing these up is the single most common formatting bug: calling `send()`
 (auto-escaping) with text that already contains formatting markers you
-built yourself corrupts the markers, and calling `api()->call(ApiMethod::SEND_MESSAGE)`
+built yourself corrupts the markers, and calling `api()->call(ApiMethod::SendMessage)`
 with unescaped user text risks a 400 error from Telegram (or, worse, lets a
 user's message accidentally trigger Markdown formatting they didn't
 intend).
@@ -149,13 +149,13 @@ intend).
 ```php
 enum ParseMode: string
 {
-    case MARKDOWN = 'Markdown';
-    case MARKDOWN_V2 = 'MarkdownV2';
-    case HTML = 'HTML';
+    case Markdown = 'Markdown';
+    case MarkdownV2 = 'MarkdownV2';
+    case Html = 'HTML';
 }
 ```
 
-Internally, the framework compares against `ParseMode::MARKDOWN_V2->value`
+Internally, the framework compares against `ParseMode::MarkdownV2->value`
 rather than the raw string `'MarkdownV2'` wherever auto-escaping decisions
 are made, so if you're writing code that needs to check this yourself
 (e.g. custom middleware), prefer the enum over a string literal:
@@ -166,7 +166,7 @@ use AhmCho\Telegram\Enums\ParseMode;
 $bot->messages()->send([
     'chat_id' => $chatId,
     'text' => $text,
-    'parse_mode' => ParseMode::MARKDOWN_V2->value,
+    'parse_mode' => ParseMode::MarkdownV2->value,
 ]);
 ```
 

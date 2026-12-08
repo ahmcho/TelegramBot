@@ -15,8 +15,8 @@ one in a method. Instead, every call goes through one route:
 ```php
 use AhmCho\Telegram\Enums\ApiMethod;
 
-$me = $bot->api()->call(ApiMethod::GET_ME);
-$bot->api()->call(ApiMethod::PIN_CHAT_MESSAGE, ['chat_id' => $chatId, 'message_id' => $messageId]);
+$me = $bot->api()->call(ApiMethod::GetMe);
+$bot->api()->call(ApiMethod::PinChatMessage, ['chat_id' => $chatId, 'message_id' => $messageId]);
 ```
 
 `ApiMethod` (`src/Enums/ApiMethod.php`) is a backed enum with a case for every
@@ -96,9 +96,9 @@ holds the HTTP client, the config, and the logger, and it sends every request.
 ```php
 use AhmCho\Telegram\Enums\ApiMethod;
 
-$chat = $bot->api()->call(ApiMethod::GET_CHAT, ['chat_id' => $chatId]);
-$count = $bot->api()->call(ApiMethod::GET_CHAT_MEMBER_COUNT, ['chat_id' => $chatId]); // int
-$ok = $bot->api()->call(ApiMethod::DELETE_MESSAGE, ['chat_id' => $chatId, 'message_id' => $id]); // true
+$chat = $bot->api()->call(ApiMethod::GetChat, ['chat_id' => $chatId]);
+$count = $bot->api()->call(ApiMethod::GetChatMemberCount, ['chat_id' => $chatId]); // int
+$ok = $bot->api()->call(ApiMethod::DeleteMessage, ['chat_id' => $chatId, 'message_id' => $id]); // true
 ```
 
 The return value is the `result` field of Telegram's response. It is an array

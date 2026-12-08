@@ -56,7 +56,7 @@ class TelegramBotE2eTest extends TestCase
      */
     public function testGetMeReturnsValidBotInfo(): void
     {
-        $result = $this->bot->api()->call(ApiMethod::GET_ME);
+        $result = $this->bot->api()->call(ApiMethod::GetMe);
 
         $this->assertIsArray($result);
         $this->assertArrayHasKey('id', $result);
@@ -141,7 +141,7 @@ class TelegramBotE2eTest extends TestCase
 
         sleep(1);
 
-        $deleted = $this->bot->api()->call(ApiMethod::DELETE_MESSAGE, [
+        $deleted = $this->bot->api()->call(ApiMethod::DeleteMessage, [
             'chat_id' => $this->testChatId,
             'message_id' => $sent['message_id']
         ]);
@@ -194,7 +194,7 @@ class TelegramBotE2eTest extends TestCase
      */
     public function testGetChatSucceeds(): void
     {
-        $result = $this->bot->api()->call(ApiMethod::GET_CHAT, [
+        $result = $this->bot->api()->call(ApiMethod::GetChat, [
             'chat_id' => $this->testChatId
         ]);
 
@@ -266,7 +266,7 @@ class TelegramBotE2eTest extends TestCase
      */
     public function testGetUpdatesReturnsArray(): void
     {
-        $result = $this->bot->api()->call(ApiMethod::GET_UPDATES, ['timeout' => 1]);
+        $result = $this->bot->api()->call(ApiMethod::GetUpdates, ['timeout' => 1]);
 
         $this->assertIsArray($result);
     }
@@ -276,7 +276,7 @@ class TelegramBotE2eTest extends TestCase
      */
     public function testGetWebhookInfoSucceeds(): void
     {
-        $result = $this->bot->api()->call(ApiMethod::GET_WEBHOOK_INFO);
+        $result = $this->bot->api()->call(ApiMethod::GetWebhookInfo);
 
         $this->assertIsArray($result);
         $this->assertArrayHasKey('url', $result);

@@ -76,13 +76,13 @@ try {
                 $params['secret_token'] = $secretToken;
             }
 
-            $result = $bot->api()->call(ApiMethod::SET_WEBHOOK, $params);
+            $result = $bot->api()->call(ApiMethod::SetWebhook, $params);
 
             if ($result) {
                 echo "✅ Webhook set successfully!\n\n";
 
                 // Verify webhook
-                $info = $bot->api()->call(ApiMethod::GET_WEBHOOK_INFO);
+                $info = $bot->api()->call(ApiMethod::GetWebhookInfo);
                 echo "Current webhook info:\n";
                 echo "  URL: " . ($info['url'] ?: 'Not set') . "\n";
                 echo "  Has custom certificate: " . ($info['has_custom_certificate'] ? 'Yes' : 'No') . "\n";
@@ -102,7 +102,7 @@ try {
         case 'delete':
             echo "Deleting webhook...\n\n";
 
-            $result = $bot->api()->call(ApiMethod::DELETE_WEBHOOK, [
+            $result = $bot->api()->call(ApiMethod::DeleteWebhook, [
                 'drop_pending_updates' => true
             ]);
 
@@ -119,7 +119,7 @@ try {
         case 'info':
             echo "Getting webhook info...\n\n";
 
-            $info = $bot->api()->call(ApiMethod::GET_WEBHOOK_INFO);
+            $info = $bot->api()->call(ApiMethod::GetWebhookInfo);
 
             echo "Webhook Information:\n";
             echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n";

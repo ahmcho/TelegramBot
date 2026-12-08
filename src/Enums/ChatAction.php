@@ -11,23 +11,23 @@ namespace AhmCho\Telegram\Enums;
  */
 enum ChatAction: string
 {
-    case TYPING = 'typing';
-    case UPLOAD_PHOTO = 'upload_photo';
-    case RECORD_VIDEO = 'record_video';
-    case UPLOAD_VIDEO = 'upload_video';
-    case RECORD_VOICE = 'record_voice';
-    case UPLOAD_VOICE = 'upload_voice';
-    case UPLOAD_DOCUMENT = 'upload_document';
-    case FIND_LOCATION = 'find_location';
-    case RECORD_VIDEO_NOTE = 'record_video_note';
-    case UPLOAD_VIDEO_NOTE = 'upload_video_note';
+    case Typing = 'typing';
+    case UploadPhoto = 'upload_photo';
+    case RecordVideo = 'record_video';
+    case UploadVideo = 'upload_video';
+    case RecordVoice = 'record_voice';
+    case UploadVoice = 'upload_voice';
+    case UploadDocument = 'upload_document';
+    case FindLocation = 'find_location';
+    case RecordVideoNote = 'record_video_note';
+    case UploadVideoNote = 'upload_video_note';
 
     /**
      * Check if this is a typing action
      */
     public function isTypingAction(): bool
     {
-        return $this === self::TYPING;
+        return $this === self::Typing;
     }
 
     /**
@@ -43,14 +43,14 @@ enum ChatAction: string
      */
     public function getDuration(): int
     {
-        return match($this) {
-            self::TYPING => 5,
-            self::UPLOAD_PHOTO => 5,
-            self::RECORD_VIDEO, self::UPLOAD_VIDEO => 10,
-            self::RECORD_VOICE, self::UPLOAD_VOICE => 10,
-            self::UPLOAD_DOCUMENT => 10,
-            self::FIND_LOCATION => 10,
-            self::RECORD_VIDEO_NOTE, self::UPLOAD_VIDEO_NOTE => 10,
+        return match ($this) {
+            self::Typing => 5,
+            self::UploadPhoto => 5,
+            self::RecordVideo, self::UploadVideo => 10,
+            self::RecordVoice, self::UploadVoice => 10,
+            self::UploadDocument => 10,
+            self::FindLocation => 10,
+            self::RecordVideoNote, self::UploadVideoNote => 10,
         };
     }
 }

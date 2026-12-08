@@ -101,7 +101,7 @@ final class LoggerTest extends TestCase
     public function test_debug_logs_with_debug_level(): void
     {
         // Create logger with DEBUG min level
-        $logger = new Logger($this->handler, LogLevel::DEBUG);
+        $logger = new Logger($this->handler, LogLevel::Debug);
         $logger->log('debug', 'Debug message');
 
         $content = file_get_contents($this->testLogFile);
@@ -111,7 +111,7 @@ final class LoggerTest extends TestCase
 
     public function test_log_with_enum_level(): void
     {
-        $this->logger->log(LogLevel::INFO, 'Test message');
+        $this->logger->log(LogLevel::Info, 'Test message');
 
         $content = file_get_contents($this->testLogFile);
         $this->assertStringContainsString('INFO', $content);
@@ -151,7 +151,7 @@ final class LoggerTest extends TestCase
 
     public function test_log_with_min_level_filter(): void
     {
-        $logger = new Logger($this->handler, LogLevel::WARNING);
+        $logger = new Logger($this->handler, LogLevel::Warning);
 
         $logger->log('debug', 'Debug should not appear');
         $logger->log('info', 'Info should not appear');
@@ -296,7 +296,7 @@ final class LoggerTest extends TestCase
     public function test_all_psr3_levels_are_supported(): void
     {
         // Create logger with DEBUG min level to capture all levels
-        $logger = new Logger($this->handler, LogLevel::DEBUG);
+        $logger = new Logger($this->handler, LogLevel::Debug);
         $levels = ['emergency', 'alert', 'critical', 'error', 'warning', 'notice', 'info', 'debug'];
 
         foreach ($levels as $level) {
@@ -311,36 +311,36 @@ final class LoggerTest extends TestCase
 
     public function test_log_level_weights_follow_rfc5424_severity_order(): void
     {
-        $this->assertLessThan(LogLevel::INFO->weight(), LogLevel::DEBUG->weight());
-        $this->assertLessThan(LogLevel::NOTICE->weight(), LogLevel::INFO->weight());
-        $this->assertLessThan(LogLevel::WARNING->weight(), LogLevel::NOTICE->weight());
-        $this->assertLessThan(LogLevel::ERROR->weight(), LogLevel::WARNING->weight());
-        $this->assertLessThan(LogLevel::CRITICAL->weight(), LogLevel::ERROR->weight());
-        $this->assertLessThan(LogLevel::ALERT->weight(), LogLevel::CRITICAL->weight());
-        $this->assertLessThan(LogLevel::EMERGENCY->weight(), LogLevel::ALERT->weight());
+        $this->assertLessThan(LogLevel::Info->weight(), LogLevel::Debug->weight());
+        $this->assertLessThan(LogLevel::Notice->weight(), LogLevel::Info->weight());
+        $this->assertLessThan(LogLevel::Warning->weight(), LogLevel::Notice->weight());
+        $this->assertLessThan(LogLevel::Error->weight(), LogLevel::Warning->weight());
+        $this->assertLessThan(LogLevel::Critical->weight(), LogLevel::Error->weight());
+        $this->assertLessThan(LogLevel::Alert->weight(), LogLevel::Critical->weight());
+        $this->assertLessThan(LogLevel::Emergency->weight(), LogLevel::Alert->weight());
     }
 
     public function test_from_psr3_maps_notice_to_notice(): void
     {
-        $this->assertSame(LogLevel::NOTICE, LogLevel::fromPsr3('notice'));
-        $this->assertSame(LogLevel::NOTICE, LogLevel::fromPsr3('NOTICE'));
+        $this->assertSame(LogLevel::Notice, LogLevel::fromPsr3('notice'));
+        $this->assertSame(LogLevel::Notice, LogLevel::fromPsr3('NOTICE'));
     }
 
     public function test_from_psr3_maps_alert_to_alert(): void
     {
-        $this->assertSame(LogLevel::ALERT, LogLevel::fromPsr3('alert'));
-        $this->assertSame(LogLevel::ALERT, LogLevel::fromPsr3('ALERT'));
+        $this->assertSame(LogLevel::Alert, LogLevel::fromPsr3('alert'));
+        $this->assertSame(LogLevel::Alert, LogLevel::fromPsr3('ALERT'));
     }
 
     public function test_from_psr3_maps_emergency_to_emergency(): void
     {
-        $this->assertSame(LogLevel::EMERGENCY, LogLevel::fromPsr3('emergency'));
-        $this->assertSame(LogLevel::EMERGENCY, LogLevel::fromPsr3('EMERGENCY'));
+        $this->assertSame(LogLevel::Emergency, LogLevel::fromPsr3('emergency'));
+        $this->assertSame(LogLevel::Emergency, LogLevel::fromPsr3('EMERGENCY'));
     }
 
     public function test_notice_is_filtered_when_min_level_is_warning(): void
     {
-        $logger = new Logger($this->handler, LogLevel::WARNING);
+        $logger = new Logger($this->handler, LogLevel::Warning);
 
         $logger->log('notice', 'Should not appear');
         $logger->log('warning', 'Should appear');
@@ -352,7 +352,7 @@ final class LoggerTest extends TestCase
 
     public function test_emergency_and_alert_survive_critical_min_level_filter(): void
     {
-        $logger = new Logger($this->handler, LogLevel::CRITICAL);
+        $logger = new Logger($this->handler, LogLevel::Critical);
 
         $logger->log('critical', 'Critical message');
         $logger->log('alert', 'Alert message');
@@ -382,7 +382,7 @@ final class LoggerTest extends TestCase
 
     public function test_timestamp_uses_server_local_time_when_not_utc(): void
     {
-        $logger = new Logger($this->handler, LogLevel::INFO, 'Pacific/Auckland');
+        $logger = new Logger($this->handler, LogLevel::Info, 'Pacific/Auckland');
 
         $before = (new \DateTimeImmutable('now', new \DateTimeZone('Pacific/Auckland')))->format('Y-m-d H:i:s');
         $logger->log('info', 'auckland check');

@@ -66,7 +66,7 @@ $bot = new TelegramBot(); // reads TELEGRAM_BOT_TOKEN from .env or the environme
 $offset = 0;
 
 while (true) {
-    $updates = $bot->api()->call(ApiMethod::GET_UPDATES, ['offset' => $offset, 'timeout' => 30]);
+    $updates = $bot->api()->call(ApiMethod::GetUpdates, ['offset' => $offset, 'timeout' => 30]);
 
     foreach ($updates as $update) {
         $offset = $update['update_id'] + 1;

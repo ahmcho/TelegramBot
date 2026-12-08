@@ -152,7 +152,7 @@ final class MediaExampleTest extends TestCase
     {
         $this->mockClient->setResponse(['message_id' => 8]);
 
-        $this->bot->api()->call(ApiMethod::SEND_STICKER, [
+        $this->bot->api()->call(ApiMethod::SendSticker, [
             'chat_id' => 100,
             'sticker' => 'sticker_file_id_abc',
         ]);
@@ -165,7 +165,7 @@ final class MediaExampleTest extends TestCase
     {
         $this->mockClient->setResponse(['message_id' => 9]);
 
-        $this->bot->api()->call(ApiMethod::SEND_LOCATION, [
+        $this->bot->api()->call(ApiMethod::SendLocation, [
             'chat_id' => 100,
             'latitude' => 48.8566,
             'longitude' => 2.3522,
@@ -180,7 +180,7 @@ final class MediaExampleTest extends TestCase
     {
         $this->mockClient->setResponse(['message_id' => 10]);
 
-        $this->bot->api()->call(ApiMethod::SEND_VENUE, [
+        $this->bot->api()->call(ApiMethod::SendVenue, [
             'chat_id' => 100,
             'latitude' => 51.5074,
             'longitude' => -0.1278,
@@ -197,7 +197,7 @@ final class MediaExampleTest extends TestCase
     {
         $this->mockClient->setResponse(['message_id' => 11]);
 
-        $this->bot->api()->call(ApiMethod::SEND_CONTACT, [
+        $this->bot->api()->call(ApiMethod::SendContact, [
             'chat_id' => 100,
             'phone_number' => '+1-555-123-4567',
             'first_name' => 'John',
@@ -213,7 +213,7 @@ final class MediaExampleTest extends TestCase
     {
         $this->mockClient->setResponse(['message_id' => 12, 'poll' => ['id' => 'poll1']]);
 
-        $this->bot->api()->call(ApiMethod::SEND_POLL, [
+        $this->bot->api()->call(ApiMethod::SendPoll, [
             'chat_id' => 100,
             'question' => 'What is your favorite color?',
             'options' => ['Red', 'Blue', 'Green'],
@@ -228,7 +228,7 @@ final class MediaExampleTest extends TestCase
     {
         $this->mockClient->setResponse(['message_id' => 13, 'dice' => ['value' => 4]]);
 
-        $this->bot->api()->call(ApiMethod::SEND_DICE, [
+        $this->bot->api()->call(ApiMethod::SendDice, [
             'chat_id' => 100,
             'emoji' => '🎲',
         ]);
@@ -280,6 +280,6 @@ final class MediaExampleTest extends TestCase
 
     public function test_chat_action_enum_typing_value(): void
     {
-        $this->assertSame('typing', ChatAction::TYPING->value);
+        $this->assertSame('typing', ChatAction::Typing->value);
     }
 }

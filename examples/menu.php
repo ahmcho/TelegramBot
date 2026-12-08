@@ -383,9 +383,9 @@ class MenuSystem
 
         if ($messageId !== null) {
             $params['message_id'] = $messageId;
-            $this->bot->api()->call(ApiMethod::EDIT_MESSAGE_TEXT, $params);
+            $this->bot->api()->call(ApiMethod::EditMessageText, $params);
         } else {
-            $this->bot->api()->call(ApiMethod::SEND_MESSAGE, $params);
+            $this->bot->api()->call(ApiMethod::SendMessage, $params);
         }
     }
 }
@@ -402,7 +402,7 @@ try {
 
     while (true) {
         try {
-            $updates = $bot->api()->call(ApiMethod::GET_UPDATES, [
+            $updates = $bot->api()->call(ApiMethod::GetUpdates, [
                 'offset' => $offset,
                 'timeout' => 30
             ]);
@@ -419,7 +419,7 @@ try {
                     $queryId = $callbackQuery['id'];
 
                     // Answer callback query
-                    $bot->api()->call(ApiMethod::ANSWER_CALLBACK_QUERY, ['callback_query_id' => $queryId]);
+                    $bot->api()->call(ApiMethod::AnswerCallbackQuery, ['callback_query_id' => $queryId]);
 
                     // Handle URL buttons
                     if (strpos($data, 'url:') === 0) {

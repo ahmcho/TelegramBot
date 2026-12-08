@@ -65,7 +65,7 @@ $bot->processWebhook(function (array $update) use ($bot) {
     $data = $query['data']; // e.g. "data_1"
 
     // Always acknowledge, even if you don't need to show a message
-    $bot->api()->call(ApiMethod::ANSWER_CALLBACK_QUERY, ['callback_query_id' => $query['id']]);
+    $bot->api()->call(ApiMethod::AnswerCallbackQuery, ['callback_query_id' => $query['id']]);
 
     $bot->messages()->send([
         'chat_id' => $chatId,

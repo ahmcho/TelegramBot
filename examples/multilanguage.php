@@ -281,7 +281,7 @@ $offset = 0;
 
 while (true) {
     try {
-        $updates = $bot->api()->call(ApiMethod::GET_UPDATES, ['offset' => $offset, 'timeout' => 30]);
+        $updates = $bot->api()->call(ApiMethod::GetUpdates, ['offset' => $offset, 'timeout' => 30]);
 
         foreach ($updates as $update) {
             $offset = $update['update_id'] + 1;
@@ -302,7 +302,7 @@ while (true) {
                         'text' => $translator->get('language_changed')
                     ]);
 
-                    $bot->api()->call(ApiMethod::ANSWER_CALLBACK_QUERY, ['callback_query_id' => $query['id']]);
+                    $bot->api()->call(ApiMethod::AnswerCallbackQuery, ['callback_query_id' => $query['id']]);
                 }
             }
 

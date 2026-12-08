@@ -30,7 +30,7 @@ A method with no such behavior does not get a service class. Callers use `api()-
 **Adding a Telegram method (the common case):**
 
 1. Add a case to `ApiMethod` (`src/Enums/ApiMethod.php`) with the exact Telegram method name as its backing value.
-2. Call it with `$bot->api()->call(ApiMethod::NEW_METHOD, $params)`.
+2. Call it with `$bot->api()->call(ApiMethod::NewMethod, $params)`.
 3. Add a test that routes it through `ApiService` with a `MockHttpClient`. See [../../docs/21-testing.md](../../docs/21-testing.md).
 4. Document the case in the matching `docs/NN-*.md` page, in the same commit.
 
@@ -51,7 +51,7 @@ final class PollService extends BaseService
     public function sendEscapedPoll(array $params): array
     {
         // ... the logic that justifies a service ...
-        return $this->call(ApiMethod::SEND_POLL, $params);
+        return $this->call(ApiMethod::SendPoll, $params);
     }
 }
 ```

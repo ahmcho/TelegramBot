@@ -79,7 +79,7 @@ final class CurlHttpClientTest extends TestCase
         $invalidUrl = 'http://localhost:9999/invalid';
 
         $this->expectException(HttpClientException::class);
-        $client->request(HttpMethod::POST, $invalidUrl, ['test' => 'data']);
+        $client->request(HttpMethod::Post, $invalidUrl, ['test' => 'data']);
     }
 
     public function test_config_timeout_is_used(): void
@@ -158,7 +158,7 @@ final class CurlHttpClientTest extends TestCase
         $client = new CurlHttpClient($this->config);
 
         $result = $client->requestMulti(
-            HttpMethod::POST,
+            HttpMethod::Post,
             'https://api.telegram.org/bottest/test',
             []
         );
@@ -172,7 +172,7 @@ final class CurlHttpClientTest extends TestCase
 
         // Test with single request - will fail on invalid URL
         $result = $client->requestMulti(
-            HttpMethod::POST,
+            HttpMethod::Post,
             'http://localhost:9999/test',
             [['chat_id' => 123, 'text' => 'test']]
         );
@@ -192,7 +192,7 @@ final class CurlHttpClientTest extends TestCase
 
         // Test that options parameter is accepted and used
         $result = $client->requestMulti(
-            HttpMethod::POST,
+            HttpMethod::Post,
             'http://localhost:9999/test',
             [['chat_id' => 123], ['chat_id' => 456]],
             ['max_concurrent' => 5]
@@ -212,7 +212,7 @@ final class CurlHttpClientTest extends TestCase
         // Test that delay_ms option is accepted
         $startTime = microtime(true);
         $result = $client->requestMulti(
-            HttpMethod::POST,
+            HttpMethod::Post,
             'http://localhost:9999/test',
             [['chat_id' => 123], ['chat_id' => 456]],
             ['delay_ms' => 100]
@@ -258,7 +258,7 @@ final class CurlHttpClientTest extends TestCase
 
         // Test that GET method is accepted (will fail on actual request but tests the logic)
         try {
-            $client->request(HttpMethod::GET, 'http://localhost:9999/test', []);
+            $client->request(HttpMethod::Get, 'http://localhost:9999/test', []);
         } catch (HttpClientException $e) {
             // Expected to fail with invalid URL
             $this->assertTrue(true);
@@ -271,7 +271,7 @@ final class CurlHttpClientTest extends TestCase
 
         // Test that POST method is accepted
         try {
-            $client->request(HttpMethod::POST, 'http://localhost:9999/test', ['test' => 'data']);
+            $client->request(HttpMethod::Post, 'http://localhost:9999/test', ['test' => 'data']);
         } catch (HttpClientException $e) {
             // Expected to fail with invalid URL
             $this->assertTrue(true);

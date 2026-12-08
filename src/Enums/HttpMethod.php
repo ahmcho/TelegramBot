@@ -11,6 +11,6 @@ namespace AhmCho\Telegram\Enums;
  */
 enum HttpMethod: string
 {
-    case GET = 'GET';
-    case POST = 'POST';
+    case Get = 'GET';
+    case Post = 'POST';
 }

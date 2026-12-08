@@ -272,7 +272,7 @@ final class SupportExampleTest extends TestCase
             'text' => "✅ Selected: 🔧 Technical Issue\n\nPlease enter a brief subject:",
         ]);
 
-        $this->bot->api()->call(ApiMethod::ANSWER_CALLBACK_QUERY, ['callback_query_id' => 'cq_123']);
+        $this->bot->api()->call(ApiMethod::AnswerCallbackQuery, ['callback_query_id' => 'cq_123']);
 
         $this->assertSame(2, $this->mockClient->getRequestCount());
     }

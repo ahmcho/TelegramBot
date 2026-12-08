@@ -9,14 +9,14 @@ namespace AhmCho\Telegram\Logging;
  */
 enum LogLevel: string
 {
-    case DEBUG = 'DEBUG';
-    case INFO = 'INFO';
-    case NOTICE = 'NOTICE';
-    case WARNING = 'WARNING';
-    case ERROR = 'ERROR';
-    case CRITICAL = 'CRITICAL';
-    case ALERT = 'ALERT';
-    case EMERGENCY = 'EMERGENCY';
+    case Debug = 'DEBUG';
+    case Info = 'INFO';
+    case Notice = 'NOTICE';
+    case Warning = 'WARNING';
+    case Error = 'ERROR';
+    case Critical = 'CRITICAL';
+    case Alert = 'ALERT';
+    case Emergency = 'EMERGENCY';
 
     /**
      * Get the weight of this log level for filtering.
@@ -24,15 +24,15 @@ enum LogLevel: string
      */
     public function weight(): int
     {
-        return match($this) {
-            self::DEBUG => 100,
-            self::INFO => 200,
-            self::NOTICE => 250,
-            self::WARNING => 300,
-            self::ERROR => 400,
-            self::CRITICAL => 500,
-            self::ALERT => 550,
-            self::EMERGENCY => 600,
+        return match ($this) {
+            self::Debug => 100,
+            self::Info => 200,
+            self::Notice => 250,
+            self::Warning => 300,
+            self::Error => 400,
+            self::Critical => 500,
+            self::Alert => 550,
+            self::Emergency => 600,
         };
     }
 
@@ -46,16 +46,16 @@ enum LogLevel: string
      */
     public static function fromPsr3(string $level): self
     {
-        return match(strtoupper($level)) {
-            'DEBUG' => self::DEBUG,
-            'INFO' => self::INFO,
-            'NOTICE' => self::NOTICE,
-            'WARNING', 'WARN' => self::WARNING,
-            'ERROR' => self::ERROR,
-            'CRITICAL' => self::CRITICAL,
-            'ALERT' => self::ALERT,
-            'EMERGENCY' => self::EMERGENCY,
-            default => self::INFO,
+        return match (strtoupper($level)) {
+            'DEBUG' => self::Debug,
+            'INFO' => self::Info,
+            'NOTICE' => self::Notice,
+            'WARNING', 'WARN' => self::Warning,
+            'ERROR' => self::Error,
+            'CRITICAL' => self::Critical,
+            'ALERT' => self::Alert,
+            'EMERGENCY' => self::Emergency,
+            default => self::Info,
         };
     }
 }

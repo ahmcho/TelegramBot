@@ -51,7 +51,7 @@ $bot->processWebhook(function (array $update) use ($bot) {
         $query = $update['callback_query'];
         $chatId = $query['message']['chat']['id'];
 
-        $bot->api()->call(ApiMethod::ANSWER_CALLBACK_QUERY, ['callback_query_id' => $query['id']]);
+        $bot->api()->call(ApiMethod::AnswerCallbackQuery, ['callback_query_id' => $query['id']]);
 
         match ($query['data']) {
             'help' => $bot->commands()->sendHelp($chatId),
@@ -134,7 +134,7 @@ $bot->processWebhook(function (array $update) use ($bot) {
     // Telegram sends multiple resolutions; the last one is the largest
     $largestPhoto = end($photos);
 
-    $file = $bot->api()->call(ApiMethod::GET_FILE, ['file_id' => $largestPhoto['file_id']]);
+    $file = $bot->api()->call(ApiMethod::GetFile, ['file_id' => $largestPhoto['file_id']]);
     $url = $bot->media()->getFileDownloadUrl($file['file_path']);
 
     $localPath = '/var/incoming/' . basename($file['file_path']);
@@ -153,7 +153,7 @@ Combines [Polls, Inline Mode & Topics](13-polls-inline-topics.md) and
 ```php
 function openSupportTicket(TelegramBot $bot, int $supportGroupId, int $requesterId, string $issue): int
 {
-    $topic = $bot->api()->call(ApiMethod::CREATE_FORUM_TOPIC, [
+    $topic = $bot->api()->call(ApiMethod::CreateForumTopic, [
         'chat_id' => $supportGroupId,
         'name' => "Ticket #{$requesterId}",
     ]);
@@ -171,7 +171,7 @@ function openSupportTicket(TelegramBot $bot, int $supportGroupId, int $requester
 
 function closeSupportTicket(TelegramBot $bot, int $supportGroupId, int $threadId): void
 {
-    $bot->api()->call(ApiMethod::CLOSE_FORUM_TOPIC, ['chat_id' => $supportGroupId, 'message_thread_id' => $threadId]);
+    $bot->api()->call(ApiMethod::CloseForumTopic, ['chat_id' => $supportGroupId, 'message_thread_id' => $threadId]);
 }
 ```
 
@@ -223,7 +223,7 @@ $bot->processWebhook(function (array $update) use ($bot) {
             array_keys(searchDatabase($query))
         );
 
-    $bot->api()->call(ApiMethod::ANSWER_INLINE_QUERY, [
+    $bot->api()->call(ApiMethod::AnswerInlineQuery, [
         'inline_query_id' => $update['inline_query']['id'],
         'results' => $results,
         'cache_time' => 60,

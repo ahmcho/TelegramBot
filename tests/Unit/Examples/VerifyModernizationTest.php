@@ -87,10 +87,10 @@ final class VerifyModernizationTest extends TestCase
         $this->assertTrue(enum_exists(ParseMode::class));
         $this->assertTrue(enum_exists(ChatAction::class));
 
-        $this->assertSame('sendMessage', ApiMethod::SEND_MESSAGE->value);
-        $this->assertSame('sendPhoto', ApiMethod::SEND_PHOTO->value);
-        $this->assertSame('getUpdates', ApiMethod::GET_UPDATES->value);
-        $this->assertSame('setWebhook', ApiMethod::SET_WEBHOOK->value);
+        $this->assertSame('sendMessage', ApiMethod::SendMessage->value);
+        $this->assertSame('sendPhoto', ApiMethod::SendPhoto->value);
+        $this->assertSame('getUpdates', ApiMethod::GetUpdates->value);
+        $this->assertSame('setWebhook', ApiMethod::SetWebhook->value);
     }
 
     public function test_exception_hierarchy_exists(): void
@@ -192,13 +192,13 @@ final class VerifyModernizationTest extends TestCase
 
     public function test_parse_mode_enum_values(): void
     {
-        $this->assertSame('MarkdownV2', ParseMode::MARKDOWN_V2->value);
-        $this->assertSame('HTML', ParseMode::HTML->value);
-        $this->assertSame('Markdown', ParseMode::MARKDOWN->value);
+        $this->assertSame('MarkdownV2', ParseMode::MarkdownV2->value);
+        $this->assertSame('HTML', ParseMode::Html->value);
+        $this->assertSame('Markdown', ParseMode::Markdown->value);
     }
 
     public function test_chat_action_enum_has_typing(): void
     {
-        $this->assertSame('typing', ChatAction::TYPING->value);
+        $this->assertSame('typing', ChatAction::Typing->value);
     }
 }

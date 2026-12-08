@@ -80,7 +80,7 @@ $bot->commands()->register('help', function (TelegramBot $bot, int $chatId, arra
 
 `sendHelp(int $chatId): void` sends a MarkdownV2-formatted message listing
 every registered command's description (`generateHelp()` builds the text;
-`sendHelp()` sends it with `parse_mode` set to `ParseMode::MARKDOWN_V2->value`).
+`sendHelp()` sends it with `parse_mode` set to `ParseMode::MarkdownV2->value`).
 Commands registered with an empty description string are dispatchable but
 don't appear in this generated list.
 

@@ -362,7 +362,7 @@ final class MultilanguageExampleTest extends TestCase
             'text' => $this->translator->get('language_changed'),
         ]);
 
-        $this->bot->api()->call(ApiMethod::ANSWER_CALLBACK_QUERY, ['callback_query_id' => 'cq_de']);
+        $this->bot->api()->call(ApiMethod::AnswerCallbackQuery, ['callback_query_id' => 'cq_de']);
 
         $request = $this->mockClient->getRequests()[0];
         $this->assertStringContainsString('Deutsch', $request['params']['text']);

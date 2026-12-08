@@ -42,7 +42,7 @@ final class TelegramApiIntegrationTest extends TestCase
             'username' => 'test_bot'
         ]);
 
-        $me = $this->bot->api()->call(ApiMethod::GET_ME);
+        $me = $this->bot->api()->call(ApiMethod::GetMe);
 
         $this->assertIsArray($me);
         $this->assertSame(123456789, $me['id']);
@@ -168,18 +168,18 @@ final class TelegramApiIntegrationTest extends TestCase
             'title' => 'Test Group'
         ]);
 
-        $chat = $this->bot->api()->call(ApiMethod::GET_CHAT, ['chat_id' => 123456789]);
+        $chat = $this->bot->api()->call(ApiMethod::GetChat, ['chat_id' => 123456789]);
         $this->assertSame('group', $chat['type']);
 
         // Get member count
         $this->mockClient->setIntResponse(42);
-        $count = $this->bot->api()->call(ApiMethod::GET_CHAT_MEMBER_COUNT, ['chat_id' => 123456789]);
+        $count = $this->bot->api()->call(ApiMethod::GetChatMemberCount, ['chat_id' => 123456789]);
         $this->assertSame(42, $count);
         $this->assertIsInt($count);
 
         // Send chat action
         $this->mockClient->setBoolResponse(true);
-        $result = $this->bot->api()->call(ApiMethod::SEND_CHAT_ACTION, [
+        $result = $this->bot->api()->call(ApiMethod::SendChatAction, [
             'chat_id' => 123456789,
             'action' => 'typing'
         ]);
@@ -238,7 +238,7 @@ final class TelegramApiIntegrationTest extends TestCase
 
         // Delete the message
         $this->mockClient->setBoolResponse(true);
-        $result = $this->bot->api()->call(ApiMethod::DELETE_MESSAGE, [
+        $result = $this->bot->api()->call(ApiMethod::DeleteMessage, [
             'chat_id' => 123456789,
             'message_id' => $message['message_id']
         ]);
@@ -256,7 +256,7 @@ final class TelegramApiIntegrationTest extends TestCase
             'text' => 'Forwarded message'
         ]);
 
-        $message = $this->bot->api()->call(ApiMethod::FORWARD_MESSAGE, [
+        $message = $this->bot->api()->call(ApiMethod::ForwardMessage, [
             'chat_id' => 987654321,
             'from_chat_id' => 123456789,
             'message_id' => 1
@@ -270,7 +270,7 @@ final class TelegramApiIntegrationTest extends TestCase
     {
         // Set webhook
         $this->mockClient->setBoolResponse(true);
-        $result = $this->bot->api()->call(ApiMethod::SET_WEBHOOK, [
+        $result = $this->bot->api()->call(ApiMethod::SetWebhook, [
             'url' => 'https://example.com/webhook'
         ]);
         $this->assertTrue($result);
@@ -281,12 +281,12 @@ final class TelegramApiIntegrationTest extends TestCase
             'has_custom_certificate' => false,
             'pending_update_count' => 0
         ]);
-        $info = $this->bot->api()->call(ApiMethod::GET_WEBHOOK_INFO);
+        $info = $this->bot->api()->call(ApiMethod::GetWebhookInfo);
         $this->assertSame('https://example.com/webhook', $info['url']);
 
         // Delete webhook
         $this->mockClient->setBoolResponse(true);
-        $result = $this->bot->api()->call(ApiMethod::DELETE_WEBHOOK);
+        $result = $this->bot->api()->call(ApiMethod::DeleteWebhook);
         $this->assertTrue($result);
     }
 
@@ -362,7 +362,7 @@ final class TelegramApiIntegrationTest extends TestCase
             'is_bot' => true,
             'first_name' => 'TestBot'
         ]);
-        $me = $this->bot->api()->call(ApiMethod::GET_ME);
+        $me = $this->bot->api()->call(ApiMethod::GetMe);
         $this->assertSame('TestBot', $me['first_name']);
 
         // Request 2: sendMessage
@@ -381,7 +381,7 @@ final class TelegramApiIntegrationTest extends TestCase
             'id' => 123456789,
             'type' => 'private'
         ]);
-        $chat = $this->bot->api()->call(ApiMethod::GET_CHAT, ['chat_id' => 123456789]);
+        $chat = $this->bot->api()->call(ApiMethod::GetChat, ['chat_id' => 123456789]);
         $this->assertSame('private', $chat['type']);
 
         $this->assertSame(3, $this->mockClient->getRequestCount());
