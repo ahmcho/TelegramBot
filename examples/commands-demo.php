@@ -79,17 +79,18 @@ try {
 
         ->register('info', function ($bot, $chatId, $args) {
             $me = $bot->api()->call(ApiMethod::GetMe);
-            $bot->sendMessage(
-                $chatId,
-                "ℹ️ *Bot Information*\n\n"
-                    . "Name: {$me['first_name']}\n"
-                    . "Username: @{$me['username']}\n"
-                    . "Can join groups: " . ($me['can_join_groups'] ? 'Yes' : 'No') . "\n"
-                    . "Can read all group messages: " . ($me['can_read_all_group_messages'] ? 'Yes' : 'No'),
-                [
-                    'parse_mode' => 'MarkdownV2',
-                ]
-            );
+            $f = $bot->formatter();
+            // Markup comes from the example; names come from Telegram and are escaped.
+            $info = 'ℹ️ ' . $f->bold('Bot Information') . "\n\n"
+                . 'Name: ' . $f->escape($me['first_name']) . "\n"
+                . 'Username: @' . $f->escape($me['username']) . "\n"
+                . 'Can join groups: ' . $f->escape($me['can_join_groups'] ? 'Yes' : 'No') . "\n"
+                . 'Can read all group messages: ' . $f->escape($me['can_read_all_group_messages'] ? 'Yes' : 'No');
+            $bot->api()->call(ApiMethod::SendMessage, [
+                'chat_id' => $chatId,
+                'text' => $info,
+                'parse_mode' => 'MarkdownV2',
+            ]);
         }, 'Get bot information')
 
         ->register('time', function ($bot, $chatId, $args) {

@@ -58,13 +58,11 @@ try {
 
                     // Echo the message back raw (no auto-escaping) to preserve formatting!
                     // Use the raw api()->call() when you want to preserve Markdown formatting from user input
-                    $bot->sendMessage(
-                        $chatId,
-                        "You said: $text",
-                        [
-                            'parse_mode' => 'MarkdownV2',
-                        ]
-                    );
+                    $bot->api()->call(ApiMethod::SendMessage, [
+                        'chat_id' => $chatId,
+                        'text' => "You said: $text",
+                        'parse_mode' => 'MarkdownV2',
+                    ]);
                 }
 
                 // Handle edited messages

@@ -469,12 +469,24 @@ function handleChatAction(TelegramBot $bot, int $chatId): void
 function handleMediaGroup(TelegramBot $bot, int $chatId): void
 {
     try {
-        $bot->sendMessage(
-            $chatId,
-            'ℹ️ Media groups allow sending multiple photos/videos as an album.' . "\n\n"
-                . 'However, this requires an array of media objects with proper attachment IDs.' . "\n\n"
-                . 'For simplicity, check the Telegram Bot API documentation for sendMediaGroup.'
-        );
+        $bot->api()->call(ApiMethod::SendChatAction, ['chat_id' => $chatId, 'action' => 'upload_photo']);
+
+        // sendMediaGroup() does not escape captions, so escape them here.
+        $f = $bot->formatter();
+        $bot->sendMediaGroup($chatId, [
+            [
+                'type' => 'photo',
+                'media' => 'https://picsum.photos/seed/album1/800/600',
+                'caption' => $f->escape('Album photo 1 of 2 (sent with sendMediaGroup)'),
+                'parse_mode' => 'MarkdownV2',
+            ],
+            [
+                'type' => 'photo',
+                'media' => 'https://picsum.photos/seed/album2/800/600',
+            ],
+        ]);
+
+        $bot->sendMessage($chatId, 'ℹ️ Media group sent: 2 photos in one album.');
     } catch (\Throwable $e) {
         $bot->sendMessage(
             $chatId,

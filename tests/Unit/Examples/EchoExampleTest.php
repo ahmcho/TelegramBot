@@ -16,8 +16,8 @@ use AhmCho\Telegram\Enums\ApiMethod;
  * The echo bot receives messages and sends them back.
  * Key behaviors:
  * - Reads updates via api()->call(ApiMethod::GetUpdates)
- * - Echoes user text back using send() with MarkdownV2 (auto-escaping)
- * - Preserves formatting from edited messages by sending through api()->call(), which never escapes
+ * - Echoes user text back through api()->call(), which never escapes, so user Markdown renders
+ * - Sends edited messages the same way
  * - Skips empty messages
  */
 final class EchoExampleTest extends TestCase
@@ -57,48 +57,33 @@ final class EchoExampleTest extends TestCase
         $this->assertSame(30, $request['params']['timeout']);
     }
 
-    public function test_echo_sends_user_text_back(): void
+    public function test_echo_reply_is_sent_raw_so_user_markdown_renders(): void
     {
-        $chatId = 123;
-        $userText = 'Hello bot!';
-
         $this->mockClient->setResponse(['message_id' => 42]);
 
-        $this->bot->sendMessage(
-            $chatId,
-            "You said: {$userText}",
-            [
-                'parse_mode' => 'MarkdownV2',
-            ]
-        );
+        $this->bot->api()->call(ApiMethod::SendMessage, [
+            'chat_id' => 123,
+            'text' => 'You said: *bold* _it_',
+            'parse_mode' => 'MarkdownV2',
+        ]);
 
         $request = $this->mockClient->getLastRequest();
-        $this->assertSame($chatId, $request['params']['chat_id']);
-        $this->assertStringContainsString('Hello bot', $request['params']['text']);
+        $this->assertSame('You said: *bold* _it_', $request['params']['text']);
         $this->assertSame('MarkdownV2', $request['params']['parse_mode']);
     }
 
-    public function test_echo_auto_escapes_special_characters(): void
+    /**
+     * Regression: the echo reply once went through the facade sendMessage(),
+     * which escapes MarkdownV2, so user formatting printed as literal asterisks.
+     * This guards the example file itself.
+     */
+    public function test_echo_example_sends_reply_through_raw_api_call(): void
     {
-        $this->mockClient->setResponse(['message_id' => 43]);
+        $source = file_get_contents(__DIR__ . '/../../../examples/echo.php');
+        $this->assertIsString($source);
 
-        $userText = 'Cost: 5.00 (great deal!)';
-
-        $this->bot->sendMessage(
-            123,
-            "You said: {$userText}",
-            [
-                'parse_mode' => 'MarkdownV2',
-            ]
-        );
-
-        $request = $this->mockClient->getLastRequest();
-        $sentText = $request['params']['text'];
-
-        $this->assertStringContainsString('\.', $sentText);
-        $this->assertStringContainsString('\(', $sentText);
-        $this->assertStringContainsString('\)', $sentText);
-        $this->assertStringContainsString('\!', $sentText);
+        $this->assertStringContainsString('$bot->api()->call(ApiMethod::SendMessage, [', $source);
+        $this->assertDoesNotMatchRegularExpression('/^\s*\$bot->sendMessage\(/m', $source);
     }
 
     public function test_edited_message_sent_via_api_call_preserves_markdown(): void

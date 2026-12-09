@@ -186,14 +186,16 @@ function handleUpdate(TelegramBot $bot, array $update): void
         if (isset($message['text'])) {
             $text = $message['text'];
 
-            // Simple echo for non-command messages
-            $bot->sendMessage(
-                $chatId,
-                "You said: *$text*\n\nType /help to see available commands.",
-                [
-                    'parse_mode' => 'Markdown',
-                ]
-            );
+            // Simple echo for non-command messages. The user text is escaped, so
+            // characters like * _ ` can't break the reply. The markup is pre-escaped,
+            // so it goes through api() (no second escape).
+            $f = $bot->formatter();
+            $bot->api()->call(ApiMethod::SendMessage, [
+                'chat_id' => $chatId,
+                'text' => $f->escape('You said: ') . $f->bold($text)
+                    . $f->escape("\n\nType /help to see available commands."),
+                'parse_mode' => 'MarkdownV2',
+            ]);
 
             return;
         }
